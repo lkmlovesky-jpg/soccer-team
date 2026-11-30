@@ -108,7 +108,7 @@ pages = {"home": c.get("/calendar").get_data(as_text=True),
                  "<p class=\"muted small\">투표 링크 보내기·참석 독려를 누르면 이 카드가 카톡으로 가요. 링크만 붙여 넣어도 같은 이미지가 미리보기로 떠요.</p></main>"
                  "<script src=\"/static/app.js\"></script>"}
 LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "스쿼드 (운영자)", "pre": "스쿼드 (배정 전)",
-         "record": "기록·타이머·MVP", "mvote": "투표 (팀원 화면)", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인", "card": "카톡 공유 카드"}
+         "record": "기록·MVP", "mvote": "투표 (팀원 화면)", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인", "card": "카톡 공유 카드"}
 ROUTE = {"/calendar": "#home", "/": "#vote", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
