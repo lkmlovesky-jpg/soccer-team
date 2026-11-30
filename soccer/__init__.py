@@ -44,7 +44,13 @@ def create_app(config="config.Config"):
 
     @app.context_processor
     def ctx():
-        return {"kakao_js_key": app.config["KAKAO_JS_KEY"], "team": Team.query.first()}
+        from datetime import datetime
+        from .models import Match
+        # 하단 탭용: 다가오는 경기(없으면 최근 경기)
+        nav_m = (Match.query.filter(Match.date_time >= datetime.now().replace(hour=0, minute=0))
+                 .order_by(Match.date_time).first()
+                 or Match.query.order_by(Match.date_time.desc()).first())
+        return {"nav_m": nav_m, "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": Team.query.first()}
 
     @app.get("/health")
     def health():

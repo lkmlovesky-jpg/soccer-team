@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% set m = None %}
 {% block body %}
 <h1 class="h">프로필</h1>
-<p class="muted">{{ g.me.nickname }}님, 포지션과 나이만 알려주세요.</p>
+<p class="muted">팀에서 쓸 이름과 포지션, 나이를 알려주세요.</p>
 <form method="post" class="card form">
+  <label for="nick">이름 (팀원들에게 보이는 이름)</label>
+  <input id="nick" name="nickname" value="{{ g.me.nickname }}" maxlength="30" required placeholder="예: 홍길동">
+  <p class="muted small">카카오 닉네임을 미리 채워뒀어요. 실명으로 바꾸면 팀원들이 알아보기 쉬워요.</p>
   <label>주 포지션</label>
   <div class="seg">{% for p in positions %}
     <input type="radio" name="position" id="p{{p}}" value="{{p}}" {{ 'checked' if g.me.position==p }}><label for="p{{p}}">{{p}}</label>

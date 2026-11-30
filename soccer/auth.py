@@ -90,6 +90,9 @@ def dev(mid):
 @login_required
 def profile():
     if request.method == "POST":
+        name = request.form.get("nickname", "").strip()[:30]
+        if name:
+            g.me.nickname = name
         g.me.position = request.form["position"]
         g.me.age = int(request.form["age"])
         db.session.commit()
