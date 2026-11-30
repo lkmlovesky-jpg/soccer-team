@@ -39,7 +39,7 @@ def perm_required(perm):
 def _sign_in(m):
     session.permanent = True  # 90일 유지 (create_app 설정)
     session["member_id"] = m.id
-    return redirect(session.pop("next", None) or url_for("views.home"))
+    return redirect(session.pop("next", None) or url_for("views.index"))
 
 
 @bp.get("/login")
@@ -96,7 +96,7 @@ def profile():
         g.me.position = request.form["position"]
         g.me.age = int(request.form["age"])
         db.session.commit()
-        return redirect(url_for("views.home"))
+        return redirect(url_for("views.index"))
     return render_template("profile.html", positions=POSITIONS)
 
 

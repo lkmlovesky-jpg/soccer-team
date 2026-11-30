@@ -58,6 +58,17 @@ class Match(db.Model):
     lineup_published = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
 
 
+class FavPlace(db.Model):
+    """팀 즐겨찾기 구장 (경기 만들 때 한 번에 선택)."""
+    id = db.Column(db.Integer, primary_key=True)
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    address = db.Column(db.String(200))
+    lat = db.Column(db.Float)
+    lon = db.Column(db.Float)
+    __table_args__ = (db.UniqueConstraint("team_id", "name"),)
+
+
 class Attendance(db.Model):
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), primary_key=True)
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)

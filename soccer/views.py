@@ -6,7 +6,7 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
 
 bp = Blueprint("views", __name__)
 
@@ -23,6 +23,16 @@ def _today():
 
 # ---------- 홈: 달력 일정 ----------
 @bp.get("/")
+@login_required
+def index():
+    """첫 화면 = 다가오는 경기 투표. 예정 경기가 없으면 달력."""
+    m = Match.query.filter(Match.team_id == g.me.team_id,
+                           Match.date_time >= datetime.combine(_today(), datetime.min.time())) \
+        .order_by(Match.date_time).first()
+    return redirect(url_for("views.match", mid=m.id) if m else url_for("views.home"))
+
+
+@bp.get("/calendar")
 @login_required
 def home():
     ym = request.args.get("ym")
@@ -44,7 +54,19 @@ def home():
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
-                           formations=FORMATIONS, tab="home")
+                           formations=FORMATIONS, venues=_venues(), tab="home")
+
+
+def _venues(n=8):
+    """즐겨찾기 구장 먼저, 그다음 경기를 많이 한 구장 순."""
+    out = [dict(name=f.name, addr=f.address or "", lat=f.lat, lon=f.lon, fav=True)
+           for f in FavPlace.query.filter_by(team_id=g.me.team_id).order_by(FavPlace.name)]
+    have = {v["name"] for v in out}
+    rows = db.session.query(Match.place, func.max(Match.address), func.max(Match.lat), func.max(Match.lon)) \
+        .filter(Match.team_id == g.me.team_id, Match.lat.isnot(None)) \
+        .group_by(Match.place).order_by(func.count().desc()).limit(n).all()
+    out += [dict(name=p, addr=a or "", lat=la, lon=lo, fav=False) for p, a, la, lo in rows if p not in have]
+    return out[:n]
 
 
 @bp.post("/matches")
@@ -69,6 +91,25 @@ def create_match():
 @perm_required("schedule")
 def places():
     return jsonify(weather.search_places(request.args.get("q", "").strip()[:50]))
+
+
+@bp.post("/places/fav")
+@perm_required("schedule")
+def fav_place():
+    """즐겨찾기 켜기/끄기 (같은 이름이면 토글)."""
+    f = request.form
+    name = f.get("name", "").strip()[:100]
+    if not name:
+        abort(400)
+    x = FavPlace.query.filter_by(team_id=g.me.team_id, name=name).first()
+    if x:
+        db.session.delete(x)
+    else:
+        db.session.add(FavPlace(team_id=g.me.team_id, name=name, address=f.get("address") or None,
+                                lat=float(f["lat"]) if f.get("lat") else None,
+                                lon=float(f["lon"]) if f.get("lon") else None))
+    db.session.commit()
+    return jsonify(fav=x is None)
 
 
 @bp.post("/m/<int:mid>/settings")

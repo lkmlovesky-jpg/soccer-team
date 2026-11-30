@@ -44,6 +44,7 @@ with app.app_context():
             db.session.add(a)
         return m
 
+    db.session.add(FavPlace(team_id=t.id, name="송도 달빛축제공원 축구장", address="인천 연수구 송도동 20-1", lat=37.4083, lon=126.6273))
     import random; rnd = random.Random(7)
     for k in (21, 14, 7):  # 지난 경기 (시즌 기록용)
         pm = make(now - timedelta(days=k), 16, True)
@@ -82,7 +83,7 @@ c.get(f"/auth/dev/{me_id}")
 o = app.test_client(); o.get(f"/auth/dev/{other_id}")
 with app.app_context():
     db.session.get(Match, mid2).lineup_published = False; db.session.commit()
-pages = {"home": c.get("/").get_data(as_text=True),
+pages = {"home": c.get("/calendar").get_data(as_text=True),
          "vote": c.get(f"/m/{mid}").get_data(as_text=True),
          "short": c.get(f"/m/{mid2}").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
@@ -93,7 +94,7 @@ pages = {"home": c.get("/").get_data(as_text=True),
          "login": login}
 LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "쿼터 (운영자)",
          "record": "기록·타이머·MVP", "hidden": "쿼터 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인"}
-ROUTE = {"/": "#home", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
+ROUTE = {"/calendar": "#home", "/": "#vote", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
 
@@ -142,7 +143,8 @@ body{{padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-
   addEventListener("hashchange", show); show();
   document.addEventListener("submit", e => e.preventDefault());
   const PL = [["송도 문화4지구 축구장","인천 연수구 송도문화로 47",37.3895,126.6443],["송도 달빛축제공원 축구장","인천 연수구 송도동 20-1",37.4083,126.6273],["송도LNG종합스포츠타운 축구장","인천 연수구 송도동 3-1",37.3626,126.6155]];
-  window.fetch = async u => ({{json: async () => PL.filter(p => p[0].includes(decodeURIComponent(u.split("q=")[1]).slice(0, 2))).map(([name, addr, lat, lon]) => ({{name, addr, lat, lon}}))}});
+  let fv = {{}};
+  window.fetch = async (u, o) => o ? ({{json: async () => {{ const n = o.body.get("name"); fv[n] = !(fv[n] ?? [...document.querySelectorAll(".vchip.fav")].some(c => c.dataset.name === n)); return {{fav: fv[n]}}; }}}}) : ({{json: async () => PL.filter(p => p[0].includes(decodeURIComponent(u.split("q=")[1]).slice(0, 2))).map(([name, addr, lat, lon]) => ({{name, addr, lat, lon}}))}});
   document.querySelectorAll(".screen a[href^='/']").forEach(a => a.addEventListener("click", e => e.preventDefault()));
 }}</script>
 """

@@ -63,6 +63,22 @@
     const hid = n => $(`input[name=${n}]`, w);
     let t, last = "";
     const clear = () => { ["address", "lat", "lon"].forEach(n => hid(n).value = ""); pk.hidden = true; };
+    const star = $(".star", pk), isFav = name => $$(".vchip.fav", w).some(c => c.dataset.name === name);
+    const setStar = on => { star.textContent = on ? "★ 즐겨찾기됨" : "☆ 즐겨찾기"; star.classList.toggle("on", on); };
+    const choose = p => {
+      inp.value = p.name; hid("address").value = p.addr; hid("lat").value = p.lat; hid("lon").value = p.lon;
+      $("b", pk).textContent = p.name; $("span", pk).textContent = p.addr;
+      $("a", pk).hidden = !p.lat;
+      $("a", pk).href = `https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lon}`;
+      setStar(isFav(p.name)); pk.hidden = false; ul.hidden = true;
+    };
+    $$(".vchip", w).forEach(c => c.onclick = () =>
+      choose({name: c.dataset.name, addr: c.dataset.addr, lat: c.dataset.lat, lon: c.dataset.lon}));
+    star.onclick = async () => {
+      const fd = new FormData();
+      fd.append("name", inp.value); ["address", "lat", "lon"].forEach(n => fd.append(n, hid(n).value));
+      try { setStar((await (await fetch(w.dataset.fav, {method: "POST", body: fd})).json()).fav); } catch {}
+    };
     inp.oninput = () => {
       clear(); clearTimeout(t);
       const q = inp.value.trim();
@@ -77,12 +93,7 @@
           const li = document.createElement("li");
           li.innerHTML = "<b></b><span class=\"muted small\"></span>";
           li.firstChild.textContent = p.name; li.lastChild.textContent = p.addr;
-          li.onclick = () => {
-            inp.value = p.name; hid("address").value = p.addr; hid("lat").value = p.lat; hid("lon").value = p.lon;
-            $("b", pk).textContent = p.name; $("span", pk).textContent = p.addr;
-            $("a", pk).href = `https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lon}`;
-            pk.hidden = false; ul.hidden = true;
-          };
+          li.onclick = () => choose(p);
           ul.append(li);
         });
         ul.hidden = false;
