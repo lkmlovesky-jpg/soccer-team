@@ -45,11 +45,11 @@ def kakao():
 
 @bp.get("/auth/kakao/callback")
 def kakao_callback():
-    tok = requests.post(f"{KAUTH}/oauth/token", data={
-        "grant_type": "authorization_code", "client_id": app.config["KAKAO_REST_API_KEY"],
-        "client_secret": app.config["KAKAO_CLIENT_SECRET"],
-        "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "code": request.args["code"]},
-        timeout=5).json()
+    data = {"grant_type": "authorization_code", "client_id": app.config["KAKAO_REST_API_KEY"],
+            "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "code": request.args["code"]}
+    if app.config["KAKAO_CLIENT_SECRET"]:  # 콘솔에서 Client Secret 켰을 때만 전송
+        data["client_secret"] = app.config["KAKAO_CLIENT_SECRET"]
+    tok = requests.post(f"{KAUTH}/oauth/token", data=data, timeout=5).json()
     me = requests.get(f"{KAPI}/v2/user/me", timeout=5,
                       headers={"Authorization": f"Bearer {tok['access_token']}"}).json()
     kid = str(me["id"])
