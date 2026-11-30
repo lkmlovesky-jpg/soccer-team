@@ -10,7 +10,7 @@
   <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
 </section>
 
-{% if w and admin %}
+{% if w %}
 <section class="card weather">
   {{ wicon(w.icon) }}
   <div><b>{{ w.text }}</b><span class="muted small">강수확률 {{ w.rain }}%</span></div>
@@ -24,11 +24,11 @@
   <div class="arow"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>
     <div class="grow"><b>{{ m.place }}</b>{% if m.address %}<p class="muted small">{{ m.address }}</p>{% endif %}</div>
     {% if m.address %}<button type="button" class="icob copy" data-copy="{{ m.address }}" aria-label="주소 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>{% endif %}</div>
-  {% if m.lat %}{% if admin %}
+  {% if m.lat %}
   <div class="kmap" id="kmap" data-lat="{{ m.lat }}" data-lon="{{ m.lon }}" data-name="{{ m.place }}">
     <div class="mapfb"><svg viewBox="0 0 24 24" class="pin" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg><span>{{ m.place }}</span></div>
     <a class="mapapp" href="https://map.kakao.com/link/map/{{ m.place|urlencode }},{{ m.lat }},{{ m.lon }}" target="_blank" rel="noopener">지도 앱에서 보기 ↗</a>
-  </div>{% endif %}
+  </div>
   <div class="maps">
     <a class="arr" href="https://map.kakao.com/link/to/{{ m.place|urlencode }},{{ m.lat }},{{ m.lon }}" target="_blank" rel="noopener">카카오 길찾기</a>
     <a class="arr" href="https://map.naver.com/p/search/{{ (m.address or m.place)|urlencode }}" target="_blank" rel="noopener">네이버지도</a>
@@ -136,7 +136,7 @@
 {% block script %}{% if kakao_js_key %}
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
 <script>Kakao.init("{{ kakao_js_key }}")</script>
-{% if m.lat and g.me.can('schedule') %}<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_js_key }}&autoload=false"></script>
+{% if m.lat %}<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_js_key }}&autoload=false"></script>
 <script>
 if (window.kakao && kakao.maps) kakao.maps.load(() => {
   const el = document.getElementById("kmap"), pos = new kakao.maps.LatLng(+el.dataset.lat, +el.dataset.lon);
