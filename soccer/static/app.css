@@ -317,3 +317,5 @@ details.more > .row h2{display:none}
 .info.hasw{position:relative}.info.hasw strong{padding-right:24px}
 .cw{position:absolute;right:8px;top:8px;display:grid;justify-items:center;font-size:13px;opacity:.95}.cw b{font-weight:700;line-height:1}
 .btn.danger{color:#d64545;border-color:#f0c4c4}.delm{margin-top:10px}
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden;touch-action:none}
+dialog[open]{touch-action:auto;overscroll-behavior:contain;max-height:92dvh;overflow:auto}
