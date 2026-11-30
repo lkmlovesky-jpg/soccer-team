@@ -14,7 +14,7 @@
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
   // 1쿼터 체크 인원 표시
-  const q1 = $$(".q1"), n = $("#q1n");
+  const pv0 = $(".squad.preview"), n = $("#q1n", pv0 ? pv0.closest(".sqroot") : document), q1 = $$(".q1", n ? n.closest(".sqroot") || document : document);
   const cnt = () => { if (n) n.textContent = q1.filter(x => x.checked).length; };
   cnt();
   // 스쿼드: 축구장 + 끌어서 자리 바꾸기/교체 (터치 지원: pointer 이벤트)
@@ -87,7 +87,7 @@
   // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
   const pv = $(".squad.preview");
   if (pv) {
-    const root = pv.closest("section").parentElement, q1 = $$(".q1", root);
+    const root = pv.closest(".sqroot") || document, q1 = $$(".q1", root);
     const fm = JSON.parse($("#fmdata", root).textContent), sel = $("#fm", root), pitch = $(".pitch", pv), chips = $(".chips", pv);
     const info = Object.fromEntries(q1.map(x => [x.value, x]));
     const prefs = pid => [info[pid].dataset.pos, ...(info[pid].dataset.prefs || "").split(",").filter(Boolean)];
@@ -246,6 +246,17 @@
   const sh = $("#share"), nd = $("#nudge");
   if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
   if (nd) nd.onclick = () => { const [t, ...r] = nd.dataset.text.split("\n"); share(nd, t, r.join("\n")); };
+  const vt = $(".vtabs");
+  if (vt) {
+    const VK = "vtab:" + location.pathname;
+    const show = v => { $$("button", vt).forEach(b => b.classList.toggle("on", b.dataset.v === v));
+      $$(".vpane").forEach(p => p.hidden = p.dataset.v !== v); try { sessionStorage.setItem(VK, v); } catch {} };
+    $$("button", vt).forEach(b => b.onclick = () => show(b.dataset.v));
+    let v0 = null; try { v0 = sessionStorage.getItem(VK); } catch {}
+    if (/^#q/.test(location.hash)) v0 = "board";
+    if (v0 && $(`.vpane[data-v="${v0}"]`)) show(v0);
+  }
+
   // 저장(POST) 후 같은 화면으로 돌아오면 보던 위치 그대로 (맨 위로 튀지 않게)
   const SK = "scroll:" + location.pathname;
   try {

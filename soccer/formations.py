@@ -3,6 +3,7 @@ FORMATIONS = {
     "4-4-2": [["LS", "RS"], ["LM", "LCM", "RCM", "RM"], ["LB", "LCB", "RCB", "RB"], ["GK"]],
     "4-3-3": [["LW", "ST", "RW"], ["LCM", "CM", "RCM"], ["LB", "LCB", "RCB", "RB"], ["GK"]],
     "4-2-3-1": [["ST"], ["LAM", "CAM", "RAM"], ["LDM", "RDM"], ["LB", "LCB", "RCB", "RB"], ["GK"]],
+    "4-2-1-3": [["LW", "ST", "RW"], ["CAM"], ["LDM", "RDM"], ["LB", "LCB", "RCB", "RB"], ["GK"]],
     "4-1-4-1": [["ST"], ["LM", "LCM", "RCM", "RM"], ["CDM"], ["LB", "LCB", "RCB", "RB"], ["GK"]],
     "3-5-2": [["LS", "RS"], ["LM", "LCM", "CM", "RCM", "RM"], ["LCB", "CB", "RCB"], ["GK"]],
 }

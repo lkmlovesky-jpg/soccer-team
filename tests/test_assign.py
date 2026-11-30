@@ -66,7 +66,7 @@ def test_single_gk_field_player_covers():
     check(ps, res)
 
 
-@pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "3-5-2", "4-1-4-1"])
+@pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "4-2-1-3", "3-5-2", "4-1-4-1"])
 @pytest.mark.parametrize("n", [15, 18, 20])
 def test_formations(fm, n):
     from soccer.formations import target, place
