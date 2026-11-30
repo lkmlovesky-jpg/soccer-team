@@ -64,3 +64,19 @@ def test_single_gk_field_player_covers():
     res = assign(ps)
     assert summary(res)[0] <= 3
     check(ps, res)
+
+
+@pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "3-5-2", "4-1-4-1"])
+@pytest.mark.parametrize("n", [15, 18, 20])
+def test_formations(fm, n):
+    from soccer.formations import target, place
+    t = target(fm)
+    assert sum(t.values()) == 11
+    ps = roster(n)
+    res = assign(ps, target=t)
+    check(ps, res)
+    for q in res.values():
+        groups = list(q.values())
+        assert {g: groups.count(g) for g in t} == t
+        det = place(q, fm)
+        assert len(set(det.values())) == 11  # 세부 포지션 중복 없음

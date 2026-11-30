@@ -1,10 +1,12 @@
-from datetime import datetime
+import calendar as cal
+from datetime import date, datetime
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from sqlalchemy import func
-from .assign import AssignError, Player, assign, MIN_N, MAX_N, summary
-from .auth import login_required
-from .models import (db, Attendance, Match, MatchStat, Member, MvpVote,
-                     QuarterAssignment, POSITIONS)
+from . import weather
+from .assign import AssignError, Player, assign, MIN_N
+from .auth import login_required, perm_required
+from .formations import FORMATIONS, GROUP, place, target
+from .models import (db, Attendance, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
 
 bp = Blueprint("views", __name__)
 
@@ -15,21 +17,64 @@ def _attendees(match):
     return sorted(rows, key=lambda a: (a.arrived_at is None, a.arrived_at or a.voted_at))
 
 
+def _today():
+    return datetime.now().date()  # 서버 TZ=Asia/Seoul 가정
+
+
+# ---------- 홈: 달력 일정 ----------
 @bp.get("/")
 @login_required
 def home():
-    m = Match.query.order_by(Match.date_time.desc()).first()
-    return redirect(url_for("views.match", mid=m.id)) if m else render_template("empty.html")
+    ym = request.args.get("ym")
+    t = _today()
+    y, mo = map(int, ym.split("-")) if ym else (t.year, t.month)
+    weeks = cal.Calendar(firstweekday=6).monthdatescalendar(y, mo)
+    first, last = weeks[0][0], weeks[-1][-1]  # 앞뒤 달 칸까지 표시
+    ms = Match.query.filter(func.date(Match.date_time) >= first,
+                            func.date(Match.date_time) <= last).order_by(Match.date_time).all()
+    days = {m.date_time.date() for m in ms}
+    upcoming = Match.query.filter(Match.date_time >= datetime.combine(t, datetime.min.time())) \
+        .order_by(Match.date_time).limit(5).all()
+    cnt = dict(db.session.query(Attendance.match_id, func.count()).filter_by(vote="attend")
+               .group_by(Attendance.match_id).all())
+    mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)}
+    prev = f"{y - (mo == 1)}-{12 if mo == 1 else mo - 1:02d}"
+    nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
+    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
+                           upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
+                           formations=FORMATIONS, tab="home")
 
 
 @bp.post("/matches")
-@login_required
+@perm_required("schedule")
 def create_match():
-    m = Match(team_id=g.me.team_id, place=request.form["place"],
-              date_time=datetime.fromisoformat(request.form["date_time"]))
+    f = request.form
+    m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
+              date_time=datetime.fromisoformat(f["date_time"]),
+              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
+              quarter_minutes=int(f.get("quarter_minutes", 25)))
+    ll = weather.geocode(m.address or m.place)
+    if ll:
+        m.lat, m.lon = ll
     db.session.add(m)
     db.session.commit()
     return redirect(url_for("views.match", mid=m.id))
+
+
+@bp.post("/m/<int:mid>/settings")
+@perm_required("schedule")
+def settings(mid):
+    m, f = db.get_or_404(Match, mid), request.form
+    m.place, m.max_attend = f["place"], int(f["max_attend"])
+    m.quarter_minutes = int(f["quarter_minutes"])
+    if f.get("date_time"):
+        m.date_time = datetime.fromisoformat(f["date_time"])
+    if (f.get("address") or None) != m.address:
+        m.address = f.get("address") or None
+        ll = weather.geocode(m.address or m.place)
+        m.lat, m.lon = ll if ll else (None, None)
+    db.session.commit()
+    return redirect(url_for("views.match", mid=mid))
 
 
 # ---------- 화면 1: 경기/투표 ----------
@@ -39,15 +84,25 @@ def match(mid):
     m = db.get_or_404(Match, mid)
     att = _attendees(m)
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
+    voted = {a.member_id for a in att} | {a.member_id for a in absent}
+    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted]
     mine = db.session.get(Attendance, (mid, g.me.id))
-    return render_template("match.html", m=m, att=att, absent=absent, mine=mine,
-                           n=len(att), MIN_N=MIN_N, MAX_N=MAX_N, positions=POSITIONS, tab="vote")
+    dday = (m.date_time.date() - _today()).days
+    w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
+    return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
+                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, tab="vote")
 
 
 @bp.post("/m/<int:mid>/vote")
 @login_required
 def vote(mid):
-    Attendance.cast(mid, g.me.id, request.form["vote"])
+    m, v = db.get_or_404(Match, mid), request.form["vote"]
+    mine = db.session.get(Attendance, (mid, g.me.id))
+    n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
+    if v == "attend" and not (mine and mine.vote == "attend") and n >= m.max_attend:
+        flash(f"정원 {m.max_attend}명이 다 찼어요")
+        return redirect(url_for("views.match", mid=mid))
+    Attendance.cast(mid, g.me.id, v)
     db.session.commit()
     return redirect(url_for("views.match", mid=mid))
 
@@ -71,20 +126,19 @@ def quarters(mid):
     m = db.get_or_404(Match, mid)
     att = _attendees(m)
     rows = QuarterAssignment.query.filter_by(match_id=mid).all()
-    qs = {q: [r for r in rows if r.quarter == q] for q in range(1, 5)}
-    order = {p: i for i, p in enumerate(POSITIONS)}
-    for q in qs.values():
-        q.sort(key=lambda r: order[r.position_slot])
+    by_q = {q: {r.position_slot: r for r in rows if r.quarter == q} for q in range(1, 5)}
     played = {}
     for r in rows:
         played[r.member_id] = played.get(r.member_id, 0) + 1
     names = {a.member_id: a.member for a in att}
-    return render_template("quarters.html", m=m, att=att, qs=qs, played=played,
-                           names=names, n=len(att), tab="quarters")
+    hidden = not m.lineup_published and not g.me.can("lineup")
+    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played,
+                           names=names, n=len(att), hidden=hidden, formations=FORMATIONS,
+                           GROUP=GROUP, tab="quarters")
 
 
 @bp.post("/m/<int:mid>/arrive/<int:member_id>")
-@login_required
+@perm_required("lineup")
 def arrive(mid, member_id):
     a = db.get_or_404(Attendance, (mid, member_id))
     a.arrived_at = None if a.arrived_at else datetime.utcnow()
@@ -92,58 +146,80 @@ def arrive(mid, member_id):
     return redirect(url_for("views.quarters", mid=mid))
 
 
+def _save_assignment(m, res):
+    att = _attendees(m)
+    order = {a.member_id: i for i, a in enumerate(att)}
+    QuarterAssignment.query.filter_by(match_id=m.id).delete()
+    for q, slots in res.items():
+        for pid, slot in place(slots, m.formation, order).items():
+            db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
+
+
 @bp.post("/m/<int:mid>/assign")
-@login_required
+@perm_required("lineup")
 def do_assign(mid):
-    att = _attendees(db.get_or_404(Match, mid))
+    m = db.get_or_404(Match, mid)
+    if request.form.get("formation") in FORMATIONS:
+        m.formation = request.form["formation"]
+    att = _attendees(m)
     players = [Player(a.member_id, a.member.position, i) for i, a in enumerate(att)]
     q1 = [int(x) for x in request.form.getlist("q1")] or None
     try:
-        res = assign(players, q1)
+        res = assign(players, q1, target(m.formation))
     except AssignError as e:
         flash(str(e))
         return redirect(url_for("views.quarters", mid=mid))
-    QuarterAssignment.query.filter_by(match_id=mid).delete()
-    for q, slots in res.items():
-        for pid, slot in slots.items():
-            db.session.add(QuarterAssignment(match_id=mid, quarter=q, member_id=pid,
-                                             position_slot=slot))
-    db.get_or_404(Match, mid).status = "assigned"
+    _save_assignment(m, res)
+    m.status, m.lineup_published = "assigned", False
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
 
 
 @bp.post("/m/<int:mid>/swap")
-@login_required
+@perm_required("lineup")
 def swap(mid):
-    """수동 수정: 해당 쿼터의 out 선수를 벤치의 in 선수로 교체 (슬롯 유지)."""
-    r = QuarterAssignment.query.filter_by(match_id=mid, quarter=int(request.form["quarter"]),
+    """수동 수정: 해당 쿼터 슬롯의 선수를 다른 선수로 교체. 그 선수가 이미 뛰고 있으면 자리 맞교환."""
+    q = int(request.form["quarter"])
+    r = QuarterAssignment.query.filter_by(match_id=mid, quarter=q,
                                           member_id=int(request.form["out_id"])).first_or_404()
-    r.member_id = int(request.form["in_id"])
+    new_id = int(request.form["in_id"])
+    other = QuarterAssignment.query.filter_by(match_id=mid, quarter=q, member_id=new_id).first()
+    if other:  # 둘 다 뛰는 중 → 포지션만 맞교환
+        r.position_slot, other.position_slot = other.position_slot, r.position_slot
+    else:
+        r.member_id = new_id
     db.session.commit()
-    return redirect(url_for("views.quarters", mid=mid) + f"#q{r.quarter}")
+    return redirect(url_for("views.quarters", mid=mid) + f"#q{q}")
+
+
+@bp.post("/m/<int:mid>/publish")
+@perm_required("lineup")
+def publish(mid):
+    m = db.get_or_404(Match, mid)
+    m.lineup_published = not m.lineup_published
+    db.session.commit()
+    return redirect(url_for("views.quarters", mid=mid))
 
 
 # ---------- 화면 3: 기록 + MVP ----------
 def _season():
-    goals = dict(db.session.query(MatchStat.member_id, func.sum(MatchStat.goals))
-                 .group_by(MatchStat.member_id).all())
-    assists = dict(db.session.query(MatchStat.member_id, func.sum(MatchStat.assists))
-                   .group_by(MatchStat.member_id).all())
+    goals = dict(db.session.query(Goal.scorer_id, func.count()).filter(Goal.kind == "goal")
+                 .group_by(Goal.scorer_id).all())
+    assists = dict(db.session.query(Goal.assist_id, func.count()).filter(Goal.kind == "goal")
+                   .group_by(Goal.assist_id).all())
     apps = dict(db.session.query(Attendance.member_id, func.count())
                 .join(Match).filter(Attendance.vote == "attend", Match.status == "done")
                 .group_by(Attendance.member_id).all())
     mvps = {}
     for m in Match.query.filter_by(status="done"):
-        top = (db.session.query(MvpVote.candidate_id, func.count().label("c"))
+        top = (db.session.query(MvpVote.candidate_id, func.count())
                .filter_by(match_id=m.id).group_by(MvpVote.candidate_id)
                .order_by(func.count().desc()).first())
         if top:
             mvps[top[0]] = mvps.get(top[0], 0) + 1
-    rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0) or 0,
-                 a=assists.get(mb.id, 0) or 0, mvp=mvps.get(mb.id, 0))
-            for mb in Member.query.filter_by(is_guest=False, is_active=True)]
-    return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"]))
+    rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0), a=assists.get(mb.id, 0),
+                 mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(is_guest=False, is_active=True)]
+    return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"], -r["apps"]))
 
 
 @bp.get("/m/<int:mid>/record")
@@ -151,29 +227,45 @@ def _season():
 def record(mid):
     m = db.get_or_404(Match, mid)
     att = _attendees(m)
-    stats = {s.member_id: s for s in MatchStat.query.filter_by(match_id=mid)}
+    goals = Goal.query.filter_by(match_id=mid).order_by(Goal.quarter, Goal.minute, Goal.id).all()
+    lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
+              for q in range(1, 5)}
+    ours = sum(1 for x in goals if x.kind == "goal")
     tally = dict(db.session.query(MvpVote.candidate_id, func.count())
                  .filter_by(match_id=mid).group_by(MvpVote.candidate_id).all())
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
-    total = sum(tally.values())
-    return render_template("record.html", m=m, att=att, stats=stats, tally=tally,
-                           total=total, my_vote=my_vote, season=_season(), tab="record")
+    return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
+                           theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
+                           my_vote=my_vote, season=_season(), tab="record")
 
 
-@bp.post("/m/<int:mid>/stats")
-@login_required
-def save_stats(mid):
-    for a in _attendees(db.get_or_404(Match, mid)):
-        s = db.session.get(MatchStat, (mid, a.member_id)) or MatchStat(match_id=mid, member_id=a.member_id)
-        s.goals = int(request.form.get(f"g{a.member_id}", 0))
-        s.assists = int(request.form.get(f"a{a.member_id}", 0))
-        db.session.add(s)
+@bp.post("/m/<int:mid>/goal")
+@perm_required("lineup")
+def add_goal(mid):
+    f = request.form
+    kind = f.get("kind", "goal")
+    gl = Goal(match_id=mid, quarter=int(f["quarter"]), kind=kind,
+              minute=int(f["minute"]) if f.get("minute") else None)
+    if kind in ("goal", "own_goal"):
+        gl.scorer_id = int(f["scorer_id"]) if f.get("scorer_id") else None
+    if kind == "goal" and f.get("assist_id"):
+        gl.assist_id = int(f["assist_id"])
+    db.session.add(gl)
+    db.session.commit()
+    return redirect(url_for("views.record", mid=mid) + f"#rq{gl.quarter}")
+
+
+@bp.post("/m/<int:mid>/goal/<int:gid>/delete")
+@perm_required("lineup")
+def del_goal(mid, gid):
+    gl = Goal.query.filter_by(id=gid, match_id=mid).first_or_404()
+    db.session.delete(gl)
     db.session.commit()
     return redirect(url_for("views.record", mid=mid))
 
 
 @bp.post("/m/<int:mid>/finish")
-@login_required
+@perm_required("lineup")
 def finish(mid):
     db.get_or_404(Match, mid).status = "done"
     db.session.commit()
@@ -192,3 +284,33 @@ def mvp(mid):
     db.session.add(v)
     db.session.commit()
     return redirect(url_for("views.record", mid=mid) + "#mvp")
+
+
+# ---------- 팀원 관리 ----------
+@bp.get("/team")
+@login_required
+def team_page():
+    order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
+    ms = sorted(Member.query.filter_by(is_guest=False, is_active=True),
+                key=lambda x: (order.get(x.role, 9), x.nickname))
+    gone = Member.query.filter_by(is_guest=False, is_active=False).all()
+    return render_template("team.html", members=ms, gone=gone, roles=ROLES, m=None, tab="team")
+
+
+@bp.post("/team/<int:member_id>")
+@perm_required("team")
+def team_update(member_id):
+    x = db.get_or_404(Member, member_id)
+    act = request.form["action"]
+    if x.id == g.me.id and act != "owner":
+        flash("본인 역할은 구단주를 넘길 때만 바뀌어요")
+    elif act == "owner":  # 구단주 위임 → 나는 감독으로
+        x.role, g.me.role = "owner", "coach"
+    elif act in ("coach", "treasurer", "member"):
+        x.role = act
+    elif act == "remove":
+        x.is_active, x.role = False, "member"
+    elif act == "restore":
+        x.is_active = True
+    db.session.commit()
+    return redirect(url_for("views.team_page"))

@@ -21,9 +21,9 @@ class Player:
     order: int = 0  # 도착 순번(작을수록 먼저)
 
 
-def _slots(players):
+def _slots(players, target):
     """선발된 11명에 포지션 슬롯 부여. 본래 포지션 우선, 넘치면 빈 슬롯으로."""
-    left = dict(TARGET)
+    left = dict(target)
     out, extra = {}, []
     for p in sorted(players, key=lambda p: p.order):
         if left[p.position] > 0:
@@ -37,22 +37,26 @@ def _slots(players):
     return out
 
 
-def _pick(cands, n, played):
-    """누적 출전 적은 순, 동점이면 포지션 부족분 큰 순으로 n명 선택."""
-    chosen, cnt = [], {k: 0 for k in TARGET}
+def _pick(cands, n, played, target, base=()):
+    """누적 출전 적은 순, 동점이면 포지션 부족분 큰 순으로 n명 선택. base: 이미 뽑힌 선수."""
+    chosen, cnt = [], {k: 0 for k in target}
+    for p in base:
+        cnt[p.position] += 1
     pool = list(cands)
     while len(chosen) < n:
         low = min(played[p.id] for p in pool)
         tier = [p for p in pool if played[p.id] == low]
-        best = max(tier, key=lambda p: (TARGET[p.position] - cnt[p.position], -p.order))
+        best = max(tier, key=lambda p: (target[p.position] - cnt[p.position], -p.order))
         chosen.append(best)
         cnt[best.position] += 1
         pool.remove(best)
     return chosen
 
 
-def assign(players, q1_ids=None):
-    """반환: {quarter: {player_id: slot}}.  q1_ids: 1쿼터 수동 지정(11명)."""
+def assign(players, q1_ids=None, target=None):
+    """반환: {quarter: {player_id: 그룹 슬롯}}.  q1_ids: 1쿼터 수동 지정(11명).
+    target: 포메이션 그룹 인원 (기본 4-4-2)."""
+    target = target or TARGET
     n = len(players)
     if n < MIN_N:
         raise AssignError(f"참석 {n}명: 용병 {MIN_N - n}명 이상 추가가 필요해요")
@@ -83,10 +87,10 @@ def assign(players, q1_ids=None):
             if len(must) > PER_Q:
                 raise AssignError("1쿼터 구성 때문에 전원 2쿼터 출전이 불가능해요")
             cands = [p for p in players if p not in must and played[p.id] < 3]
-            sel = must + _pick(cands, PER_Q - len(must), played)
+            sel = must + _pick(cands, PER_Q - len(must), played, target, must)
         for p in sel:
             played[p.id] += 1
-        result[q] = _slots(sel)
+        result[q] = _slots(sel, target)
     return result
 
 

@@ -1,25 +1,57 @@
 {% extends "base.html" %}
 {% block body %}
-<section class="card">
-  <div class="row between"><h2>득점 · 도움</h2><span class="muted small">참석 {{ att|length }}명</span></div>
-  <form method="post" action="{{ url_for('views.save_stats', mid=m.id) }}">
-  <div class="stat head"><span></span><span>골</span><span>도움</span></div>
-  {% for a in att %}{% set s = stats.get(a.member_id) %}
-  <div class="stat">
-    <span class="nm"><i class="pos {{ a.member.position }}">{{ a.member.position }}</i>{{ a.member.nickname }}</span>
-    <span class="step"><button type="button" data-d="-1">−</button><input name="g{{ a.member_id }}" value="{{ s.goals if s else 0 }}" inputmode="numeric" aria-label="골"><button type="button" data-d="1">+</button></span>
-    <span class="step"><button type="button" data-d="-1">−</button><input name="a{{ a.member_id }}" value="{{ s.assists if s else 0 }}" inputmode="numeric" aria-label="도움"><button type="button" data-d="1">+</button></span>
-  </div>
-  {% endfor %}
-  <button class="btn">기록 저장</button>
-  </form>
+<section class="card score">
+  <div><span>{{ team.name }}</span><b>{{ ours }}</b></div><i>:</i><div><b>{{ theirs }}</b><span>상대</span></div>
 </section>
+
+{% if g.me.can('lineup') %}
+<section class="card timer" id="timer" data-key="t{{ m.id }}" data-min="{{ m.quarter_minutes }}">
+  <div class="row between"><b>경기 타이머</b><span class="muted small"><span id="tq">1</span>쿼터 · {{ m.quarter_minutes }}분</span></div>
+  <div class="clock" id="clock">00:00</div>
+  <div class="tbtns"><button type="button" class="btn sm" id="tgo">시작</button><button type="button" class="btn sm ghost" id="treset">초기화</button></div>
+</section>
+{% endif %}
+
+<div class="qtabs five" role="tablist" data-g="r">{% for q in range(1,5) %}<button data-q="{{q}}" class="{{ 'on' if q==1 }}">{{q}}Q</button>{% endfor %}<button data-q="all">전체</button></div>
+{% for q in [1,2,3,4,'all'] %}
+<section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != 1 }}>
+  {% set evs = goals if q == 'all' else goals|selectattr('quarter','equalto',q)|list %}
+  <ul class="events">
+    {% for e in evs %}
+    <li class="{{ e.kind }}">
+      <span class="min">{{ e.quarter }}Q{% if e.minute %} {{ e.minute }}'{% endif %}</span>
+      <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '득점' }}</b>{% if e.assist %} <span class="muted">도움 {{ e.assist.nickname }}</span>{% endif %}
+        {% elif e.kind == 'own_goal' %}<b>자책골</b> <span class="muted">{{ e.scorer.nickname if e.scorer else '' }}</span>{% else %}<b>실점</b>{% endif %}</span>
+      <span class="tag">{{ {'goal':'골','own_goal':'자책','conceded':'실점'}[e.kind] }}</span>
+      {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="삭제">×</button></form>{% endif %}
+    </li>
+    {% else %}<li class="muted small">기록이 없어요.</li>{% endfor %}
+  </ul>
+  {% if g.me.can('lineup') and q != 'all' %}
+  {% set ids = lineup[q] %}
+  {% set roster = att|selectattr('member_id','in',ids)|list if ids else att %}
+  <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}" class="gform">
+    <input type="hidden" name="quarter" value="{{ q }}">
+    <div class="seg3">
+      {% for k, lb in [('goal','득점'),('own_goal','자책골'),('conceded','실점')] %}
+      <input type="radio" name="kind" id="k{{q}}{{k}}" value="{{k}}" {{ 'checked' if k=='goal' }}><label for="k{{q}}{{k}}">{{ lb }}</label>
+      {% endfor %}
+    </div>
+    <div class="two">
+      <select name="scorer_id" class="f-scorer" aria-label="득점자"><option value="">득점자</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
+      <select name="assist_id" class="f-assist" aria-label="도움"><option value="">도움 없음</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
+    </div>
+    <div class="row"><input name="minute" type="number" min="0" max="60" placeholder="분" class="minute" aria-label="분"><button class="btn sm grow">기록 추가</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endfor %}
 
 <section class="card" id="mvp">
   <h2>오늘의 MVP</h2>
   {% if m.status != 'done' %}
   <p class="muted small">경기가 끝나면 MVP 투표를 열어요.</p>
-  <form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>
+  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>{% endif %}
   {% else %}
   <p class="muted small">1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표</p>
   <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
