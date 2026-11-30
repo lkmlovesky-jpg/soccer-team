@@ -80,3 +80,31 @@ def test_formations(fm, n):
         assert {g: groups.count(g) for g in t} == t
         det = place(q, fm)
         assert len(set(det.values())) == 11  # 세부 포지션 중복 없음
+
+
+def test_prefs_second_choice_fills_gk():
+    """주 포지션 GK가 없으면 2순위 GK인 선수가 골키퍼로."""
+    pos = ["DF"] * 6 + ["MF"] * 6 + ["FW"] * 4
+    ps = [Player(i, p, i, ("GK",) if i == 3 else ()) for i, p in enumerate(pos)]
+    res = assign(ps)
+    for q, slots in res.items():
+        if 3 in slots:
+            assert slots[3] == "GK"
+    assert any(slots.get(3) == "GK" for slots in res.values())
+
+
+def test_prefs_used_before_random_slot():
+    """1순위 자리가 꽉 차면 2순위 포지션으로."""
+    from soccer.assign import _slots
+    ps = [Player(0, "GK", 0)] + [Player(i, "DF", i) for i in range(1, 7)] + \
+         [Player(7, "MF", 7), Player(8, "MF", 8), Player(9, "FW", 9, ("MF",)), Player(10, "DF", 10, ("FW", "MF"))]
+    s = _slots(ps, {"GK": 1, "DF": 4, "MF": 4, "FW": 2})
+    assert s[9] == "FW" and s[10] == "FW"
+    assert sum(1 for v in s.values() if v == "MF") == 4
+
+
+def test_foot_side():
+    """왼발은 왼쪽, 오른발은 오른쪽 자리로."""
+    from soccer.formations import place
+    s = place({1: "DF", 2: "DF", 3: "DF", 4: "DF"}, "4-4-2", {1: 0, 2: 1, 3: 2, 4: 3}, {1: "R", 4: "L"})
+    assert s[4] == "LB" and s[1] == "RB"

@@ -32,6 +32,17 @@ class Member(db.Model):
     invited_by_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     invited_by = db.relationship("Member", remote_side=[id])
     role = db.Column(db.String(10), default="member", server_default="member", nullable=False)
+    position2 = db.Column(db.String(2))  # 선호 포지션 2·3순위 (선택)
+    position3 = db.Column(db.String(2))
+    foot = db.Column(db.String(1))  # 주발 L(왼발) / R(오른발) / B(양발)
+
+    @property
+    def prefs(self):
+        return tuple(p for p in (self.position2, self.position3) if p)
+
+    def plays(self, group):
+        """선호 포지션(1~3순위)에 들어가는지."""
+        return group in (self.position,) + self.prefs
 
     @property
     def role_name(self):
@@ -56,6 +67,17 @@ class Match(db.Model):
     max_attend = db.Column(db.Integer, default=20, server_default="20", nullable=False)
     quarter_minutes = db.Column(db.Integer, default=25, server_default="25", nullable=False)
     lineup_published = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
+
+
+class FavPlace(db.Model):
+    """팀 즐겨찾기 구장 (경기 만들 때 한 번에 선택)."""
+    id = db.Column(db.Integer, primary_key=True)
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    address = db.Column(db.String(200))
+    lat = db.Column(db.Float)
+    lon = db.Column(db.Float)
+    __table_args__ = (db.UniqueConstraint("team_id", "name"),)
 
 
 class Attendance(db.Model):

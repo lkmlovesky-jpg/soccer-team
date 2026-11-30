@@ -28,6 +28,9 @@ with app.app_context():
     ms = [Member(team_id=t.id, kakao_id=str(i), nickname=n, position=p, age=30 + i % 12,
                  role={2: "owner", 0: "coach", 7: "treasurer"}.get(i, "member")) for i, (n, p) in enumerate(NAMES)]
     db.session.add_all(ms); db.session.flush()
+    for i, x in enumerate(ms):
+        x.foot = "L" if i % 5 == 1 else ("B" if i % 7 == 3 else "R")
+        x.position2 = {"DF": "MF", "MF": "FW", "FW": "MF", "GK": "DF"}[x.position] if i % 2 else None
     me = ms[2]
     now = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=1)
 
@@ -44,6 +47,7 @@ with app.app_context():
             db.session.add(a)
         return m
 
+    db.session.add(FavPlace(team_id=t.id, name="송도 달빛축제공원 축구장", address="인천 연수구 송도동 20-1", lat=37.4083, lon=126.6273))
     import random; rnd = random.Random(7)
     for k in (21, 14, 7):  # 지난 경기 (시즌 기록용)
         pm = make(now - timedelta(days=k), 16, True)
@@ -60,7 +64,7 @@ with app.app_context():
     from soccer.views import _attendees, _save_assignment
     from soccer.formations import target
     att = _attendees(m)
-    _save_assignment(m, assign([Player(a.member_id, a.member.position, i) for i, a in enumerate(att)],
+    _save_assignment(m, assign([Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)],
                                target=target(m.formation)))
     m.lineup_published = True
     for q, k, sc, asg, mi in [(1, "goal", 12, 7, 8), (1, "conceded", None, None, 15), (2, "goal", 13, 9, 4),
@@ -73,6 +77,8 @@ with app.app_context():
         if c is not x: db.session.add(MvpVote(match_id=m.id, voter_id=x.id, candidate_id=c.id))
     # 다음 경기: 참석 13명 → 용병 필요, 미투표 있음, 라인업 비공개
     m2 = make(now + timedelta(days=7), 13, False, fm="4-3-3")
+    gu = Member(team_id=t.id, nickname="김용병", position="FW", is_guest=True, invited_by_id=me.id)
+    db.session.add(gu); db.session.flush(); Attendance.cast(m2.id, gu.id, "attend")
     db.session.commit()
     mid, mid2, me_id, other_id = m.id, m2.id, me.id, ms[5].id
 
@@ -82,18 +88,19 @@ c.get(f"/auth/dev/{me_id}")
 o = app.test_client(); o.get(f"/auth/dev/{other_id}")
 with app.app_context():
     db.session.get(Match, mid2).lineup_published = False; db.session.commit()
-pages = {"home": c.get("/").get_data(as_text=True),
+pages = {"home": c.get("/calendar").get_data(as_text=True),
          "vote": c.get(f"/m/{mid}").get_data(as_text=True),
          "short": c.get(f"/m/{mid2}").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
          "record": c.get(f"/m/{mid}/record").get_data(as_text=True),
+         "pre": c.get(f"/m/{mid2}/quarters").get_data(as_text=True),
          "hidden": o.get(f"/m/{mid2}/quarters").get_data(as_text=True),
          "team": c.get("/team").get_data(as_text=True),
          "profile": c.get("/profile").get_data(as_text=True),
          "login": login}
-LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "쿼터 (운영자)",
-         "record": "기록·타이머·MVP", "hidden": "쿼터 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인"}
-ROUTE = {"/": "#home", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
+LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "스쿼드 (운영자)", "pre": "스쿼드 (배정 전)",
+         "record": "기록·타이머·MVP", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인"}
+ROUTE = {"/calendar": "#home", "/": "#vote", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
 
@@ -141,6 +148,9 @@ body{{padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-
   }};
   addEventListener("hashchange", show); show();
   document.addEventListener("submit", e => e.preventDefault());
+  const PL = [["송도 문화4지구 축구장","인천 연수구 송도문화로 47",37.3895,126.6443],["송도 달빛축제공원 축구장","인천 연수구 송도동 20-1",37.4083,126.6273],["송도LNG종합스포츠타운 축구장","인천 연수구 송도동 3-1",37.3626,126.6155]];
+  let fv = {{}};
+  window.fetch = async (u, o) => o ? ({{json: async () => {{ const n = o.body.get("name"); fv[n] = !(fv[n] ?? [...document.querySelectorAll(".vchip.fav")].some(c => c.dataset.name === n)); return {{fav: fv[n]}}; }}}}) : ({{json: async () => PL.filter(p => p[0].includes(decodeURIComponent(u.split("q=")[1]).slice(0, 2))).map(([name, addr, lat, lon]) => ({{name, addr, lat, lon}}))}});
   document.querySelectorAll(".screen a[href^='/']").forEach(a => a.addEventListener("click", e => e.preventDefault()));
 }}</script>
 """

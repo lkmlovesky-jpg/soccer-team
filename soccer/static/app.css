@@ -200,3 +200,60 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 @media(min-width:520px){.sheet{max-width:480px;margin:auto;border-radius:18px}}
 .hero h1.place{font-size:28px;opacity:1;margin-top:6px;color:var(--y)}
 .sheet input.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:22px;padding:12px;margin-top:4px}
+.psearch{display:grid;gap:6px}
+.plist{list-style:none;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto}
+.plist li{display:grid;gap:2px;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
+.plist li:active,.plist li:hover{background:#e3efe7}
+.picked{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:#e3efe7}
+.picked a{color:var(--g);font-weight:700}
+.vchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.vchip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:36px;font:inherit;font-size:14px;font-weight:700;color:inherit;cursor:pointer;white-space:nowrap}
+.vchip.fav{border-color:var(--g);color:var(--g)}
+.picked .star{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--mute);min-height:36px;cursor:pointer}
+.picked .star.on{color:#c58b00}
+.gedit{grid-template-columns:1fr auto auto auto;margin-top:8px}
+/* 스쿼드: 축구장 + 드래그 */
+.pl .qc{font-size:10px;opacity:.9;min-height:12px}
+.bench{display:grid;gap:6px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:6px;border:1px dashed var(--line);border-radius:10px}
+.bch{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:14px;background:var(--card);min-height:32px}
+.bch .tk{font-weight:700}.bch .qc{color:var(--mute);font-size:11px}
+.dnd [data-pid]:not([data-pid=""]){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.dragging{opacity:.35}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-70%) scale(1.15)}
+.ghost.pl{background:#13843f;border-radius:12px;padding:4px 6px;max-width:none}
+.over{outline:3px solid var(--y);outline-offset:2px;border-radius:10px}
+.played .dots i{display:grid;place-items:center;width:18px;height:18px;font-size:10px;font-style:normal;font-weight:700;color:var(--g)}
+.played .dots i.f{color:#fff}
+.qwrap.all{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qwrap.all .qpanel{padding:8px;margin:0}
+.qwrap.all .bench,.qwrap.all .hint{display:none}
+.qwrap.all .pitch{padding:8px 2px;gap:8px}
+.qwrap.all .pl{font-size:10px}
+.qwrap.all .pl .pos{width:24px;height:24px;font-size:8px}
+.qwrap.all .tk{max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qst{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.qst i{font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:3px 5px;border-radius:5px;background:var(--y);color:#13201a;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.played li{grid-template-columns:auto 1fr auto}
+.played .qn{font-size:13px;color:var(--mute)}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.people li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 투표 화면: 지도 + 하단 고정 투표 바 */
+.hstat{margin:8px 0 0;position:relative;z-index:1;font-size:15px}.hstat b{color:var(--y)}
+.arow{display:flex;gap:10px;align-items:flex-start}
+.ico{width:22px;height:22px;fill:var(--g);flex:none;margin-top:2px}
+.icob{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none;font-size:11px}
+.icob svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.kmap{position:relative;height:200px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#e8efe9 repeating-linear-gradient(45deg,transparent 0 22px,rgba(11,107,55,.06) 22px 44px)}
+.kmapc{position:absolute;inset:0}
+.mapfb{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;font-weight:700}
+.kmap.live .mapfb{display:none}
+.pin{width:40px;height:40px;fill:var(--g)}
+.klabel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap}
+.mapapp{position:absolute;right:8px;bottom:8px;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;min-height:36px}
+.votebar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:4;background:var(--g);border-radius:16px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:grid;gap:4px}
+.votebar .vote button{min-height:52px;font-size:18px}
+.votebar .vstat{margin:0;text-align:center;color:rgba(255,255,255,.85);font-size:12px}
+.prefrow{display:grid;gap:4px;margin-bottom:6px}
+.seg.five{grid-template-columns:repeat(5,1fr)}
+.seg.three{grid-template-columns:repeat(3,1fr)}

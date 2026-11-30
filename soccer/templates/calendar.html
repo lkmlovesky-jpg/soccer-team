@@ -38,9 +38,16 @@
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">
     <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="date" id="nd_date">
-    <input id="pl" class="big" name="place" placeholder="구장 이름 (예: 송도 문화4지구 축구장)" aria-label="구장 이름" required>
+    <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}">
+      {% if venues %}<div class="vchips" aria-label="자주 쓰는 구장">{% for v in venues %}
+        <button type="button" class="vchip {{ 'fav' if v.fav }}" data-name="{{ v.name }}" data-addr="{{ v.addr }}" data-lat="{{ v.lat or '' }}" data-lon="{{ v.lon or '' }}">{{ '★ ' if v.fav }}{{ v.name }}</button>{% endfor %}
+      </div>{% endif %}
+      <input id="pl" class="big" name="place" placeholder="구장 검색 (예: 송도 문화4지구)" aria-label="구장 이름" autocomplete="off" required>
+      <ul class="plist" hidden></ul>
+      <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
+      <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
+    </div>
     <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="08:00" required>
-    <label for="ad">주소 (날씨·지도용)</label><input id="ad" name="address" placeholder="예: 인천 연수구 송도동 195-1">
     <div class="two">
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option>{{ f }}</option>{% endfor %}</select></div>
       <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="20" min="11" max="30"></div>

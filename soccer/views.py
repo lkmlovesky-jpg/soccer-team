@@ -1,12 +1,12 @@
 import calendar as cal
 from datetime import date, datetime
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import func
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
 
 bp = Blueprint("views", __name__)
 
@@ -23,6 +23,16 @@ def _today():
 
 # ---------- 홈: 달력 일정 ----------
 @bp.get("/")
+@login_required
+def index():
+    """첫 화면 = 다가오는 경기 투표. 예정 경기가 없으면 달력."""
+    m = Match.query.filter(Match.team_id == g.me.team_id,
+                           Match.date_time >= datetime.combine(_today(), datetime.min.time())) \
+        .order_by(Match.date_time).first()
+    return redirect(url_for("views.match", mid=m.id) if m else url_for("views.home"))
+
+
+@bp.get("/calendar")
 @login_required
 def home():
     ym = request.args.get("ym")
@@ -44,7 +54,19 @@ def home():
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
-                           formations=FORMATIONS, tab="home")
+                           formations=FORMATIONS, venues=_venues(), tab="home")
+
+
+def _venues(n=8):
+    """즐겨찾기 구장 먼저, 그다음 경기를 많이 한 구장 순."""
+    out = [dict(name=f.name, addr=f.address or "", lat=f.lat, lon=f.lon, fav=True)
+           for f in FavPlace.query.filter_by(team_id=g.me.team_id).order_by(FavPlace.name)]
+    have = {v["name"] for v in out}
+    rows = db.session.query(Match.place, func.max(Match.address), func.max(Match.lat), func.max(Match.lon)) \
+        .filter(Match.team_id == g.me.team_id, Match.lat.isnot(None)) \
+        .group_by(Match.place).order_by(func.count().desc()).limit(n).all()
+    out += [dict(name=p, addr=a or "", lat=la, lon=lo, fav=False) for p, a, la, lo in rows if p not in have]
+    return out[:n]
 
 
 @bp.post("/matches")
@@ -54,12 +76,40 @@ def create_match():
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
               formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)))
-    ll = weather.geocode(m.address or m.place)
-    if ll:
-        m.lat, m.lon = ll
+    if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
+        m.lat, m.lon = float(f["lat"]), float(f["lon"])
+    else:
+        ll = weather.geocode(m.address or m.place)
+        if ll:
+            m.lat, m.lon = ll
     db.session.add(m)
     db.session.commit()
     return redirect(url_for("views.match", mid=m.id))
+
+
+@bp.get("/places")
+@perm_required("schedule")
+def places():
+    return jsonify(weather.search_places(request.args.get("q", "").strip()[:50]))
+
+
+@bp.post("/places/fav")
+@perm_required("schedule")
+def fav_place():
+    """즐겨찾기 켜기/끄기 (같은 이름이면 토글)."""
+    f = request.form
+    name = f.get("name", "").strip()[:100]
+    if not name:
+        abort(400)
+    x = FavPlace.query.filter_by(team_id=g.me.team_id, name=name).first()
+    if x:
+        db.session.delete(x)
+    else:
+        db.session.add(FavPlace(team_id=g.me.team_id, name=name, address=f.get("address") or None,
+                                lat=float(f["lat"]) if f.get("lat") else None,
+                                lon=float(f["lon"]) if f.get("lon") else None))
+    db.session.commit()
+    return jsonify(fav=x is None)
 
 
 @bp.post("/m/<int:mid>/settings")
@@ -119,6 +169,27 @@ def add_guest(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+@bp.post("/m/<int:mid>/guest/<int:gid>")
+@login_required
+def edit_guest(mid, gid):
+    """용병 수정/빼기. 초대한 사람 또는 운영진만."""
+    gm = db.get_or_404(Member, gid)
+    if not gm.is_guest or not (g.me.can("schedule") or gm.invited_by_id == g.me.id):
+        abort(403)
+    f = request.form
+    if f.get("act") == "remove":
+        Attendance.query.filter_by(match_id=mid, member_id=gid).delete()
+        QuarterAssignment.query.filter_by(match_id=mid, member_id=gid).delete()
+        gm.is_active = False  # 기록(골 등) 보존을 위해 행은 남김
+        flash(f"{gm.nickname} 용병을 뺐어요. 이미 배정했다면 다시 배정해 주세요.")
+    else:
+        gm.nickname = (f.get("nickname") or gm.nickname).strip()[:30]
+        if f.get("position") in POSITIONS:
+            gm.position = f["position"]
+    db.session.commit()
+    return redirect(url_for("views.match", mid=mid))
+
+
 # ---------- 화면 2: 쿼터 배정 ----------
 @bp.get("/m/<int:mid>/quarters")
 @login_required
@@ -130,11 +201,15 @@ def quarters(mid):
     played = {}
     for r in rows:
         played[r.member_id] = played.get(r.member_id, 0) + 1
+    qs = {}
+    for r in rows:
+        qs.setdefault(r.member_id, set()).add(r.quarter)
     names = {a.member_id: a.member for a in att}
     hidden = not m.lineup_published and not g.me.can("lineup")
-    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played,
+    fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
+    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played, qs=qs,
                            names=names, n=len(att), hidden=hidden, formations=FORMATIONS,
-                           GROUP=GROUP, tab="quarters")
+                           GROUP=GROUP, fmjson=fmjson, tab="quarters")
 
 
 @bp.post("/m/<int:mid>/arrive/<int:member_id>")
@@ -149,9 +224,10 @@ def arrive(mid, member_id):
 def _save_assignment(m, res):
     att = _attendees(m)
     order = {a.member_id: i for i, a in enumerate(att)}
+    foot = {a.member_id: a.member.foot for a in att}
     QuarterAssignment.query.filter_by(match_id=m.id).delete()
     for q, slots in res.items():
-        for pid, slot in place(slots, m.formation, order).items():
+        for pid, slot in place(slots, m.formation, order, foot).items():
             db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
 
 
@@ -162,7 +238,7 @@ def do_assign(mid):
     if request.form.get("formation") in FORMATIONS:
         m.formation = request.form["formation"]
     att = _attendees(m)
-    players = [Player(a.member_id, a.member.position, i) for i, a in enumerate(att)]
+    players = [Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)]
     q1 = [int(x) for x in request.form.getlist("q1")] or None
     try:
         res = assign(players, q1, target(m.formation))
@@ -170,6 +246,17 @@ def do_assign(mid):
         flash(str(e))
         return redirect(url_for("views.quarters", mid=mid))
     _save_assignment(m, res)
+    # 미리보기 축구장에서 끌어 놓은 1쿼터 자리 그대로 저장 ("pid:SLOT,...")
+    mp = {}
+    for part in request.form.get("q1_slots", "").split(","):
+        p, _, s = part.partition(":")
+        if p.isdigit() and s:
+            mp[int(p)] = s
+    fslots = {s for line in FORMATIONS[m.formation] for s in line}
+    if mp and set(mp) == set(res[1]) and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots:
+        db.session.flush()
+        for r in QuarterAssignment.query.filter_by(match_id=m.id, quarter=1):
+            r.position_slot = mp[r.member_id]
     m.status, m.lineup_published = "assigned", False
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))

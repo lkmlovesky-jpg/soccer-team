@@ -6,7 +6,7 @@
     {% for x in members %}
     <li>
       <span class="pos {{ x.position }}">{{ x.position }}</span>
-      <span class="nm">{{ x.nickname }}{% if x.id == g.me.id %} <span class="muted small">(나)</span>{% endif %}</span>
+      <span class="nm">{{ x.nickname }}{% if x.age %} <span class="muted small">{{ x.age }}세</span>{% endif %}{% if x.foot %} <span class="muted small">· {{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] }}</span>{% endif %}{% if x.id == g.me.id %} <span class="muted small">(나)</span>{% endif %}</span>
       {% if g.me.can('team') and x.id != g.me.id %}
       <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}">
         <select name="action" onchange="this.form.submit()" aria-label="역할 변경" class="rsel r-{{ x.role }}">
@@ -38,7 +38,7 @@
 <details class="card more">
   <summary>나간 팀원 {{ gone|length }}명</summary>
   <ul class="roster">{% for x in gone %}
-    <li><span class="pos {{ x.position }}">{{ x.position }}</span><span class="nm">{{ x.nickname }}</span>
+    <li><span class="pos {{ x.position }}">{{ x.position }}</span><span class="nm">{{ x.nickname }}{% if x.age %} <span class="muted small">{{ x.age }}세</span>{% endif %}{% if x.foot %} <span class="muted small">· {{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] }}</span>{% endif %}</span>
       <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"><button name="action" value="restore" class="arr">복귀</button></form></li>
   {% endfor %}</ul>
 </details>
