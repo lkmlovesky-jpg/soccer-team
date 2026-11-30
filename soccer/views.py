@@ -32,7 +32,9 @@ def home():
     first, last = weeks[0][0], weeks[-1][-1]  # 앞뒤 달 칸까지 표시
     ms = Match.query.filter(func.date(Match.date_time) >= first,
                             func.date(Match.date_time) <= last).order_by(Match.date_time).all()
-    days = {m.date_time.date() for m in ms}
+    days = {}
+    for m in ms:
+        days.setdefault(m.date_time.date(), m.id)  # 날짜 → 첫 경기
     upcoming = Match.query.filter(Match.date_time >= datetime.combine(t, datetime.min.time())) \
         .order_by(Match.date_time).limit(5).all()
     cnt = dict(db.session.query(Attendance.match_id, func.count()).filter_by(vote="attend")
@@ -50,9 +52,8 @@ def home():
 def create_match():
     f = request.form
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
-              date_time=datetime.fromisoformat(f["date_time"]),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
-              quarter_minutes=int(f.get("quarter_minutes", 25)))
+              date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
+              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)))
     ll = weather.geocode(m.address or m.place)
     if ll:
         m.lat, m.lon = ll
@@ -66,7 +67,6 @@ def create_match():
 def settings(mid):
     m, f = db.get_or_404(Match, mid), request.form
     m.place, m.max_attend = f["place"], int(f["max_attend"])
-    m.quarter_minutes = int(f["quarter_minutes"])
     if f.get("date_time"):
         m.date_time = datetime.fromisoformat(f["date_time"])
     if (f.get("address") or None) != m.address:

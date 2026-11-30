@@ -122,6 +122,7 @@ body{{padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-
 .phone .screen{{min-height:100%;display:flex;flex-direction:column}}
 .phone .screen[hidden]{{display:none}}
 .phone .wrap{{flex:1;width:100%}}
+.sheet{{max-width:404px;margin:auto auto 0;border-radius:18px 18px 0 0}}
 </style>
 <div class="mk">
   <nav class="mk-nav">{chips}</nav>
