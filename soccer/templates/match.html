@@ -41,7 +41,7 @@
     <b>용병 {{ MIN_N - n }}명이 더 필요해요</b>
     <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
       <input name="nickname" placeholder="용병 이름" required>
-      <select name="position">{% for p in positions %}<option>{{p}}</option>{% endfor %}</select>
+      <select name="position">{% for p in positions %}<option {{ 'selected' if p == 'DF' }}>{{p}}</option>{% endfor %}</select>
       <button class="btn sm">추가</button>
     </form>
   </div>
@@ -66,7 +66,7 @@
   <details class="more"><summary>용병 추가</summary>
     <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
       <input name="nickname" placeholder="용병 이름" required>
-      <select name="position">{% for p in positions %}<option>{{p}}</option>{% endfor %}</select>
+      <select name="position">{% for p in positions %}<option {{ 'selected' if p == 'DF' }}>{{p}}</option>{% endfor %}</select>
       <button class="btn sm">추가</button>
     </form></details>
   {% endif %}
