@@ -49,7 +49,7 @@
       if (!src) return;
       if (!ghost) {
         if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
-        ghost = src.cloneNode(true); ghost.classList.add("ghost"); document.body.append(ghost); src.classList.add("dragging");
+        ghost = src.cloneNode(true); ghost.classList.add("dragghost"); document.body.append(ghost); src.classList.add("dragging");
       }
       ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
       $$(".over", root).forEach(x => x.classList.remove("over"));
@@ -193,6 +193,7 @@
     };
     $$(".vchip", w).forEach(c => c.onclick = () =>
       choose({name: c.dataset.name, addr: c.dataset.addr, lat: c.dataset.lat, lon: c.dataset.lon}));
+    if (w.dataset.lname) choose({name: w.dataset.lname, addr: w.dataset.laddr, lat: w.dataset.llat, lon: w.dataset.llon});  // 최근 경기 구장
     star.onclick = async () => {
       const fd = new FormData();
       fd.append("name", inp.value); ["address", "lat", "lon"].forEach(n => fd.append(n, hid(n).value));
@@ -218,6 +219,12 @@
         ul.hidden = false;
       }, 300);
     };
+  });
+  // 공통 팝업: data-open → 해당 dialog 열기, ×·바깥 누르면 닫기
+  $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
+  $$("dialog.sheet").forEach(d => {
+    const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
   });
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {

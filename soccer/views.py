@@ -54,7 +54,8 @@ def home():
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
-                           formations=FORMATIONS, venues=_venues(), tab="home")
+                           formations=FORMATIONS, venues=_venues(), tab="home",
+                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())
 
 
 def _venues(n=8):
@@ -117,9 +118,17 @@ def fav_place():
 def settings(mid):
     m, f = db.get_or_404(Match, mid), request.form
     m.place, m.max_attend = f["place"], int(f["max_attend"])
-    if f.get("date_time"):
+    if f.get("date"):
+        m.date_time = datetime.fromisoformat(f"{f['date']}T{f.get('time') or m.date_time.strftime('%H:%M')}")
+    elif f.get("date_time"):
         m.date_time = datetime.fromisoformat(f["date_time"])
-    if (f.get("address") or None) != m.address:
+    if f.get("formation") in FORMATIONS and f["formation"] != m.formation:
+        m.formation = f["formation"]
+        if QuarterAssignment.query.filter_by(match_id=mid).first():
+            flash("포메이션이 바뀌었어요. 스쿼드를 다시 배정해 주세요.")
+    if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 구장
+        m.address, m.lat, m.lon = f.get("address") or None, float(f["lat"]), float(f["lon"])
+    elif (f.get("address") or None) != m.address:
         m.address = f.get("address") or None
         ll = weather.geocode(m.address or m.place)
         m.lat, m.lon = ll if ll else (None, None)
@@ -140,7 +149,7 @@ def match(mid):
     dday = (m.date_time.date() - _today()).days
     w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
     return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
-                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, tab="vote")
+                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, tab="vote")
 
 
 @bp.post("/m/<int:mid>/vote")

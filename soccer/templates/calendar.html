@@ -38,7 +38,8 @@
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">
     <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="date" id="nd_date">
-    <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}">
+    <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
+      {% if last %}data-lname="{{ last.place }}" data-laddr="{{ last.address or '' }}" data-llat="{{ last.lat or '' }}" data-llon="{{ last.lon or '' }}"{% endif %}>
       {% if venues %}<div class="vchips" aria-label="자주 쓰는 구장">{% for v in venues %}
         <button type="button" class="vchip {{ 'fav' if v.fav }}" data-name="{{ v.name }}" data-addr="{{ v.addr }}" data-lat="{{ v.lat or '' }}" data-lon="{{ v.lon or '' }}">{{ '★ ' if v.fav }}{{ v.name }}</button>{% endfor %}
       </div>{% endif %}
@@ -47,10 +48,11 @@
       <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
       <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </div>
-    <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="08:00" required>
+    {% if last %}<p class="muted small">최근 경기 설정을 미리 채웠어요. 날짜만 고르면 돼요.</p>{% endif %}
+    <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="{{ last.date_time.strftime('%H:%M') if last else '08:00' }}" required>
     <div class="two">
-      <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option>{{ f }}</option>{% endfor %}</select></div>
-      <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="20" min="11" max="30"></div>
+      <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option {{ 'selected' if last and f == last.formation }}>{{ f }}</option>{% endfor %}</select></div>
+      <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="{{ last.max_attend if last else 20 }}" min="11" max="30"></div>
     </div>
     <button class="btn">경기 만들기</button>
   </form>

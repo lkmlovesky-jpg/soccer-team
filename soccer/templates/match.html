@@ -5,6 +5,7 @@
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h1 class="place">{{ m.place }}</h1>
   <p class="muted small">{{ m.formation }}</p>
+  {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
   <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
 </section>
 
@@ -35,6 +36,9 @@
 </section>
 {% endif %}
 
+{% if m.lineup_published and not g.me.can('lineup') %}
+<a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
+{% endif %}
 <section class="card">
   <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2><span class="muted small">적정 {{ MIN_N }}명 이상</span></div>
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
@@ -48,20 +52,31 @@
     </form>
   </div>
   {% else %}<p class="ok small">3쿼터 {{ [44 - 2*n, 0]|max }}명 · 2쿼터 {{ [3*n - 44, n]|min }}명 출전 예정</p>{% endif %}
-  <ul class="people">
-    {% for a in att %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}</li>{% endfor %}
-  </ul>
   {% set gs = att|selectattr('member.is_guest')|list %}
-  {% if gs and (g.me.can('schedule') or gs|selectattr('member.invited_by_id', 'equalto', g.me.id)|list) %}
-  <details class="more"><summary>용병 수정·빼기 ({{ gs|length }}명)</summary>
-    {% for a in gs if g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
-    <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="guest gedit">
-      <input name="nickname" value="{{ a.member.nickname }}" aria-label="용병 이름" required>
-      <select name="position" aria-label="포지션">{% for p in positions %}<option {{ 'selected' if p == a.member.position }}>{{p}}</option>{% endfor %}</select>
-      <button class="btn sm" name="act" value="save">저장</button>
-      <button class="btn sm ghost" name="act" value="remove" formnovalidate>빼기</button>
-    </form>{% endfor %}
-  </details>
+  <p class="glabel small"><b>팀원 {{ n - gs|length }}명</b></p>
+  <ul class="people">
+    {% for a in att if not a.member.is_guest %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}</li>{% endfor %}
+  </ul>
+  {% if gs %}
+  <p class="glabel small"><b>용병 {{ gs|length }}명</b></p>
+  <ul class="people guests">
+    {% for a in gs %}{% set can = g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+    <li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span><span class="gn">{{ a.member.nickname }}</span>
+      {% if can %}<button type="button" class="gx" data-open="g{{ a.member.id }}" aria-label="{{ a.member.nickname }} 수정">✎</button>
+      <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}"><button class="gx del" name="act" value="remove" aria-label="{{ a.member.nickname }} 빼기">×</button></form>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% for a in gs if g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+  <dialog id="g{{ a.member.id }}" class="sheet">
+    <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="form">
+      <div class="row between"><h2>용병 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+      <label>이름</label><input name="nickname" value="{{ a.member.nickname }}" aria-label="용병 이름" required>
+      <label>포지션</label>
+      <div class="seg">{% for p in positions %}<input type="radio" name="position" id="gp{{ a.member.id }}{{ p }}" value="{{ p }}" {{ 'checked' if p == a.member.position }}><label for="gp{{ a.member.id }}{{ p }}">{{ p }}</label>{% endfor %}</div>
+      <button class="btn" name="act" value="save">저장</button>
+      <button class="btn ghost" name="act" value="remove" formnovalidate>이 용병 빼기</button>
+    </form>
+  </dialog>{% endfor %}
   {% endif %}
   {% if absent %}<p class="muted small">불참 {{ absent|length }}명 · {% for a in absent %}{{ a.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% if n >= MIN_N %}
@@ -85,16 +100,27 @@
 <button class="btn kakao" id="share" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
 
 {% if g.me.can('schedule') %}
-<details class="card more">
-  <summary>경기 설정 (운영자)</summary>
+<dialog id="editm" class="sheet">
   <form method="post" action="{{ url_for('views.settings', mid=m.id) }}" class="form">
-    <label for="sdt">일시</label><input id="sdt" type="datetime-local" name="date_time" value="{{ m.date_time.strftime('%Y-%m-%dT%H:%M') }}">
-    <label for="spl">구장 이름</label><input id="spl" name="place" value="{{ m.place }}" required>
-    <label for="sad">주소</label><input id="sad" name="address" value="{{ m.address or '' }}">
-    <label for="smx">참석 정원</label><input id="smx" name="max_attend" type="number" value="{{ m.max_attend }}" min="11" max="30">
+    <div class="row between"><h2>경기 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
+      data-lname="{{ m.place }}" data-laddr="{{ m.address or '' }}" data-llat="{{ m.lat or '' }}" data-llon="{{ m.lon or '' }}">
+      <input class="big" name="place" value="{{ m.place }}" placeholder="구장 검색" aria-label="구장 이름" autocomplete="off" required>
+      <ul class="plist" hidden></ul>
+      <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
+      <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
+    </div>
+    <div class="two">
+      <div><label for="sd">날짜</label><input id="sd" type="date" name="date" value="{{ m.date_time.strftime('%Y-%m-%d') }}" required></div>
+      <div><label for="st">시작 시간</label><input id="st" type="time" name="time" value="{{ m.date_time.strftime('%H:%M') }}" required></div>
+    </div>
+    <div class="two">
+      <div><label for="sfm">포메이션</label><select id="sfm" name="formation">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
+      <div><label for="smx">참석 정원</label><input id="smx" name="max_attend" type="number" value="{{ m.max_attend }}" min="11" max="30"></div>
+    </div>
     <button class="btn">저장</button>
   </form>
-</details>
+</dialog>
 {% endif %}
 <div class="votebar">
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">

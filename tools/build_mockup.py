@@ -94,12 +94,13 @@ pages = {"home": c.get("/calendar").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
          "record": c.get(f"/m/{mid}/record").get_data(as_text=True),
          "pre": c.get(f"/m/{mid2}/quarters").get_data(as_text=True),
+         "mvote": o.get(f"/m/{mid}").get_data(as_text=True),
          "hidden": o.get(f"/m/{mid2}/quarters").get_data(as_text=True),
          "team": c.get("/team").get_data(as_text=True),
          "profile": c.get("/profile").get_data(as_text=True),
          "login": login}
 LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "스쿼드 (운영자)", "pre": "스쿼드 (배정 전)",
-         "record": "기록·타이머·MVP", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인"}
+         "record": "기록·타이머·MVP", "mvote": "투표 (팀원 화면)", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인"}
 ROUTE = {"/calendar": "#home", "/": "#vote", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
