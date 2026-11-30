@@ -1,0 +1,55 @@
+"""카톡 공유용 경기 카드 이미지 (800x400 PNG). 폰트: Black Han Sans, 나눔고딕 (OFL)."""
+import io
+import os
+from datetime import datetime
+from PIL import Image, ImageDraw, ImageFont
+
+FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
+WEEK = "월화수목금토일"
+G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
+
+
+def _f(name, size):
+    return ImageFont.truetype(os.path.join(FONTS, name), size)
+
+
+def _fit(d, text, name, size, width):
+    """폭에 맞게 글자 크기 줄이기."""
+    while size > 18:
+        f = _f(name, size)
+        if d.textlength(text, font=f) <= width:
+            return f
+        size -= 2
+    return _f(name, size)
+
+
+def render(m, team, n, today=None):
+    """m: Match, team: 팀 이름, n: 참석 인원."""
+    img = Image.new("RGB", (800, 400), G)
+    d = ImageDraw.Draw(img)
+    for x in range(0, 800, 100):  # 잔디 줄무늬
+        d.rectangle([x, 0, x + 49, 400], fill=G2)
+    d.ellipse([560, -120, 880, 200], outline=(255, 255, 255, 60), width=4)
+    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
+    head = _f("BlackHanSans-Regular.ttf", 28)
+    d.text((40, 32), team, font=head, fill=Y)
+    dd = ((m.date_time.date() - (today or datetime.now().date())).days)
+    tag = "D-DAY" if dd == 0 else (f"D-{dd}" if dd > 0 else "종료")
+    tf = _f("BlackHanSans-Regular.ttf", 26)
+    tw = d.textlength(tag, font=tf)
+    d.rounded_rectangle([760 - tw - 24, 28, 760, 68], radius=10, fill=Y)
+    d.text((760 - tw - 12, 33), tag, font=tf, fill=INK)
+    dt = m.date_time
+    h = dt.hour
+    when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {'오전' if h < 12 else '오후'} {h if h <= 12 else h - 12}:{dt:%M}"
+    d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
+    d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
+    if m.address:
+        d.text((42, 252), m.address, font=_fit(d, m.address, "NanumGothic-Bold.ttf", 26, 716), fill=(220, 236, 226))
+    foot = _f("NanumGothic-Bold.ttf", 28)
+    d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
+    fm = f"{m.formation} · 투표하러 가기 ›"
+    d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()

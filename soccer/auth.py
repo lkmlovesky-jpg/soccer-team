@@ -17,7 +17,8 @@ def login_required(f):
         g.me = db.session.get(Member, session.get("member_id") or 0)
         if not g.me:
             session["next"] = request.path
-            return redirect(url_for("auth.login"))
+            mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
+            return redirect(url_for("auth.login", m=mid) if mid else url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
             return redirect(url_for("auth.profile"))
         return f(*a, **k)
@@ -44,7 +45,9 @@ def _sign_in(m):
 
 @bp.get("/login")
 def login():
-    return render_template("login.html", dev=app.config["DEV_LOGIN"],
+    from .models import Match
+    ogm = db.session.get(Match, request.args.get("m", 0, type=int) or 0)
+    return render_template("login.html", dev=app.config["DEV_LOGIN"], ogm=ogm,
                            members=Member.query.filter_by(is_guest=False).all())
 
 

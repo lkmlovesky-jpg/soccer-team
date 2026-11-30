@@ -1,12 +1,13 @@
 import calendar as cal
 from datetime import date, datetime
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 from sqlalchemy import func
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES)
+from . import card
 
 bp = Blueprint("views", __name__)
 
@@ -136,6 +137,18 @@ def settings(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+@bp.get("/m/<int:mid>/card.png")
+def match_card(mid):
+    """카톡 공유·링크 미리보기용 경기 카드 (로그인 불필요: 날짜·구장·인원만 표시)."""
+    m = db.get_or_404(Match, mid)
+    n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
+    t = db.session.get(Team, m.team_id)
+    r = make_response(card.render(m, t.name if t else "", n, _today()))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
+
+
 # ---------- 화면 1: 경기/투표 ----------
 @bp.get("/m/<int:mid>")
 @login_required
@@ -149,7 +162,7 @@ def match(mid):
     dday = (m.date_time.date() - _today()).days
     w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
     return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
-                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, tab="vote")
+                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, ogm=m, tab="vote")
 
 
 @bp.post("/m/<int:mid>/vote")

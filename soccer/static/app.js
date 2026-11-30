@@ -232,16 +232,29 @@
     catch { b.textContent = b.dataset.copy; }
   });
   // 카카오톡 공유: 투표 링크 / 참석 독려
-  const share = async (b, text) => {
-    const url = location.href.split("#")[0];
-    if (window.Kakao && Kakao.isInitialized()) {
-      Kakao.Share.sendDefault({objectType: "text", text, link: {mobileWebUrl: url, webUrl: url}, buttonTitle: "투표하기"});
+  const share = async (b, title, desc) => {
+    const url = location.href.split("#")[0], link = {mobileWebUrl: url, webUrl: url};
+    if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
+      Kakao.Share.sendDefault({objectType: "feed",
+        content: {title, description: desc, imageUrl: location.origin + b.dataset.img, imageWidth: 800, imageHeight: 400, link},
+        buttons: [{title: "투표하기", link}]});
     } else {
-      try { await navigator.clipboard.writeText(`${text}\n${url}`); b.textContent = "문구를 복사했어요"; }
+      try { await navigator.clipboard.writeText(`${title}\n${desc}\n${url}`); b.textContent = "문구를 복사했어요"; }
       catch { b.textContent = url; }
     }
   };
   const sh = $("#share"), nd = $("#nudge");
-  if (sh) sh.onclick = () => share(sh, `${sh.dataset.title}\n${sh.dataset.place}`);
-  if (nd) nd.onclick = () => share(nd, nd.dataset.text);
+  if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
+  if (nd) nd.onclick = () => { const [t, ...r] = nd.dataset.text.split("\n"); share(nd, t, r.join("\n")); };
+  // 저장(POST) 후 같은 화면으로 돌아오면 보던 위치 그대로 (맨 위로 튀지 않게)
+  const SK = "scroll:" + location.pathname;
+  try {
+    const v = JSON.parse(sessionStorage.getItem(SK) || "null");
+    sessionStorage.removeItem(SK);
+    if (v && Date.now() - v.t < 15000) requestAnimationFrame(() => scrollTo(0, v.y));
+  } catch {}
+  document.addEventListener("submit", e => {
+    if ((e.target.method || "").toLowerCase() !== "post") return;
+    try { sessionStorage.setItem(SK, JSON.stringify({y: scrollY, t: Date.now()})); } catch {}
+  });
 }

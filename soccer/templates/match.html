@@ -93,11 +93,11 @@
 <section class="card">
   <div class="row between"><h2>미투표 {{ pending|length }}명</h2></div>
   <p class="muted small">{% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
-  {% if g.me.can('schedule') %}<button type="button" class="btn ghost" id="nudge" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>{% endif %}
+  {% if g.me.can('schedule') %}<button type="button" class="btn ghost" id="nudge" data-img="{{ url_for('views.match_card', mid=m.id, v=n) }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>{% endif %}
 </section>
 {% endif %}
 
-<button class="btn kakao" id="share" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+<button class="btn kakao" id="share" data-img="{{ url_for('views.match_card', mid=m.id, v=n) }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
 
 {% if g.me.can('schedule') %}
 <dialog id="editm" class="sheet">
