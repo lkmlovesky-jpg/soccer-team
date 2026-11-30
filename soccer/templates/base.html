@@ -17,10 +17,12 @@
 <body>
 <header class="top">
   <div class="team">{% if m %}<a href="{{ url_for('views.home') }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
-  {% if g.me and not g.me.can('lineup') %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
+  {% if g.me and g.me.is_admin %}<a class="mylink" href="{{ url_for('auth.as_member') }}">{{ '운영자 화면' if session.as_member else '팀원 화면' }}</a>
+  {% elif g.me %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
   {% if m %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
+  {% if g.me and g.me.is_admin and session.as_member %}<a class="asm" href="{{ url_for('auth.as_member') }}">팀원 화면으로 보는 중이에요 · <b>운영자로 돌아가기</b></a>{% endif %}
   {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>

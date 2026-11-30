@@ -6,16 +6,16 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, NOTE_RANK, STATUSES)
 from . import card
 
 bp = Blueprint("views", __name__)
 
 
 def _attendees(match):
-    """참석자. 도착한 사람 먼저(도착순), 그다음 투표순."""
+    """참석자. 일찍옴 → 조퇴 → 보통 → 늦음, 같은 그룹은 투표순."""
     rows = Attendance.query.filter_by(match_id=match.id, vote="attend").all()
-    return sorted(rows, key=lambda a: (a.arrived_at is None, a.arrived_at or a.voted_at))
+    return sorted(rows, key=lambda a: (NOTE_RANK.get(a.note, 2), a.voted_at))
 
 
 def _today():
@@ -157,7 +157,7 @@ def match(mid):
     att = _attendees(m)
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
     voted = {a.member_id for a in att} | {a.member_id for a in absent}
-    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted]
+    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
     w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
@@ -230,15 +230,17 @@ def quarters(mid):
     hidden = not m.lineup_published and not g.me.can("lineup")
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
     return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played, qs=qs,
-                           names=names, n=len(att), hidden=hidden, formations=FORMATIONS,
+                           names=names, n=len(att), hidden=hidden, NOTES=NOTES, formations=FORMATIONS,
                            GROUP=GROUP, fmjson=fmjson, tab="quarters")
 
 
-@bp.post("/m/<int:mid>/arrive/<int:member_id>")
+@bp.post("/m/<int:mid>/note/<int:member_id>")
 @perm_required("lineup")
-def arrive(mid, member_id):
+def set_note(mid, member_id):
+    """일찍옴/늦음/조퇴 표시 (같은 걸 다시 누르면 해제)."""
     a = db.get_or_404(Attendance, (mid, member_id))
-    a.arrived_at = None if a.arrived_at else datetime.utcnow()
+    x = request.form.get("note")
+    a.note = None if x == a.note or x not in NOTES else x
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
 
@@ -292,7 +294,8 @@ def do_assign(mid):
         if q1 is not None and len(q1) < 11:  # 1쿼터 빈자리는 새 용병으로
             q1 += [x.id for x in added][:11 - len(q1)]
         flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
-    players = [Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)]
+    players = [Player(a.member_id, a.member.position, i, a.member.prefs,
+                      int(a.note[5:]) if (a.note or "").startswith("leave") else 0) for i, a in enumerate(att)]
     try:
         res = assign(players, q1, target(m.formation))
     except AssignError as e:
@@ -434,7 +437,18 @@ def team_page():
     ms = sorted(Member.query.filter_by(is_guest=False, is_active=True),
                 key=lambda x: (order.get(x.role, 9), x.nickname))
     gone = Member.query.filter_by(is_guest=False, is_active=False).all()
-    return render_template("team.html", members=ms, gone=gone, roles=ROLES, m=None, tab="team")
+    return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+@bp.post("/team/<int:member_id>/status")
+@perm_required("lineup")
+def team_status(member_id):
+    """운영자 전용 팀원 상태 (장기불참·부상은 미투표 독려 대상에서 빠짐)."""
+    x = db.get_or_404(Member, member_id)
+    s = request.form.get("status") or None
+    x.status = s if s in STATUSES else None
+    db.session.commit()
+    return redirect(url_for("views.team_page"))
 
 
 @bp.post("/team/<int:member_id>")

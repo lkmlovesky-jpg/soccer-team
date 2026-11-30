@@ -66,7 +66,7 @@ def test_single_gk_field_player_covers():
     check(ps, res)
 
 
-@pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "3-5-2", "4-1-4-1"])
+@pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "4-2-1-3", "3-5-2", "4-1-4-1"])
 @pytest.mark.parametrize("n", [15, 18, 20])
 def test_formations(fm, n):
     from soccer.formations import target, place
@@ -108,3 +108,19 @@ def test_foot_side():
     from soccer.formations import place
     s = place({1: "DF", 2: "DF", 3: "DF", 4: "DF"}, "4-4-2", {1: 0, 2: 1, 3: 2, 4: 3}, {1: "R", 4: "L"})
     assert s[4] == "LB" and s[1] == "RB"
+
+
+def test_leave_skips_q4():
+    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave=4 if i in (3, 7) else 0) for i in range(16)]
+    res = assign(ps)
+    assert 3 not in res[4] and 7 not in res[4]
+    assert all(2 <= c <= 3 for c in summary(res).values())
+
+
+@pytest.mark.parametrize("n", range(16, 21))
+def test_leave_early(n):
+    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave={1: 2, 4: 3, 6: 4}.get(i, 0)) for i in range(n)]
+    res = assign(ps)
+    assert 1 not in res[2] | res[3] | res[4] and 4 not in res[3] | res[4] and 6 not in res[4]
+    c = summary(res)
+    assert c[1] == 1 and c[4] == 2 and all(2 <= c[p.id] <= 3 for p in ps if p.id != 1)

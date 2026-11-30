@@ -54,7 +54,7 @@ em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#1
 .more summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}
 .more[open] summary{margin-bottom:8px}
 .arrive,.played{list-style:none;margin:0;padding:0;display:grid}
-.arrive li{display:grid;grid-template-columns:28px auto 1fr auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.arrive li{display:grid;grid-template-columns:28px auto 1fr;row-gap:6px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .arrive input{width:22px;height:22px;min-height:0;accent-color:var(--g)}
 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arr{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -270,3 +270,35 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .top{position:relative}
 .mylink{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 12px}
 .lineup-link{display:grid;gap:2px;text-decoration:none;color:inherit;border:2px solid var(--y)}
+details.more > .row h2{display:none}
+
+.sqroot{display:grid;gap:14px}
+.vtabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--ink);border-radius:14px;padding:4px}
+.vtabs button{border:0;background:transparent;color:rgba(255,255,255,.75);border-radius:11px;min-height:46px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer}
+.vtabs button.on{background:var(--y);color:var(--ink)}
+.vtabs small{font-size:12px;opacity:.8}
+.vpane{display:grid;gap:14px}.vpane[hidden]{display:none}
+.pl.me .pos{box-shadow:0 0 0 3px var(--y)}
+.played li.me{background:#fff9d6}
+
+.notes{display:flex;gap:6px;grid-column:3}
+.nt{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 9px;min-height:36px;font-size:12px;cursor:pointer;white-space:nowrap;color:inherit}
+.nt.on.early{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.nt.on.late{background:#e8913a;border-color:#e8913a;color:#fff;font-weight:700}
+.nt.on.leave{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
+.ntag{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
+.ntag.late{background:#e8913a}.ntag.leave{background:#d64545}
+.asm{display:block;background:var(--y);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;text-decoration:none;text-align:center}
+.roster li{grid-template-columns:auto 1fr auto auto}
+.nm2{display:grid;min-width:0}.nm2 b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssel{width:92px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700}
+.ssel.s-away{background:#6b7280;color:#fff;border-color:#6b7280}
+.ssel.s-injured{background:#d64545;color:#fff;border-color:#d64545}
+.nsel{min-height:36px;padding:0 8px;font-size:12px;border-radius:999px;width:auto}
+.nsel.on{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
+.nm2 .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vdone{display:none;width:100%;border:0;background:transparent;color:#fff;min-height:48px;padding:0 8px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer;align-items:center;justify-content:space-between}
+.vdone b{background:rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;font-size:14px}
+.vdone.attend span{color:var(--y)}
+.votebar.done{padding:6px 10px}
+.votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}

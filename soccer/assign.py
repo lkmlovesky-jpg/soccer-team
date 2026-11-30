@@ -20,6 +20,10 @@ class Player:
     position: str  # GK/DF/MF/FW
     order: int = 0  # 도착 순번(작을수록 먼저)
     prefs: tuple = ()  # 선호 포지션 2·3순위
+    leave: int = 0  # 조퇴: 이 쿼터부터 못 뜀 (2/3/4, 0=끝까지)
+
+    def plays_in(self, q):
+        return not self.leave or q < self.leave
 
     @property
     def choices(self):
@@ -59,11 +63,13 @@ def _pick(cands, n, played, target, base=()):
         cnt[p.position] += 1
     pool = list(cands)
     while len(chosen) < n:
+        if not pool:
+            raise AssignError("조퇴·출전 조건 때문에 쿼터를 채울 수 없어요. 1쿼터 체크나 조퇴 표시를 바꿔 주세요")
         low = min(played[p.id] for p in pool)
         tier = [p for p in pool if played[p.id] == low]
         def need(p):  # 선호 포지션 중 가장 부족한 자리 (순위가 높을수록 우선)
             return max(((target[c] - cnt[c]) * 10 - r, c) for r, c in enumerate(p.choices))
-        best = max(tier, key=lambda p: (need(p)[0], -p.order))
+        best = max(tier, key=lambda p: (-(p.leave or 9), need(p)[0], -p.order))  # 일찍 가는 조퇴자 먼저
         chosen.append(best)
         cnt[need(best)[1]] += 1
         pool.remove(best)
@@ -79,6 +85,10 @@ def assign(players, q1_ids=None, target=None):
         raise AssignError(f"참석 {n}명: 용병 {MIN_N - n}명 이상 추가가 필요해요")
     if n > MAX_N:
         raise AssignError(f"참석 {n}명: 최대 {MAX_N}명까지 가능해요")
+    for q in range(2, QUARTERS + 1):
+        if sum(p.plays_in(q) for p in players) < PER_Q:
+            raise AssignError(f"조퇴 인원이 많아 {q}쿼터 11명을 채울 수 없어요")
+    mn = {p.id: min(2, sum(p.plays_in(q) for q in range(1, QUARTERS + 1))) for p in players}  # 최소 출전
     by_id = {p.id: p for p in players}
     played = {p.id: 0 for p in players}
 
@@ -100,12 +110,13 @@ def assign(players, q1_ids=None, target=None):
         if q == 1:
             sel = q1
         else:
-            remain = QUARTERS - q + 1
-            # 남은 쿼터를 다 뛰어야 2쿼터 채우는 사람은 필수
-            must = [p for p in players if 2 - played[p.id] >= remain]
+            avail = lambda p: sum(p.plays_in(x) for x in range(q, QUARTERS + 1))  # 남은 출전 가능 쿼터
+            ok = [p for p in players if p.plays_in(q)]
+            # 남은 쿼터를 다 뛰어야 최소 출전(보통 2쿼터) 채우는 사람은 필수
+            must = [p for p in ok if mn[p.id] - played[p.id] >= avail(p)]
             if len(must) > PER_Q:
-                raise AssignError("1쿼터 구성 때문에 전원 2쿼터 출전이 불가능해요")
-            cands = [p for p in players if p not in must and played[p.id] < 3]
+                raise AssignError("1쿼터 구성(또는 조퇴 인원) 때문에 전원 2쿼터 출전이 불가능해요")
+            cands = [p for p in ok if p not in must and played[p.id] < 3]
             sel = must + _pick(cands, PER_Q - len(must), played, target, must)
         for p in sel:
             played[p.id] += 1

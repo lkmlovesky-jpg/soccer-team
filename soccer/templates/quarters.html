@@ -7,48 +7,24 @@
 </section>
 {% else %}
 {% set admin = g.me.can('lineup') %}
-{% if admin %}
-<section class="card">
-  <div class="row between"><h2>현장 도착 체크</h2><span class="muted small">도착순 = 1쿼터 선착순</span></div>
-  <p class="muted small">체크한 11명이 1쿼터예요. 체크하면 아래 축구장에 바로 들어가요. <b id="q1n">0</b>/11</p>
-  <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
-  <input type="hidden" name="q1_slots" id="q1slots">
-  <ul class="arrive">
-    {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
-    {% for a in att %}
-    <li>
-      <input type="checkbox" name="q1" value="{{ a.member_id }}" class="q1" aria-label="1쿼터"
-        data-pos="{{ a.member.position }}" data-prefs="{{ a.member.prefs|join(',') }}" data-foot="{{ a.member.foot or '' }}" data-name="{{ a.member.nickname }}"
-        {{ 'checked' if (q1 and a.member_id in q1) or (not q1 and loop.index <= 11) }}>
-      <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
-      <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>
-      <button formaction="{{ url_for('views.arrive', mid=m.id, member_id=a.member_id) }}" formnovalidate class="arr {{ 'on' if a.arrived_at }}">{{ loop.index ~ '번 도착' if a.arrived_at else '도착' }}</button>
-    </li>
-    {% endfor %}
-  </ul>
-  <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
-    <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-  <button class="btn">{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
-  </form>
-</section>
-{% endif %}
+<div class="sqroot">
+<div class="vtabs" role="tablist">
+  <button type="button" data-v="board" class="{{ 'on' if rows or not admin }}">작전판</button>
+  <button type="button" data-v="members" class="{{ 'on' if admin and not rows }}">멤버 <small>{{ n }}</small></button>
+</div>
 
+{# ---------- 작전판 ---------- #}
+<div class="vpane" data-v="board" {{ 'hidden' if admin and not rows }}>
 {% if rows %}
-<section class="card">
-  <h2>출전 현황</h2>
-  <ul class="played">{% for a in att %}{% set c = played.get(a.member_id,0) %}
-    <li data-pid="{{ a.member_id }}"><span class="nm">{{ a.member.nickname }}</span><span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span><b class="qn">{{ c }}쿼터</b></li>
-  {% endfor %}</ul>
-</section>
-
+{% if admin %}
 <section class="card pub {{ 'on' if m.lineup_published }}">
   <div class="row between">
     <div><b>{{ '라인업 공개 중' if m.lineup_published else '라인업 비공개' }}</b>
-      <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '운영자만 보고 있어요. 확인 후 공개하세요' }}</p></div>
-    {% if admin %}<form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>{% endif %}
+      <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '확인 후 공개하면 팀원도 볼 수 있어요' }}</p></div>
+    <form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>
   </div>
 </section>
-
+{% endif %}
 <div class="qtabs five" role="tablist" data-g="q">{% for q in range(1,5) %}<button data-q="{{q}}" class="{{ 'on' if q==1 }}">{{q}}Q</button>{% endfor %}<button data-q="all">전체</button></div>
 {% if admin %}<form method="post" action="{{ url_for('views.swap', mid=m.id) }}" id="swapf" hidden><input name="quarter"><input name="out_id"><input name="in_id"></form>{% endif %}
 <div class="qwrap">
@@ -59,14 +35,14 @@
   <div class="pitch">
     {% for line in formations[m.formation] %}
     <div class="line">{% for s in line %}{% set r = by_q[q].get(s) %}
-      <span class="pl {{ 'off' if r and not names[r.member_id].plays(GROUP[s]) }}" data-slot="{{ s }}" data-g="{{ GROUP[s] }}" data-pid="{{ r.member_id if r else '' }}" data-pp="{{ ([names[r.member_id].position] + names[r.member_id].prefs|list)|join(',') if r else '' }}"><i class="pos {{ GROUP[s] }}">{{ s }}</i><b class="tk">{{ names[r.member_id].nickname if r else '-' }}</b></span>
+      <span class="pl {{ 'off' if r and not names[r.member_id].plays(GROUP[s]) }} {{ 'me' if r and r.member_id == g.me.id }}" data-slot="{{ s }}" data-g="{{ GROUP[s] }}" data-pid="{{ r.member_id if r else '' }}" data-pp="{{ ([names[r.member_id].position] + names[r.member_id].prefs|list)|join(',') if r else '' }}"><i class="pos {{ GROUP[s] }}">{{ s }}</i><b class="tk">{{ names[r.member_id].nickname if r else '-' }}</b></span>
     {% endfor %}</div>
     {% endfor %}
   </div>
   {% set on = by_q[q].values()|map(attribute='member_id')|list %}
   {% set bench = att|rejectattr('member_id','in',on)|list %}
   <div class="bench"><b class="small">쉬는 선수 {{ bench|length }}명</b>
-    <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b><span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
+    <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b>{% if b.note %}<em class="ntag {{ b.note[:5] }}">{{ NOTES[b.note] }}</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
   </div>
   </div>
 </section>
@@ -87,8 +63,52 @@
   </div>
   <div class="bench"><b class="small">1쿼터 대기</b><div class="chips"></div></div>
   </div>
-  <p class="muted small">자동 배정을 누르면 이 자리 그대로 1쿼터가 저장되고, 2~4쿼터가 채워져요.</p>
+  <button class="btn" form="assign">쿼터 자동 배정 (1~4쿼터)</button>
+  <p class="muted small">이 자리 그대로 1쿼터가 저장되고, 2~4쿼터가 채워져요. 1쿼터 선수는 멤버 탭에서 체크해요.</p>
 </section>
 {% endif %}
+</div>
+
+{# ---------- 멤버 ---------- #}
+<div class="vpane" data-v="members" {{ 'hidden' if rows or not admin }}>
+{% if admin %}
+<section class="card">
+  <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small">1쿼터 체크 <b id="q1n">0</b>/11</span></div>
+  <p class="muted small">왼쪽 체크 = 1쿼터 선수. 일찍옴은 1쿼터 우선, 늦음은 1쿼터 뒤로, N쿼터 조퇴는 N쿼터부터 빼고 자동 배정돼요.</p>
+  <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
+  <input type="hidden" name="q1_slots" id="q1slots">
+  <ul class="arrive">
+    {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
+    {% for a in att %}
+    <li>
+      <input type="checkbox" name="q1" value="{{ a.member_id }}" class="q1" aria-label="{{ a.member.nickname }} 1쿼터"
+        data-pos="{{ a.member.position }}" data-prefs="{{ a.member.prefs|join(',') }}" data-foot="{{ a.member.foot or '' }}" data-name="{{ a.member.nickname }}"
+        {{ 'checked' if (q1 and a.member_id in q1) or (not q1 and loop.index <= 11) }}>
+      <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
+      <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>
+      {% set fa = url_for('views.set_note', mid=m.id, member_id=a.member_id) %}
+      <span class="notes">{% for k in ('early', 'late') %}<button formaction="{{ fa }}" formnovalidate name="note" value="{{ k }}" class="nt {{ k }} {{ 'on' if a.note == k }}">{{ NOTES[k] }}</button>{% endfor %}
+        <select class="nsel {{ 'on' if (a.note or '').startswith('leave') }}" aria-label="{{ a.member.nickname }} 조퇴" onchange="const b=this.nextElementSibling;b.value=this.value||'none';b.click()">
+          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="leave{{ q }}" {{ 'selected' if a.note == 'leave' ~ q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
+        </select><button formaction="{{ fa }}" formnovalidate name="note" hidden></button></span>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
+    <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
+  <button class="btn">{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
+  {% if rows %}<p class="muted small">다시 배정하면 작전판에서 바꾼 자리가 새로 정해져요.</p>{% endif %}
+  </form>
+</section>
+{% else %}
+<section class="card">
+  <h2>출전 현황</h2>
+  <ul class="played">{% for a in att %}{% set c = played.get(a.member_id,0) %}
+    <li data-pid="{{ a.member_id }}" class="{{ 'me' if a.member_id == g.me.id }}"><span class="nm">{{ a.member.nickname }}{% if a.note %}<em class="ntag {{ a.note[:5] }}">{{ NOTES[a.note] }}</em>{% endif %}</span><span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span><b class="qn">{{ c }}쿼터</b></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+</div>
+</div>
 {% endif %}
 {% endblock %}
