@@ -238,7 +238,9 @@ def quarters(mid):
     names = {a.member_id: a.member for a in att}
     hidden = not m.lineup_published and not g.me.can("lineup")
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
-    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played, qs=qs,
+    po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
+    roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
+    return render_template("quarters.html", m=m, att=att, roster=roster, by_q=by_q, rows=rows, played=played, qs=qs,
                            names=names, n=len(att), hidden=hidden, NOTES=NOTES, formations=FORMATIONS,
                            GROUP=GROUP, fmjson=fmjson, tab="quarters")
 

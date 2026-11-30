@@ -79,11 +79,12 @@
   <input type="hidden" name="q1_slots" id="q1slots">
   <ul class="arrive">
     {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
-    {% for a in att %}
+    {% set top11 = (att|map(attribute='member_id')|list)[:11] %}
+    {% for a in roster %}
     <li>
       <input type="checkbox" name="q1" value="{{ a.member_id }}" class="q1" aria-label="{{ a.member.nickname }} 1쿼터"
         data-pos="{{ a.member.position }}" data-prefs="{{ a.member.prefs|join(',') }}" data-foot="{{ a.member.foot or '' }}" data-name="{{ a.member.nickname }}"
-        {{ 'checked' if (q1 and a.member_id in q1) or (not q1 and loop.index <= 11) }}>
+        {{ 'checked' if (q1 and a.member_id in q1) or (not q1 and a.member_id in top11) }}>
       <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
       <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>
       {% set fa = url_for('views.set_note', mid=m.id, member_id=a.member_id) %}
@@ -103,7 +104,7 @@
 {% else %}
 <section class="card">
   <h2>출전 현황</h2>
-  <ul class="played">{% for a in att %}{% set c = played.get(a.member_id,0) %}
+  <ul class="played">{% for a in roster %}{% set c = played.get(a.member_id,0) %}
     <li data-pid="{{ a.member_id }}" class="{{ 'me' if a.member_id == g.me.id }}"><span class="nm">{{ a.member.nickname }}{% if a.note %}<em class="ntag {{ a.note }}">{{ NOTES[a.note] }}</em>{% endif %}{% if a.leave %}<em class="ntag leave">{{ a.leave }}쿼 조퇴</em>{% endif %}</span><span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span><b class="qn">{{ c }}쿼터</b></li>
   {% endfor %}</ul>
 </section>
