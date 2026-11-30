@@ -49,7 +49,7 @@
       if (!src) return;
       if (!ghost) {
         if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
-        ghost = src.cloneNode(true); ghost.classList.add("ghost"); document.body.append(ghost); src.classList.add("dragging");
+        ghost = src.cloneNode(true); ghost.classList.add("dragghost"); document.body.append(ghost); src.classList.add("dragging");
       }
       ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
       $$(".over", root).forEach(x => x.classList.remove("over"));

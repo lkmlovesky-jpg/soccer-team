@@ -49,20 +49,31 @@
     </form>
   </div>
   {% else %}<p class="ok small">3쿼터 {{ [44 - 2*n, 0]|max }}명 · 2쿼터 {{ [3*n - 44, n]|min }}명 출전 예정</p>{% endif %}
-  <ul class="people">
-    {% for a in att %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}</li>{% endfor %}
-  </ul>
   {% set gs = att|selectattr('member.is_guest')|list %}
-  {% if gs and (g.me.can('schedule') or gs|selectattr('member.invited_by_id', 'equalto', g.me.id)|list) %}
-  <details class="more"><summary>용병 수정·빼기 ({{ gs|length }}명)</summary>
-    {% for a in gs if g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
-    <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="guest gedit">
-      <input name="nickname" value="{{ a.member.nickname }}" aria-label="용병 이름" required>
-      <select name="position" aria-label="포지션">{% for p in positions %}<option {{ 'selected' if p == a.member.position }}>{{p}}</option>{% endfor %}</select>
-      <button class="btn sm" name="act" value="save">저장</button>
-      <button class="btn sm ghost" name="act" value="remove" formnovalidate>빼기</button>
-    </form>{% endfor %}
-  </details>
+  <p class="glabel small"><b>팀원 {{ n - gs|length }}명</b></p>
+  <ul class="people">
+    {% for a in att if not a.member.is_guest %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}</li>{% endfor %}
+  </ul>
+  {% if gs %}
+  <p class="glabel small"><b>용병 {{ gs|length }}명</b></p>
+  <ul class="people guests">
+    {% for a in gs %}{% set can = g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+    <li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span><span class="gn">{{ a.member.nickname }}</span>
+      {% if can %}<button type="button" class="gx" data-open="g{{ a.member.id }}" aria-label="{{ a.member.nickname }} 수정">✎</button>
+      <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}"><button class="gx del" name="act" value="remove" aria-label="{{ a.member.nickname }} 빼기">×</button></form>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% for a in gs if g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+  <dialog id="g{{ a.member.id }}" class="sheet">
+    <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="form">
+      <div class="row between"><h2>용병 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+      <label>이름</label><input name="nickname" value="{{ a.member.nickname }}" aria-label="용병 이름" required>
+      <label>포지션</label>
+      <div class="seg">{% for p in positions %}<input type="radio" name="position" id="gp{{ a.member.id }}{{ p }}" value="{{ p }}" {{ 'checked' if p == a.member.position }}><label for="gp{{ a.member.id }}{{ p }}">{{ p }}</label>{% endfor %}</div>
+      <button class="btn" name="act" value="save">저장</button>
+      <button class="btn ghost" name="act" value="remove" formnovalidate>이 용병 빼기</button>
+    </form>
+  </dialog>{% endfor %}
   {% endif %}
   {% if absent %}<p class="muted small">불참 {{ absent|length }}명 · {% for a in absent %}{{ a.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
   {% if n >= MIN_N %}
