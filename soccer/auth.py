@@ -1,0 +1,87 @@
+from datetime import timedelta
+from functools import wraps
+from urllib.parse import urlencode
+
+import requests
+from flask import (Blueprint, current_app as app, redirect, render_template,
+                   request, session, url_for, g)
+from .models import db, Member, Team, POSITIONS
+
+bp = Blueprint("auth", __name__)
+KAUTH, KAPI = "https://kauth.kakao.com", "https://kapi.kakao.com"
+
+
+def login_required(f):
+    @wraps(f)
+    def w(*a, **k):
+        g.me = db.session.get(Member, session.get("member_id") or 0)
+        if not g.me:
+            session["next"] = request.path
+            return redirect(url_for("auth.login"))
+        if not g.me.age and request.endpoint != "auth.profile":
+            return redirect(url_for("auth.profile"))
+        return f(*a, **k)
+    return w
+
+
+def _sign_in(m):
+    session.permanent = True  # 90일 유지 (create_app 설정)
+    session["member_id"] = m.id
+    return redirect(session.pop("next", None) or url_for("views.home"))
+
+
+@bp.get("/login")
+def login():
+    return render_template("login.html", dev=app.config["DEV_LOGIN"],
+                           members=Member.query.filter_by(is_guest=False).all())
+
+
+@bp.get("/auth/kakao")
+def kakao():
+    q = urlencode({"client_id": app.config["KAKAO_REST_API_KEY"], "response_type": "code",
+                   "redirect_uri": app.config["KAKAO_REDIRECT_URI"]})
+    return redirect(f"{KAUTH}/oauth/authorize?{q}")
+
+
+@bp.get("/auth/kakao/callback")
+def kakao_callback():
+    tok = requests.post(f"{KAUTH}/oauth/token", data={
+        "grant_type": "authorization_code", "client_id": app.config["KAKAO_REST_API_KEY"],
+        "client_secret": app.config["KAKAO_CLIENT_SECRET"],
+        "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "code": request.args["code"]},
+        timeout=5).json()
+    me = requests.get(f"{KAPI}/v2/user/me", timeout=5,
+                      headers={"Authorization": f"Bearer {tok['access_token']}"}).json()
+    kid = str(me["id"])
+    nick = me.get("kakao_account", {}).get("profile", {}).get("nickname", "팀원")
+    m = Member.query.filter_by(kakao_id=kid).first()
+    if not m:
+        m = Member(team_id=Team.query.first().id, kakao_id=kid, nickname=nick, position="MF")
+        db.session.add(m)
+        db.session.commit()
+    return _sign_in(m)
+
+
+@bp.get("/auth/dev/<int:mid>")
+def dev(mid):
+    """카카오 키 없이 테스트용. DEV_LOGIN=1 일 때만."""
+    if not app.config["DEV_LOGIN"]:
+        return "disabled", 404
+    return _sign_in(db.get_or_404(Member, mid))
+
+
+@bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    if request.method == "POST":
+        g.me.position = request.form["position"]
+        g.me.age = int(request.form["age"])
+        db.session.commit()
+        return redirect(url_for("views.home"))
+    return render_template("profile.html", positions=POSITIONS)
+
+
+@bp.get("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("auth.login"))

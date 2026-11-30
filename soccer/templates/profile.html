@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<h1 class="h">프로필</h1>
+<p class="muted">{{ g.me.nickname }}님, 포지션과 나이만 알려주세요.</p>
+<form method="post" class="card form">
+  <label>주 포지션</label>
+  <div class="seg">{% for p in positions %}
+    <input type="radio" name="position" id="p{{p}}" value="{{p}}" {{ 'checked' if g.me.position==p }}><label for="p{{p}}">{{p}}</label>
+  {% endfor %}</div>
+  <label for="age">나이</label>
+  <input id="age" name="age" type="number" min="10" max="80" value="{{ g.me.age or '' }}" required>
+  <button class="btn">저장</button>
+</form>
+{% endblock %}

@@ -1,0 +1,99 @@
+"""쿼터 배정 (DB 무관 순수 함수).
+
+규칙: 4쿼터 x 11명, 전원 2~3쿼터 출전 (3쿼터 k = 44 - 2N명).
+1쿼터는 현장 도착순 or 수동 지정, 2쿼터~ 는 누적 출전 적은 순 + 포지션 목표치.
+"""
+from dataclasses import dataclass
+
+QUARTERS, PER_Q = 4, 11
+MIN_N, MAX_N = 15, 20
+TARGET = {"GK": 1, "DF": 4, "MF": 4, "FW": 2}
+
+
+class AssignError(ValueError):
+    pass
+
+
+@dataclass
+class Player:
+    id: int
+    position: str  # GK/DF/MF/FW
+    order: int = 0  # 도착 순번(작을수록 먼저)
+
+
+def _slots(players):
+    """선발된 11명에 포지션 슬롯 부여. 본래 포지션 우선, 넘치면 빈 슬롯으로."""
+    left = dict(TARGET)
+    out, extra = {}, []
+    for p in sorted(players, key=lambda p: p.order):
+        if left[p.position] > 0:
+            out[p.id] = p.position
+            left[p.position] -= 1
+        else:
+            extra.append(p)
+    open_slots = [pos for pos in ("GK", "DF", "MF", "FW") for _ in range(left[pos])]
+    for p, pos in zip(extra, open_slots):
+        out[p.id] = pos
+    return out
+
+
+def _pick(cands, n, played):
+    """누적 출전 적은 순, 동점이면 포지션 부족분 큰 순으로 n명 선택."""
+    chosen, cnt = [], {k: 0 for k in TARGET}
+    pool = list(cands)
+    while len(chosen) < n:
+        low = min(played[p.id] for p in pool)
+        tier = [p for p in pool if played[p.id] == low]
+        best = max(tier, key=lambda p: (TARGET[p.position] - cnt[p.position], -p.order))
+        chosen.append(best)
+        cnt[best.position] += 1
+        pool.remove(best)
+    return chosen
+
+
+def assign(players, q1_ids=None):
+    """반환: {quarter: {player_id: slot}}.  q1_ids: 1쿼터 수동 지정(11명)."""
+    n = len(players)
+    if n < MIN_N:
+        raise AssignError(f"참석 {n}명: 용병 {MIN_N - n}명 이상 추가가 필요해요")
+    if n > MAX_N:
+        raise AssignError(f"참석 {n}명: 최대 {MAX_N}명까지 가능해요")
+    by_id = {p.id: p for p in players}
+    played = {p.id: 0 for p in players}
+
+    if q1_ids is not None:
+        if len(set(q1_ids)) != PER_Q or not set(q1_ids) <= by_id.keys():
+            raise AssignError("1쿼터는 참석자 중 11명을 지정해야 해요")
+        q1 = [by_id[i] for i in q1_ids]
+    else:
+        ordered = sorted(players, key=lambda p: p.order)
+        q1 = ordered[:PER_Q]
+        gks = [p for p in ordered[PER_Q:] if p.position == "GK"]
+        if not any(p.position == "GK" for p in q1) and gks:
+            q1[-1] = gks[0]  # GK 필수 포함: 마지막 도착자와 교체
+
+    result = {}
+    for q in range(1, QUARTERS + 1):
+        if q == 1:
+            sel = q1
+        else:
+            remain = QUARTERS - q + 1
+            # 남은 쿼터를 다 뛰어야 2쿼터 채우는 사람은 필수
+            must = [p for p in players if 2 - played[p.id] >= remain]
+            if len(must) > PER_Q:
+                raise AssignError("1쿼터 구성 때문에 전원 2쿼터 출전이 불가능해요")
+            cands = [p for p in players if p not in must and played[p.id] < 3]
+            sel = must + _pick(cands, PER_Q - len(must), played)
+        for p in sel:
+            played[p.id] += 1
+        result[q] = _slots(sel)
+    return result
+
+
+def summary(result):
+    """{player_id: 출전 쿼터 수}"""
+    c = {}
+    for q in result.values():
+        for pid in q:
+            c[pid] = c.get(pid, 0) + 1
+    return c

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<h1 class="h">새 경기 만들기</h1>
+<form method="post" action="{{ url_for('views.create_match') }}" class="card form">
+  <label for="dt">일시</label><input id="dt" type="datetime-local" name="date_time" required>
+  <label for="pl">장소</label><input id="pl" name="place" placeholder="예: 탄천 종합운동장" required>
+  <button class="btn">경기 만들기</button>
+</form>
+{% endblock %}

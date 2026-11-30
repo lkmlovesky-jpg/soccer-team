@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card">
+  <div class="row between"><h2>득점 · 도움</h2><span class="muted small">참석 {{ att|length }}명</span></div>
+  <form method="post" action="{{ url_for('views.save_stats', mid=m.id) }}">
+  <div class="stat head"><span></span><span>골</span><span>도움</span></div>
+  {% for a in att %}{% set s = stats.get(a.member_id) %}
+  <div class="stat">
+    <span class="nm"><i class="pos {{ a.member.position }}">{{ a.member.position }}</i>{{ a.member.nickname }}</span>
+    <span class="step"><button type="button" data-d="-1">−</button><input name="g{{ a.member_id }}" value="{{ s.goals if s else 0 }}" inputmode="numeric" aria-label="골"><button type="button" data-d="1">+</button></span>
+    <span class="step"><button type="button" data-d="-1">−</button><input name="a{{ a.member_id }}" value="{{ s.assists if s else 0 }}" inputmode="numeric" aria-label="도움"><button type="button" data-d="1">+</button></span>
+  </div>
+  {% endfor %}
+  <button class="btn">기록 저장</button>
+  </form>
+</section>
+
+<section class="card" id="mvp">
+  <h2>오늘의 MVP</h2>
+  {% if m.status != 'done' %}
+  <p class="muted small">경기가 끝나면 MVP 투표를 열어요.</p>
+  <form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>
+  {% else %}
+  <p class="muted small">1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표</p>
+  <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
+  {% for a in att|sort(attribute='member.nickname') %}{% set c = tally.get(a.member_id,0) %}
+    <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id }}>
+      <span class="bar" style="width:{{ (c / total * 100) if total else 0 }}%"></span>
+      <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span><b>{{ c }}</b>
+    </button>
+  {% endfor %}
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>시즌 기록</h2>
+  <div class="scroll"><table class="season">
+    <thead><tr><th>#</th><th>이름</th><th>경기</th><th>골</th><th>도움</th><th>MVP</th></tr></thead>
+    <tbody>{% for r in season %}<tr class="{{ 'me' if r.m.id == g.me.id }}"><td>{{ loop.index }}</td><td>{{ r.m.nickname }}</td><td>{{ r.apps }}</td><td><b>{{ r.g }}</b></td><td>{{ r.a }}</td><td>{{ r.mvp }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

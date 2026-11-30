@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<section class="login">
+  <div class="ball"></div>
+  <h1>{{ team.name }}</h1>
+  <p class="muted">경기 투표, 쿼터 배정, 기록을 한곳에서</p>
+  <a class="btn kakao" href="{{ url_for('auth.kakao') }}">카카오로 시작하기</a>
+  <p class="muted small">한 번 로그인하면 90일 동안 유지돼요</p>
+  {% if dev %}<details class="card"><summary>개발용 로그인</summary>
+    {% for x in members %}<a class="chip" href="{{ url_for('auth.dev', mid=x.id) }}">{{ x.nickname }}</a>{% endfor %}
+  </details>{% endif %}
+</section>
+{% endblock %}

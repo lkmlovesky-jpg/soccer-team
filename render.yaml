@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: soccer-team
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soccer-db
+          property: connectionString
+      - key: DEV_LOGIN
+        value: "0"
+      - key: TEAM_NAME
+        sync: false
+      - key: KAKAO_REST_API_KEY
+        sync: false
+      - key: KAKAO_JS_KEY
+        sync: false
+      - key: KAKAO_CLIENT_SECRET
+        sync: false
+      - key: KAKAO_REDIRECT_URI
+        sync: false
+
+databases:
+  - name: soccer-db
+    plan: free
+    region: singapore

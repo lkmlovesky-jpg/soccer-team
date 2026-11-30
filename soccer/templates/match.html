@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card hero">
+  <p class="label">이번 경기</p>
+  <h1>{{ m.date_time|kdate }}</h1>
+  <p class="place">{{ m.place }}</p>
+  <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
+    <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}">참석</button>
+    <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
+  </form>
+  <p class="muted small">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
+</section>
+
+<section class="card">
+  <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small">적정 {{ MIN_N }}~{{ MAX_N }}명</span></div>
+  <div class="meter"><i style="width:{{ [n / MAX_N * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ MIN_N / MAX_N * 100 }}%"></s></div>
+  {% if n < MIN_N %}
+  <div class="warn">
+    <b>용병 {{ MIN_N - n }}명이 더 필요해요</b>
+    <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
+      <input name="nickname" placeholder="용병 이름" required>
+      <select name="position">{% for p in positions %}<option>{{p}}</option>{% endfor %}</select>
+      <button class="btn sm">추가</button>
+    </form>
+  </div>
+  {% elif n >= MIN_N %}<p class="ok small">3쿼터 {{ 44 - 2*n }}명 · 2쿼터 {{ 3*n - 44 }}명 출전 예정</p>{% endif %}
+  <ul class="people">
+    {% for a in att %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}</li>{% endfor %}
+  </ul>
+  {% if absent %}<p class="muted small">불참 {{ absent|length }}명 · {% for a in absent %}{{ a.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if n >= MIN_N %}
+  <details class="more"><summary>용병 추가</summary>
+    <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
+      <input name="nickname" placeholder="용병 이름" required>
+      <select name="position">{% for p in positions %}<option>{{p}}</option>{% endfor %}</select>
+      <button class="btn sm">추가</button>
+    </form></details>
+  {% endif %}
+</section>
+
+<button class="btn kakao" id="share" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+{% endblock %}
+{% block script %}{% if kakao_js_key %}
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
+<script>Kakao.init("{{ kakao_js_key }}")</script>{% endif %}{% endblock %}
