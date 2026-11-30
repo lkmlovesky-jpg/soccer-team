@@ -220,6 +220,12 @@
       }, 300);
     };
   });
+  // 공통 팝업: data-open → 해당 dialog 열기, ×·바깥 누르면 닫기
+  $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
+  $$("dialog.sheet").forEach(d => {
+    const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  });
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }

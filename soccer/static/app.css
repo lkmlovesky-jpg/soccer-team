@@ -257,3 +257,5 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .prefrow{display:grid;gap:4px;margin-bottom:6px}
 .seg.five{grid-template-columns:repeat(5,1fr)}
 .seg.three{grid-template-columns:repeat(3,1fr)}
+.hedit{position:absolute;right:14px;bottom:14px;z-index:2;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 16px;min-height:36px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.hero .hstat{padding-right:76px}
