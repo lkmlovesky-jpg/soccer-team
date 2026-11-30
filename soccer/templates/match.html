@@ -5,19 +5,13 @@
   <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h1 class="place">{{ m.place }}</h1>
+  {% if w %}<div class="hw">{{ wicon(w.icon, 34) }}<b>{{ w.text }} {{ w.tnow if w.tnow is defined else w.tmax }}°C</b>
+    <span>{{ '경기 시간 · ' if w.tnow is defined }}최저 {{ w.tmin }}° · 최고 {{ w.tmax }}° · 비 {{ w.rain }}%</span></div>
+  {% if w.tip %}<p class="htip">{{ w.tip }}</p>{% endif %}{% endif %}
   <p class="muted small">{{ m.formation }}</p>
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
   <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
 </section>
-
-{% if w %}
-<section class="card weather">
-  {{ wicon(w.icon) }}
-  <div><b>{{ w.text }}</b><span class="muted small">강수확률 {{ w.rain }}%</span></div>
-  <div class="temp"><b>{{ w.tmin }}~{{ w.tmax }}°C</b><span class="muted small">Open-Meteo</span></div>
-  {% if w.tip %}<p class="tip">{{ w.tip }}</p>{% endif %}
-</section>
-{% endif %}
 
 {% if m.address or m.lat %}
 <section class="card addr">

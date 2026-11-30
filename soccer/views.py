@@ -160,7 +160,7 @@ def match(mid):
     pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
-    w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
+    w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
     return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, ogm=m, tab="vote")
 

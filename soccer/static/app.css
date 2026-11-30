@@ -302,3 +302,6 @@ details.more > .row h2{display:none}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
 .votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
+.hw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px}
+.hw b{font-size:18px}.hw span{font-size:13px;color:rgba(255,255,255,.85);flex-basis:100%;padding-left:42px;margin-top:-6px}
+.htip{margin:6px 0 0;font-size:13px;color:var(--y)}

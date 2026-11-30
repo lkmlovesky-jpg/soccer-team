@@ -41,21 +41,28 @@ def geocode(query):
 
 
 def forecast(lat, lon, day):
-    """day(date) 하루 예보. 16일 이내만 가능."""
+    """day(date 또는 datetime) 하루 예보. datetime이면 그 시각 기온(tnow)도. 16일 이내만 가능."""
     if lat is None:
         return None
-    k = (round(lat, 3), round(lon, 3), str(day))
+    hour = getattr(day, "hour", None)
+    day = day.date() if hour is not None else day
+    k = (round(lat, 3), round(lon, 3), str(day), hour)
     if k in _cache and time.time() - _cache[k][0] < 3600:
         return _cache[k][1]
     try:
         r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=4, params={
             "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-            "start_date": str(day), "end_date": str(day)}).json()["daily"]
+            "hourly": "temperature_2m,weather_code",
+            "start_date": str(day), "end_date": str(day)}).json()
+        hr, r = r.get("hourly") or {}, r["daily"]
         code = r["weather_code"][0]
         text, icon = next(((t, i) for c, t, i in CODES if code <= c), ("흐림", "cloud"))
         w = {"text": text, "icon": icon, "tmin": round(r["temperature_2m_min"][0]),
              "tmax": round(r["temperature_2m_max"][0]), "rain": r["precipitation_probability_max"][0] or 0}
+        if hour is not None and hr.get("temperature_2m"):  # 경기 시각 날씨·기온
+            w["tnow"] = round(hr["temperature_2m"][hour])
+            w["text"], w["icon"] = next(((t, i) for c, t, i in CODES if hr["weather_code"][hour] <= c), (text, icon))
         w["tip"] = ("비 예보가 있어요. 여벌 옷을 챙겨주세요." if w["rain"] >= 60 else
                     "아침 기온이 낮아요. 보온에 신경써주세요." if w["tmin"] <= 5 else
                     "더운 날이에요. 물을 충분히 챙겨주세요." if w["tmax"] >= 30 else "")
