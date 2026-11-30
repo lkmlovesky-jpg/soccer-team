@@ -5,6 +5,11 @@ db = SQLAlchemy()
 
 POSITIONS = ("GK", "DF", "MF", "FW")
 MAX_MEMBERS = 20
+# 역할: 구단주 > 감독(경기 운영), 총무(일정 관리) > 팀원
+ROLES = {"owner": "구단주", "coach": "감독", "treasurer": "총무", "member": "팀원"}
+PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수정, 참석 독려
+         "lineup": ("owner", "coach"),                  # 도착 체크, 배정·공개, 기록, 경기 종료
+         "team": ("owner",)}                            # 역할 지정, 내보내기
 
 
 class Team(db.Model):
@@ -26,11 +31,15 @@ class Member(db.Model):
     is_guest = db.Column(db.Boolean, default=False, nullable=False)
     invited_by_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     invited_by = db.relationship("Member", remote_side=[id])
-    role = db.Column(db.String(10), default="member", server_default="member", nullable=False)  # admin/member
+    role = db.Column(db.String(10), default="member", server_default="member", nullable=False)
 
     @property
-    def is_admin(self):
-        return self.role == "admin"
+    def role_name(self):
+        return ROLES.get(self.role, "팀원")
+
+    def can(self, perm):
+        """perm: schedule(일정) / lineup(경기 운영) / team(팀원 관리)"""
+        return self.role in PERMS.get(perm, ())
 
 
 class Match(db.Model):

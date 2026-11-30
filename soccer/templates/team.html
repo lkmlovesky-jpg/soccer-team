@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card">
+  <div class="row between"><h2>팀원 {{ members|length }}명</h2><span class="muted small">내 역할: <b>{{ g.me.role_name }}</b></span></div>
+  <ul class="roster">
+    {% for x in members %}
+    <li>
+      <span class="pos {{ x.position }}">{{ x.position }}</span>
+      <span class="nm">{{ x.nickname }}{% if x.id == g.me.id %} <span class="muted small">(나)</span>{% endif %}</span>
+      {% if g.me.can('team') and x.id != g.me.id %}
+      <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}">
+        <select name="action" onchange="this.form.submit()" aria-label="역할 변경" class="rsel r-{{ x.role }}">
+          {% for k in ['coach','treasurer','member'] %}<option value="{{ k }}" {{ 'selected' if x.role == k }}>{{ roles[k] }}</option>{% endfor %}
+          <option value="owner">구단주 넘기기</option>
+          <option value="remove">팀에서 내보내기</option>
+        </select>
+      </form>
+      {% else %}<span class="role r-{{ x.role }}">{{ x.role_name }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>역할별 권한</h2>
+  <div class="scroll"><table class="perm">
+    <thead><tr><th></th><th>구단주</th><th>감독</th><th>총무</th><th>팀원</th></tr></thead>
+    <tbody>
+      <tr><td>참석 투표 · 용병 추가 · MVP 투표</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+      <tr><td>경기 만들기·수정, 참석 독려</td><td>●</td><td>●</td><td>●</td><td></td></tr>
+      <tr><td>도착 체크, 쿼터 배정·공개, 기록, 경기 종료</td><td>●</td><td>●</td><td></td><td></td></tr>
+      <tr><td>역할 지정, 내보내기</td><td>●</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+{% if g.me.can('team') and gone %}
+<details class="card more">
+  <summary>나간 팀원 {{ gone|length }}명</summary>
+  <ul class="roster">{% for x in gone %}
+    <li><span class="pos {{ x.position }}">{{ x.position }}</span><span class="nm">{{ x.nickname }}</span>
+      <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"><button name="action" value="restore" class="arr">복귀</button></form></li>
+  {% endfor %}</ul>
+</details>
+{% endif %}
+<a class="btn ghost" href="{{ url_for('auth.profile') }}">내 프로필 수정</a>
+{% endblock %}

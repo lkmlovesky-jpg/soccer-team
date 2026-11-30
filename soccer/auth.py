@@ -24,14 +24,16 @@ def login_required(f):
     return w
 
 
-def admin_required(f):
-    @wraps(f)
-    @login_required
-    def w(*a, **k):
-        if not g.me.is_admin:
-            abort(403)
-        return f(*a, **k)
-    return w
+def perm_required(perm):
+    def deco(f):
+        @wraps(f)
+        @login_required
+        def w(*a, **k):
+            if not g.me.can(perm):
+                abort(403)
+            return f(*a, **k)
+        return w
+    return deco
 
 
 def _sign_in(m):
@@ -65,10 +67,12 @@ def kakao_callback():
     kid = str(me["id"])
     nick = me.get("kakao_account", {}).get("profile", {}).get("nickname", "팀원")
     m = Member.query.filter_by(kakao_id=kid).first()
+    if m and not m.is_active:
+        return "팀에서 나간 계정이에요. 구단주에게 문의하세요.", 403
     if not m:
-        first = not Member.query.filter_by(is_guest=False).first()  # 첫 가입자 = 운영자
+        first = not Member.query.filter_by(is_guest=False).first()  # 첫 가입자 = 구단주
         m = Member(team_id=Team.query.first().id, kakao_id=kid, nickname=nick, position="MF",
-                   role="admin" if first else "member")
+                   role="owner" if first else "member")
         db.session.add(m)
         db.session.commit()
     return _sign_in(m)

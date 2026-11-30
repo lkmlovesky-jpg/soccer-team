@@ -18,12 +18,15 @@
   {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
-{% if m %}
+{% if g.me %}
 <nav class="tabs">
-  <a href="{{ url_for('views.home') }}"><b>▦</b>일정</a>
+  <a href="{{ url_for('views.home') }}" class="{{ 'on' if tab=='home' }}"><b>▦</b>일정</a>
+  {% if m %}
   <a href="{{ url_for('views.match', mid=m.id) }}" class="{{ 'on' if tab=='vote' }}"><b>✓</b>투표</a>
   <a href="{{ url_for('views.quarters', mid=m.id) }}" class="{{ 'on' if tab=='quarters' }}"><b>4Q</b>쿼터</a>
   <a href="{{ url_for('views.record', mid=m.id) }}" class="{{ 'on' if tab=='record' }}"><b>⚽</b>기록</a>
+  {% endif %}
+  <a href="{{ url_for('views.team_page') }}" class="{{ 'on' if tab=='team' }}"><b>☰</b>팀</a>
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='app.js') }}"></script>

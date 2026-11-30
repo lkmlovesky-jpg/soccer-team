@@ -4,9 +4,9 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy import func
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N
-from .auth import admin_required, login_required
+from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS)
+from .models import (db, Attendance, Goal, Match, Member, MvpVote, QuarterAssignment, POSITIONS, ROLES)
 
 bp = Blueprint("views", __name__)
 
@@ -46,7 +46,7 @@ def home():
 
 
 @bp.post("/matches")
-@admin_required
+@perm_required("schedule")
 def create_match():
     f = request.form
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
@@ -62,7 +62,7 @@ def create_match():
 
 
 @bp.post("/m/<int:mid>/settings")
-@admin_required
+@perm_required("schedule")
 def settings(mid):
     m, f = db.get_or_404(Match, mid), request.form
     m.place, m.max_attend = f["place"], int(f["max_attend"])
@@ -131,14 +131,14 @@ def quarters(mid):
     for r in rows:
         played[r.member_id] = played.get(r.member_id, 0) + 1
     names = {a.member_id: a.member for a in att}
-    hidden = not m.lineup_published and not g.me.is_admin
+    hidden = not m.lineup_published and not g.me.can("lineup")
     return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played,
                            names=names, n=len(att), hidden=hidden, formations=FORMATIONS,
                            GROUP=GROUP, tab="quarters")
 
 
 @bp.post("/m/<int:mid>/arrive/<int:member_id>")
-@admin_required
+@perm_required("lineup")
 def arrive(mid, member_id):
     a = db.get_or_404(Attendance, (mid, member_id))
     a.arrived_at = None if a.arrived_at else datetime.utcnow()
@@ -156,7 +156,7 @@ def _save_assignment(m, res):
 
 
 @bp.post("/m/<int:mid>/assign")
-@admin_required
+@perm_required("lineup")
 def do_assign(mid):
     m = db.get_or_404(Match, mid)
     if request.form.get("formation") in FORMATIONS:
@@ -176,7 +176,7 @@ def do_assign(mid):
 
 
 @bp.post("/m/<int:mid>/swap")
-@admin_required
+@perm_required("lineup")
 def swap(mid):
     """수동 수정: 해당 쿼터 슬롯의 선수를 다른 선수로 교체. 그 선수가 이미 뛰고 있으면 자리 맞교환."""
     q = int(request.form["quarter"])
@@ -193,7 +193,7 @@ def swap(mid):
 
 
 @bp.post("/m/<int:mid>/publish")
-@admin_required
+@perm_required("lineup")
 def publish(mid):
     m = db.get_or_404(Match, mid)
     m.lineup_published = not m.lineup_published
@@ -240,7 +240,7 @@ def record(mid):
 
 
 @bp.post("/m/<int:mid>/goal")
-@admin_required
+@perm_required("lineup")
 def add_goal(mid):
     f = request.form
     kind = f.get("kind", "goal")
@@ -256,7 +256,7 @@ def add_goal(mid):
 
 
 @bp.post("/m/<int:mid>/goal/<int:gid>/delete")
-@admin_required
+@perm_required("lineup")
 def del_goal(mid, gid):
     gl = Goal.query.filter_by(id=gid, match_id=mid).first_or_404()
     db.session.delete(gl)
@@ -265,7 +265,7 @@ def del_goal(mid, gid):
 
 
 @bp.post("/m/<int:mid>/finish")
-@admin_required
+@perm_required("lineup")
 def finish(mid):
     db.get_or_404(Match, mid).status = "done"
     db.session.commit()
@@ -284,3 +284,33 @@ def mvp(mid):
     db.session.add(v)
     db.session.commit()
     return redirect(url_for("views.record", mid=mid) + "#mvp")
+
+
+# ---------- 팀원 관리 ----------
+@bp.get("/team")
+@login_required
+def team_page():
+    order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
+    ms = sorted(Member.query.filter_by(is_guest=False, is_active=True),
+                key=lambda x: (order.get(x.role, 9), x.nickname))
+    gone = Member.query.filter_by(is_guest=False, is_active=False).all()
+    return render_template("team.html", members=ms, gone=gone, roles=ROLES, m=None, tab="team")
+
+
+@bp.post("/team/<int:member_id>")
+@perm_required("team")
+def team_update(member_id):
+    x = db.get_or_404(Member, member_id)
+    act = request.form["action"]
+    if x.id == g.me.id and act != "owner":
+        flash("본인 역할은 구단주를 넘길 때만 바뀌어요")
+    elif act == "owner":  # 구단주 위임 → 나는 감독으로
+        x.role, g.me.role = "owner", "coach"
+    elif act in ("coach", "treasurer", "member"):
+        x.role = act
+    elif act == "remove":
+        x.is_active, x.role = False, "member"
+    elif act == "restore":
+        x.is_active = True
+    db.session.commit()
+    return redirect(url_for("views.team_page"))

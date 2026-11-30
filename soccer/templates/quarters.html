@@ -6,7 +6,7 @@
   <p class="muted">운영자가 라인업을 공개하면 여기서 볼 수 있어요.</p>
 </section>
 {% else %}
-{% if g.me.is_admin %}
+{% if g.me.can('lineup') %}
 <section class="card">
   <div class="row between"><h2>현장 도착 체크</h2><span class="muted small">도착순 = 1쿼터 선착순</span></div>
   <p class="muted small">왼쪽 체크가 1쿼터 11명이에요. 직접 바꿔도 돼요. <b id="q1n">0</b>/11</p>
@@ -35,7 +35,7 @@
   <div class="row between">
     <div><b>{{ '라인업 공개 중' if m.lineup_published else '라인업 비공개' }}</b>
       <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '운영자만 보고 있어요. 확인 후 공개하세요' }}</p></div>
-    {% if g.me.is_admin %}<form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>{% endif %}
+    {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>{% endif %}
   </div>
 </section>
 
@@ -53,7 +53,7 @@
   {% set on = by_q[q].values()|map(attribute='member_id')|list %}
   {% set bench = att|rejectattr('member_id','in',on)|list %}
   <p class="muted small">쉬는 선수 {{ bench|length }}명: {% for b in bench %}{{ b.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
-  {% if g.me.is_admin %}
+  {% if g.me.can('lineup') %}
   <details class="more"><summary>선수 교체 · 자리 바꾸기</summary>
   {% for line in formations[m.formation] %}{% for s in line %}{% set r = by_q[q].get(s) %}{% if r %}
   <form method="post" action="{{ url_for('views.swap', mid=m.id) }}" class="swap">

@@ -26,7 +26,7 @@ ADDR, PLACE = "인천 연수구 송도동 195-1", "송도 문화4지구 축구�
 with app.app_context():
     t = Team.query.first(); t.name = "FC 토요일"
     ms = [Member(team_id=t.id, kakao_id=str(i), nickname=n, position=p, age=30 + i % 12,
-                 role="admin" if i == 2 else "member") for i, (n, p) in enumerate(NAMES)]
+                 role={2: "owner", 0: "coach", 7: "treasurer"}.get(i, "member")) for i, (n, p) in enumerate(NAMES)]
     db.session.add_all(ms); db.session.flush()
     me = ms[2]
     now = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=1)
@@ -88,10 +88,11 @@ pages = {"home": c.get("/").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
          "record": c.get(f"/m/{mid}/record").get_data(as_text=True),
          "hidden": o.get(f"/m/{mid2}/quarters").get_data(as_text=True),
+         "team": c.get("/team").get_data(as_text=True),
          "login": login}
 LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "쿼터 (운영자)",
-         "record": "기록·타이머·MVP", "hidden": "쿼터 (팀원, 비공개)", "login": "로그인"}
-ROUTE = {"/": "#home", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
+         "record": "기록·타이머·MVP", "hidden": "쿼터 (팀원, 비공개)", "team": "팀 · 권한", "login": "로그인"}
+ROUTE = {"/": "#home", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
 

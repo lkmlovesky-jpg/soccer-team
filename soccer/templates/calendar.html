@@ -29,7 +29,7 @@
 </a>
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
 
-{% if g.me.is_admin %}
+{% if g.me.can('schedule') %}
 <details class="card more">
   <summary>+ 새 경기 만들기</summary>
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">

@@ -17,11 +17,12 @@ def create_app(config="config.Config"):
         auto_migrate()
         if not Team.query.first():
             db.session.add(Team(name=os.getenv("TEAM_NAME", "우리팀")))
-        # 운영자가 없으면 가장 먼저 가입한 팀원을 운영자로
-        if not Member.query.filter_by(role="admin").first():
+        Member.query.filter_by(role="admin").update({"role": "owner"})  # 구버전 호환
+        # 구단주가 없으면 가장 먼저 가입한 팀원을 구단주로
+        if not Member.query.filter_by(role="owner").first():
             first = Member.query.filter_by(is_guest=False).order_by(Member.id).first()
             if first:
-                first.role = "admin"
+                first.role = "owner"
         db.session.commit()
 
     from . import auth, views

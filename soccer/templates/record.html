@@ -4,7 +4,7 @@
   <div><span>{{ team.name }}</span><b>{{ ours }}</b></div><i>:</i><div><b>{{ theirs }}</b><span>상대</span></div>
 </section>
 
-{% if g.me.is_admin %}
+{% if g.me.can('lineup') %}
 <section class="card timer" id="timer" data-key="t{{ m.id }}" data-min="{{ m.quarter_minutes }}">
   <div class="row between"><b>경기 타이머</b><span class="muted small"><span id="tq">1</span>쿼터 · {{ m.quarter_minutes }}분</span></div>
   <div class="clock" id="clock">00:00</div>
@@ -23,11 +23,11 @@
       <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '득점' }}</b>{% if e.assist %} <span class="muted">도움 {{ e.assist.nickname }}</span>{% endif %}
         {% elif e.kind == 'own_goal' %}<b>자책골</b> <span class="muted">{{ e.scorer.nickname if e.scorer else '' }}</span>{% else %}<b>실점</b>{% endif %}</span>
       <span class="tag">{{ {'goal':'골','own_goal':'자책','conceded':'실점'}[e.kind] }}</span>
-      {% if g.me.is_admin %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="삭제">×</button></form>{% endif %}
+      {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="삭제">×</button></form>{% endif %}
     </li>
     {% else %}<li class="muted small">기록이 없어요.</li>{% endfor %}
   </ul>
-  {% if g.me.is_admin and q != 'all' %}
+  {% if g.me.can('lineup') and q != 'all' %}
   {% set ids = lineup[q] %}
   {% set roster = att|selectattr('member_id','in',ids)|list if ids else att %}
   <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}" class="gform">
@@ -51,7 +51,7 @@
   <h2>오늘의 MVP</h2>
   {% if m.status != 'done' %}
   <p class="muted small">경기가 끝나면 MVP 투표를 열어요.</p>
-  {% if g.me.is_admin %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>{% endif %}
+  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>{% endif %}
   {% else %}
   <p class="muted small">1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표</p>
   <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
