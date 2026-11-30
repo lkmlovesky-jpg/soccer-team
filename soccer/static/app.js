@@ -18,7 +18,7 @@
   const cnt = () => { if (n) n.textContent = q1.filter(x => x.checked).length; };
   cnt();
   // 스쿼드: 축구장 + 끌어서 자리 바꾸기/교체 (터치 지원: pointer 이벤트)
-  const fix = el => { if (el.dataset.slot) el.classList.toggle("off", !!el.dataset.pid && el.dataset.pp !== el.dataset.g); };
+  const fix = el => { if (el.dataset.slot) el.classList.toggle("off", !!el.dataset.pid && !(el.dataset.pp || "").split(",").includes(el.dataset.g)); };
   const swapEls = (a, b) => {
     [a.dataset.pid, b.dataset.pid] = [b.dataset.pid, a.dataset.pid];
     [a.dataset.pp, b.dataset.pp] = [b.dataset.pp, a.dataset.pp];
@@ -90,8 +90,9 @@
     const root = pv.closest("section").parentElement, q1 = $$(".q1", root);
     const fm = JSON.parse($("#fmdata", root).textContent), sel = $("#fm", root), pitch = $(".pitch", pv), chips = $(".chips", pv);
     const info = Object.fromEntries(q1.map(x => [x.value, x]));
+    const prefs = pid => [info[pid].dataset.pos, ...(info[pid].dataset.prefs || "").split(",").filter(Boolean)];
     const put = (el, pid) => {
-      el.dataset.pid = pid || ""; el.dataset.pp = pid ? info[pid].dataset.pos : "";
+      el.dataset.pid = pid || ""; el.dataset.pp = pid ? prefs(pid).join(",") : "";
       $(".tk", el).textContent = pid ? info[pid].dataset.name : "-"; fix(el);
     };
     const build = () => {
@@ -103,15 +104,18 @@
       const on = q1.filter(x => x.checked).map(x => x.value), slots = $$("[data-slot]", pv);
       slots.forEach(s => { if (s.dataset.pid && !on.includes(s.dataset.pid)) put(s, ""); });
       const placed = new Set(slots.map(s => s.dataset.pid).filter(Boolean));
-      for (const same of [true, false]) on.filter(p => !placed.has(p)).forEach(p => {
-        const t = slots.find(s => !s.dataset.pid && (!same || s.dataset.g === info[p].dataset.pos));
+      for (const rank of [0, 1, 2, 9]) on.filter(p => !placed.has(p)).forEach(p => {
+        const want = prefs(p)[rank];
+        if (rank < 9 && !want) return;
+        const ok = s => !s.dataset.pid && (rank === 9 || s.dataset.g === want);
+        const t = info[p].dataset.foot === "R" ? slots.findLast(ok) : slots.find(ok);  // 오른발은 오른쪽 자리부터
         if (t) { put(t, p); placed.add(p); }
       });
       chips.innerHTML = "";
       q1.filter(x => !placed.has(x.value)).forEach(x => {
         const c = document.createElement("span"); c.className = "bch";
         c.innerHTML = `<i class="pos ${x.dataset.pos}">${x.dataset.pos}</i><b class="tk"></b>`;
-        $(".tk", c).textContent = x.dataset.name; c.dataset.pid = x.value; c.dataset.pp = x.dataset.pos;
+        $(".tk", c).textContent = x.dataset.name; c.dataset.pid = x.value; c.dataset.pp = prefs(x.value).join(",");
         chips.append(c);
       });
       $("#q1slots", root).value = slots.filter(s => s.dataset.pid).map(s => `${s.dataset.pid}:${s.dataset.slot}`).join(",");

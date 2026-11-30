@@ -28,6 +28,9 @@ with app.app_context():
     ms = [Member(team_id=t.id, kakao_id=str(i), nickname=n, position=p, age=30 + i % 12,
                  role={2: "owner", 0: "coach", 7: "treasurer"}.get(i, "member")) for i, (n, p) in enumerate(NAMES)]
     db.session.add_all(ms); db.session.flush()
+    for i, x in enumerate(ms):
+        x.foot = "L" if i % 5 == 1 else ("B" if i % 7 == 3 else "R")
+        x.position2 = {"DF": "MF", "MF": "FW", "FW": "MF", "GK": "DF"}[x.position] if i % 2 else None
     me = ms[2]
     now = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=1)
 
@@ -61,7 +64,7 @@ with app.app_context():
     from soccer.views import _attendees, _save_assignment
     from soccer.formations import target
     att = _attendees(m)
-    _save_assignment(m, assign([Player(a.member_id, a.member.position, i) for i, a in enumerate(att)],
+    _save_assignment(m, assign([Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)],
                                target=target(m.formation)))
     m.lineup_published = True
     for q, k, sc, asg, mi in [(1, "goal", 12, 7, 8), (1, "conceded", None, None, 15), (2, "goal", 13, 9, 4),

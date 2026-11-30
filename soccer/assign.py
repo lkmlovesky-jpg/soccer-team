@@ -19,18 +19,33 @@ class Player:
     id: int
     position: str  # GK/DF/MF/FW
     order: int = 0  # 도착 순번(작을수록 먼저)
+    prefs: tuple = ()  # 선호 포지션 2·3순위
+
+    @property
+    def choices(self):
+        """선호 순서대로 포지션 (1순위 = position)."""
+        return (self.position,) + tuple(c for c in self.prefs if c and c != self.position)
 
 
 def _slots(players, target):
-    """선발된 11명에 포지션 슬롯 부여. 본래 포지션 우선, 넘치면 빈 슬롯으로."""
+    """선발된 11명에 포지션 슬롯 부여. 1순위 → 2순위 → 3순위 선호 포지션 차례로, 남으면 빈 슬롯으로."""
     left = dict(target)
-    out, extra = {}, []
-    for p in sorted(players, key=lambda p: p.order):
-        if left[p.position] > 0:
-            out[p.id] = p.position
-            left[p.position] -= 1
-        else:
-            extra.append(p)
+    out = {}
+    ps = sorted(players, key=lambda p: p.order)
+    if left.get("GK") and not any(p.position == "GK" for p in ps):  # 주 GK가 없으면 GK 선호자 먼저
+        gk = min((p for p in ps if "GK" in p.choices), key=lambda p: (p.choices.index("GK"), p.order), default=None)
+        if gk:
+            out[gk.id] = "GK"
+            left["GK"] -= 1
+    for rank in range(3):
+        for p in ps:
+            if p.id in out or len(p.choices) <= rank:
+                continue
+            c = p.choices[rank]
+            if left.get(c, 0) > 0:
+                out[p.id] = c
+                left[c] -= 1
+    extra = [p for p in ps if p.id not in out]
     open_slots = [pos for pos in ("GK", "DF", "MF", "FW") for _ in range(left[pos])]
     for p, pos in zip(extra, open_slots):
         out[p.id] = pos
@@ -46,9 +61,11 @@ def _pick(cands, n, played, target, base=()):
     while len(chosen) < n:
         low = min(played[p.id] for p in pool)
         tier = [p for p in pool if played[p.id] == low]
-        best = max(tier, key=lambda p: (target[p.position] - cnt[p.position], -p.order))
+        def need(p):  # 선호 포지션 중 가장 부족한 자리 (순위가 높을수록 우선)
+            return max(((target[c] - cnt[c]) * 10 - r, c) for r, c in enumerate(p.choices))
+        best = max(tier, key=lambda p: (need(p)[0], -p.order))
         chosen.append(best)
-        cnt[best.position] += 1
+        cnt[need(best)[1]] += 1
         pool.remove(best)
     return chosen
 
@@ -73,7 +90,9 @@ def assign(players, q1_ids=None, target=None):
         ordered = sorted(players, key=lambda p: p.order)
         q1 = ordered[:PER_Q]
         gks = [p for p in ordered[PER_Q:] if p.position == "GK"]
-        if not any(p.position == "GK" for p in q1) and gks:
+        if not gks:
+            gks = [p for p in ordered[PER_Q:] if "GK" in p.choices]
+        if not any("GK" in p.choices for p in q1) and gks:
             q1[-1] = gks[0]  # GK 필수 포함: 마지막 도착자와 교체
 
     result = {}

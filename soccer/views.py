@@ -224,9 +224,10 @@ def arrive(mid, member_id):
 def _save_assignment(m, res):
     att = _attendees(m)
     order = {a.member_id: i for i, a in enumerate(att)}
+    foot = {a.member_id: a.member.foot for a in att}
     QuarterAssignment.query.filter_by(match_id=m.id).delete()
     for q, slots in res.items():
-        for pid, slot in place(slots, m.formation, order).items():
+        for pid, slot in place(slots, m.formation, order, foot).items():
             db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
 
 
@@ -237,7 +238,7 @@ def do_assign(mid):
     if request.form.get("formation") in FORMATIONS:
         m.formation = request.form["formation"]
     att = _attendees(m)
-    players = [Player(a.member_id, a.member.position, i) for i, a in enumerate(att)]
+    players = [Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)]
     q1 = [int(x) for x in request.form.getlist("q1")] or None
     try:
         res = assign(players, q1, target(m.formation))

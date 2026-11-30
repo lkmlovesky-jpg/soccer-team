@@ -254,3 +254,6 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .votebar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:4;background:var(--g);border-radius:16px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:grid;gap:4px}
 .votebar .vote button{min-height:52px;font-size:18px}
 .votebar .vstat{margin:0;text-align:center;color:rgba(255,255,255,.85);font-size:12px}
+.prefrow{display:grid;gap:4px;margin-bottom:6px}
+.seg.five{grid-template-columns:repeat(5,1fr)}
+.seg.three{grid-template-columns:repeat(3,1fr)}

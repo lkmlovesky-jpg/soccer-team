@@ -22,12 +22,18 @@ def target(name):
     return t
 
 
-def place(group_slots, name, order=None):
-    """{pid: 그룹} → {pid: 세부 포지션}. order: pid 우선순위(작을수록 앞/왼쪽)."""
+def place(group_slots, name, order=None, foot=None):
+    """{pid: 그룹} → {pid: 세부 포지션}. order: pid 우선순위(작을수록 앞/왼쪽).
+    foot: {pid: "L"/"R"/"B"} 주발. 왼발은 왼쪽 자리, 오른발은 오른쪽 자리부터."""
     free = {g: [s for row in FORMATIONS.get(name, FORMATIONS[DEFAULT]) for s in row if GROUP[s] == g]
             for g in ("GK", "DF", "MF", "FW")}
+    foot = foot or {}
+    ps = sorted(group_slots, key=lambda p: (order or {}).get(p, 0))
     out = {}
-    for pid in sorted(group_slots, key=lambda p: (order or {}).get(p, 0)):
-        g = group_slots[pid]
-        out[pid] = free[g].pop(0) if free[g] else g
+    for side in ("L", "R", None):
+        for pid in ps:
+            if pid in out or (side and foot.get(pid) != side):
+                continue
+            fl = free[group_slots[pid]]
+            out[pid] = (fl.pop() if side == "R" else fl.pop(0)) if fl else group_slots[pid]
     return out

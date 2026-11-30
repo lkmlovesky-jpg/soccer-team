@@ -6,9 +6,17 @@
   <label for="nick">이름 (팀원들에게 보이는 이름)</label>
   <input id="nick" name="nickname" value="{{ g.me.nickname }}" maxlength="30" required placeholder="예: 홍길동">
   <p class="muted small">카카오 닉네임을 미리 채워뒀어요. 실명으로 바꾸면 팀원들이 알아보기 쉬워요.</p>
-  <label>주 포지션</label>
-  <div class="seg">{% for p in positions %}
-    <input type="radio" name="position" id="p{{p}}" value="{{p}}" {{ 'checked' if g.me.position==p }}><label for="p{{p}}">{{p}}</label>
+  <label>선호 포지션</label>
+  <p class="muted small">자동 스쿼드 배정 때 1순위부터 차례로 맞춰 넣어요.</p>
+  {% for k, lab, cur in [('position', '1순위', g.me.position), ('position2', '2순위', g.me.position2), ('position3', '3순위', g.me.position3)] %}
+  <div class="prefrow"><b class="small">{{ lab }}</b>
+  <div class="seg {{ 'five' if k != 'position' }}">{% for p in positions %}
+    <input type="radio" name="{{ k }}" id="{{ k }}{{p}}" value="{{p}}" {{ 'checked' if cur==p }}><label for="{{ k }}{{p}}">{{p}}</label>
+  {% endfor %}{% if k != 'position' %}<input type="radio" name="{{ k }}" id="{{ k }}x" value="" {{ 'checked' if not cur }}><label for="{{ k }}x">없음</label>{% endif %}</div>
+  </div>{% endfor %}
+  <label>주발</label>
+  <div class="seg three">{% for k, lab in [('R', '오른발'), ('L', '왼발'), ('B', '양발')] %}
+    <input type="radio" name="foot" id="f{{k}}" value="{{k}}" {{ 'checked' if g.me.foot==k }}><label for="f{{k}}">{{lab}}</label>
   {% endfor %}</div>
   <label for="age">나이</label>
   <input id="age" name="age" type="number" min="10" max="80" value="{{ g.me.age or '' }}" required>

@@ -32,6 +32,17 @@ class Member(db.Model):
     invited_by_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     invited_by = db.relationship("Member", remote_side=[id])
     role = db.Column(db.String(10), default="member", server_default="member", nullable=False)
+    position2 = db.Column(db.String(2))  # 선호 포지션 2·3순위 (선택)
+    position3 = db.Column(db.String(2))
+    foot = db.Column(db.String(1))  # 주발 L(왼발) / R(오른발) / B(양발)
+
+    @property
+    def prefs(self):
+        return tuple(p for p in (self.position2, self.position3) if p)
+
+    def plays(self, group):
+        """선호 포지션(1~3순위)에 들어가는지."""
+        return group in (self.position,) + self.prefs
 
     @property
     def role_name(self):
