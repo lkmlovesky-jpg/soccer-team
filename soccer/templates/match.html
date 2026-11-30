@@ -60,13 +60,13 @@
   {% if gs %}
   <p class="glabel small"><b>용병 {{ gs|length }}명</b></p>
   <ul class="people guests">
-    {% for a in gs %}{% set can = g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+    {% for a in gs %}{% set can = admin %}
     <li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span><span class="gn">{{ a.member.nickname }}</span>
       {% if can %}<button type="button" class="gx" data-open="g{{ a.member.id }}" aria-label="{{ a.member.nickname }} 수정">✎</button>
       <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}"><button class="gx del" name="act" value="remove" aria-label="{{ a.member.nickname }} 빼기">×</button></form>{% endif %}
     </li>{% endfor %}
   </ul>
-  {% for a in gs if g.me.can('schedule') or a.member.invited_by_id == g.me.id %}
+  {% for a in gs if admin %}
   <dialog id="g{{ a.member.id }}" class="sheet">
     <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="form">
       <div class="row between"><h2>용병 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>

@@ -191,6 +191,8 @@ def vote(mid):
 @bp.post("/m/<int:mid>/guest")
 @login_required
 def add_guest(mid):
+    if not g.me.can("schedule"):  # 용병 추가는 운영자만
+        abort(403)
     gm = Member(team_id=g.me.team_id, nickname=request.form["nickname"], is_guest=True,
                 position=request.form["position"], invited_by_id=g.me.id)
     db.session.add(gm)
@@ -205,7 +207,7 @@ def add_guest(mid):
 def edit_guest(mid, gid):
     """용병 수정/빼기. 초대한 사람 또는 운영진만."""
     gm = db.get_or_404(Member, gid)
-    if not gm.is_guest or not (g.me.can("schedule") or gm.invited_by_id == g.me.id):
+    if not gm.is_guest or not g.me.can("schedule"):  # 용병 수정·삭제는 운영자만
         abort(403)
     f = request.form
     if f.get("act") == "remove":
