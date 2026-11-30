@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_icons.html" import wicon %}
 {% block body %}
 <section class="card cal">
   <div class="row between">
@@ -19,10 +19,11 @@
 {% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}
 <a class="ticket" href="{{ url_for('views.match', mid=x.id) }}">
   <div class="stub"><b>{{ '%02d'|format(x.date_time.day) }}</b><span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span></div>
-  <div class="info">
+  <div class="info {{ 'hasw' if wx.get(x.id) }}">
     <strong>{{ x.place }}</strong>
     <span>{{ x.date_time|ktime }} · {{ x.formation }}</span>
     <span class="muted small">{{ x.address or '' }}</span>
+    {% set w = wx.get(x.id) %}{% if w %}<span class="cw" title="{{ w.text }} · 비 {{ w.rain }}%">{{ wicon(w.icon, 26) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b></span>{% endif %}
   </div>
   <div class="side">
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>

@@ -6,7 +6,7 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, NOTE_RANK, STATUSES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES)
 from . import card
 
 bp = Blueprint("views", __name__)
@@ -15,7 +15,11 @@ bp = Blueprint("views", __name__)
 def _attendees(match):
     """참석자. 일찍옴 → 조퇴 → 보통 → 늦음, 같은 그룹은 투표순."""
     rows = Attendance.query.filter_by(match_id=match.id, vote="attend").all()
-    return sorted(rows, key=lambda a: (NOTE_RANK.get(a.note, 2), a.voted_at))
+    for a in rows:  # 예전 형식(note="leave3") → leave 칸으로 옮김
+        if (a.note or "").startswith("leave"):
+            a.leave, a.note = int(a.note[5:]), None
+    rank = lambda a: 0 if a.note == "early" else 3 if a.note == "late" else 1 if a.leave else 2  # 1쿼터 우선순위
+    return sorted(rows, key=lambda a: (rank(a), a.voted_at))
 
 
 def _today():
@@ -53,7 +57,9 @@ def home():
     mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)}
     prev = f"{y - (mo == 1)}-{12 if mo == 1 else mo - 1:02d}"
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
-    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
+    wx = {x.id: weather.forecast(x.lat, x.lon, x.date_time) for x in upcoming
+          if x.lat is not None and (x.date_time.date() - t).days <= 15}  # 16일 이내 경기만 날씨
+    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, wx=wx,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
                            last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())
@@ -160,6 +166,11 @@ def match(mid):
     pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
+    if m.lat is None and 0 <= dday <= 15:  # 좌표 없는 예전 경기: 주소로 한 번 찾아 저장
+        ll = weather.geocode(m.address or m.place)
+        if ll:
+            m.lat, m.lon = ll
+            db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
     return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, ogm=m, tab="vote")
@@ -182,6 +193,8 @@ def vote(mid):
 @bp.post("/m/<int:mid>/guest")
 @login_required
 def add_guest(mid):
+    if not g.me.can("schedule"):  # 용병 추가는 운영자만
+        abort(403)
     gm = Member(team_id=g.me.team_id, nickname=request.form["nickname"], is_guest=True,
                 position=request.form["position"], invited_by_id=g.me.id)
     db.session.add(gm)
@@ -196,7 +209,7 @@ def add_guest(mid):
 def edit_guest(mid, gid):
     """용병 수정/빼기. 초대한 사람 또는 운영진만."""
     gm = db.get_or_404(Member, gid)
-    if not gm.is_guest or not (g.me.can("schedule") or gm.invited_by_id == g.me.id):
+    if not gm.is_guest or not g.me.can("schedule"):  # 용병 수정·삭제는 운영자만
         abort(403)
     f = request.form
     if f.get("act") == "remove":
@@ -229,7 +242,9 @@ def quarters(mid):
     names = {a.member_id: a.member for a in att}
     hidden = not m.lineup_published and not g.me.can("lineup")
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
-    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played, qs=qs,
+    po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
+    roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
+    return render_template("quarters.html", m=m, att=att, roster=roster, by_q=by_q, rows=rows, played=played, qs=qs,
                            names=names, n=len(att), hidden=hidden, NOTES=NOTES, formations=FORMATIONS,
                            GROUP=GROUP, fmjson=fmjson, tab="quarters")
 
@@ -239,8 +254,11 @@ def quarters(mid):
 def set_note(mid, member_id):
     """일찍옴/늦음/조퇴 표시 (같은 걸 다시 누르면 해제)."""
     a = db.get_or_404(Attendance, (mid, member_id))
-    x = request.form.get("note")
-    a.note = None if x == a.note or x not in NOTES else x
+    x = request.form.get("note", "")
+    if x in NOTES:  # 일찍옴/늦음 (다시 누르면 해제)
+        a.note = None if x == a.note else x
+    else:  # 조퇴 쿼터 (leave2~4, 그 외는 해제)
+        a.leave = int(x[5:]) if x in ("leave2", "leave3", "leave4") else None
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
 
@@ -295,7 +313,7 @@ def do_assign(mid):
             q1 += [x.id for x in added][:11 - len(q1)]
         flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
-                      int(a.note[5:]) if (a.note or "").startswith("leave") else 0) for i, a in enumerate(att)]
+                      a.leave or 0) for i, a in enumerate(att)]
     try:
         res = assign(players, q1, target(m.formation))
     except AssignError as e:

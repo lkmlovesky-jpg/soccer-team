@@ -91,8 +91,7 @@ class FavPlace(db.Model):
 
 
 STATUSES = {"away": "장기불참", "injured": "부상"}
-NOTES = {"early": "일찍옴", "late": "늦음", "leave2": "2쿼 조퇴", "leave3": "3쿼 조퇴", "leave4": "4쿼 조퇴"}
-NOTE_RANK = {"early": 0, "leave2": 1, "leave3": 1, "leave4": 1, None: 2, "late": 3}  # 1쿼터 우선순위
+NOTES = {"early": "일찍옴", "late": "늦음"}
 
 
 class Attendance(db.Model):
@@ -101,7 +100,8 @@ class Attendance(db.Model):
     vote = db.Column(db.Enum("attend", "absent", name="vote_enum"), nullable=False)
     voted_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     arrived_at = db.Column(db.DateTime)  # (미사용) 예전 현장 도착 체크
-    note = db.Column(db.String(10))  # early 일찍옴 / late 늦음 / leaveN N쿼터부터 조퇴
+    note = db.Column(db.String(10))  # early 일찍옴 / late 늦음
+    leave = db.Column(db.Integer)  # N쿼터부터 조퇴 (2/3/4), 일찍옴과 같이 쓸 수 있음
     member = db.relationship("Member")
 
     @staticmethod
