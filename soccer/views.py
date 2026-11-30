@@ -240,6 +240,31 @@ def _save_assignment(m, res):
             db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
 
 
+def _fill_guests(m, att, tgt):
+    """참석 15명 미만이면 '용병1, 용병2...'를 자동 추가. 비어 있는 포지션(GK 우선)부터, 나머지는 DF."""
+    need = MIN_N - len(att)
+    if need <= 0:
+        return []
+    have = {}
+    for a in att:
+        have[a.member.position] = have.get(a.member.position, 0) + 1
+    order = [gp for gp in ("GK", "DF", "MF", "FW") for _ in range(max(tgt.get(gp, 0) - have.get(gp, 0), 0))]
+    used = {a.member.nickname for a in att}
+    added, k = [], 1
+    for i in range(need):
+        while f"용병{k}" in used:
+            k += 1
+        used.add(f"용병{k}")
+        gm = Member(team_id=m.team_id, nickname=f"용병{k}", is_guest=True, invited_by_id=g.me.id,
+                    position=order[i] if i < len(order) else "DF")
+        db.session.add(gm)
+        db.session.flush()
+        Attendance.cast(m.id, gm.id, "attend")
+        added.append(gm)
+    db.session.flush()
+    return added
+
+
 @bp.post("/m/<int:mid>/assign")
 @perm_required("lineup")
 def do_assign(mid):
@@ -247,8 +272,14 @@ def do_assign(mid):
     if request.form.get("formation") in FORMATIONS:
         m.formation = request.form["formation"]
     att = _attendees(m)
-    players = [Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)]
     q1 = [int(x) for x in request.form.getlist("q1")] or None
+    added = _fill_guests(m, att, target(m.formation))
+    if added:
+        att = _attendees(m)
+        if q1 is not None and len(q1) < 11:  # 1쿼터 빈자리는 새 용병으로
+            q1 += [x.id for x in added][:11 - len(q1)]
+        flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
+    players = [Player(a.member_id, a.member.position, i, a.member.prefs) for i, a in enumerate(att)]
     try:
         res = assign(players, q1, target(m.formation))
     except AssignError as e:

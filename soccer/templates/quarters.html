@@ -28,7 +28,7 @@
   </ul>
   <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
     <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-  <button class="btn">{{ '다시 자동 배정' if rows else '쿼터 자동 배정' }}</button>
+  <button class="btn">{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
   </form>
 </section>
 {% endif %}
@@ -74,6 +74,7 @@
 </div>
 {% elif admin %}
 <section class="card">
+  {% if n < 15 %}<p class="warn small">참석 {{ n }}명이라 부족한 {{ 15 - n }}명은 배정할 때 용병1, 용병2… 로 자동으로 채워요.</p>{% endif %}
   <div class="row between"><b>1쿼터 미리보기 · <span id="pvfm">{{ m.formation }}</span></b><span class="muted small hint">끌어서 자리 바꾸기</span></div>
   <script type="application/json" id="fmdata">{{ fmjson|tojson }}</script>
   <div class="squad dnd preview" data-q="1">
