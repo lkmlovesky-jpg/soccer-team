@@ -17,67 +17,81 @@ NAMES = [("이도윤","GK"),("박서준","GK"),("김민준","DF"),("최우진","
          ("윤건우","DF"),("장현우","MF"),("임준서","MF"),("한도현","MF"),("오시우","MF"),("서지훈","MF"),
          ("신유찬","FW"),("권태윤","FW"),("황민재","FW"),("송이안","FW"),("조승현","MF"),("배은호","DF")]
 
+from soccer import weather
+weather.geocode = lambda q: (37.3895, 126.6443)
+weather.forecast = lambda la, lo, d: {"text": "맑음", "icon": "sun", "tmin": 3, "tmax": 12, "rain": 0,
+                                      "tip": "아침 기온이 낮아요. 보온에 신경써주세요."}
+ADDR, PLACE = "인천 연수구 송도동 195-1", "송도 문화4지구 축구장"
+
 with app.app_context():
     t = Team.query.first(); t.name = "FC 토요일"
-    ms = [Member(team_id=t.id, kakao_id=str(i), nickname=n, position=p, age=30 + i % 12)
-          for i, (n, p) in enumerate(NAMES)]
+    ms = [Member(team_id=t.id, kakao_id=str(i), nickname=n, position=p, age=30 + i % 12,
+                 role="admin" if i == 2 else "member") for i, (n, p) in enumerate(NAMES)]
     db.session.add_all(ms); db.session.flush()
     me = ms[2]
-    now = datetime(2026, 12, 5, 8, 0)
+    now = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=1)
 
-    def make(dt, n_att, done, arrived=0):
-        m = Match(team_id=t.id, date_time=dt, place="탄천 종합운동장 B구장", status="done" if done else "open")
+    def make(dt, n_att, done, arrived=0, fm="4-4-2"):
+        m = Match(team_id=t.id, date_time=dt, place=PLACE, address=ADDR, lat=37.3895, lon=126.6443,
+                  status="done" if done else "open", formation=fm, max_attend=20)
         db.session.add(m); db.session.flush()
         for i, x in enumerate(ms):
-            v = "attend" if i < n_att else "absent"
+            v = "attend" if i < n_att else ("absent" if i < 17 else None)
+            if not v: continue
             a = Attendance(match_id=m.id, member_id=x.id, vote=v, voted_at=dt - timedelta(days=3, minutes=-i * 7))
             if v == "attend" and i < arrived:
                 a.arrived_at = dt - timedelta(minutes=40 - (i * 5 + 3) % 37)
             db.session.add(a)
         return m
 
-    # 지난 경기 2개 (시즌 기록용)
     import random; rnd = random.Random(7)
-    for k in (21, 14):
+    for k in (21, 14, 7):  # 지난 경기 (시즌 기록용)
         pm = make(now - timedelta(days=k), 16, True)
-        for x in ms[:16]:
-            db.session.add(MatchStat(match_id=pm.id, member_id=x.id,
-                                     goals=rnd.choice([0,0,0,1,1,2]) if x.position in ("FW","MF") else rnd.choice([0,0,0,0,1]),
-                                     assists=rnd.choice([0,0,1])))
+        for _ in range(rnd.randint(2, 5)):
+            sc = rnd.choice(ms[7:16]); asg = rnd.choice([None] + ms[2:16])
+            db.session.add(Goal(match_id=pm.id, quarter=rnd.randint(1, 4), kind="goal", scorer_id=sc.id,
+                                assist_id=asg.id if asg and asg is not sc else None))
         for x in ms[:16]:
             c = ms[12 + rnd.randrange(4)]
             if c is not x: db.session.add(MvpVote(match_id=pm.id, voter_id=x.id, candidate_id=c.id))
-    # 이번 경기: 16명 참석, 14명 도착, 배정 완료, 종료
+    # 이번 경기: 16명 참석, 14명 도착, 배정·공개, 기록, 종료
     m = make(now, 16, True, arrived=14)
     db.session.flush()
-    from soccer.views import _attendees
+    from soccer.views import _attendees, _save_assignment
+    from soccer.formations import target
     att = _attendees(m)
-    res = assign([Player(a.member_id, a.member.position, i) for i, a in enumerate(att)])
-    for q, sl in res.items():
-        for pid, s in sl.items():
-            db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=s))
-    for x, g_, a_ in [(ms[12],2,0),(ms[13],1,1),(ms[7],0,2),(ms[9],1,0)]:
-        db.session.add(MatchStat(match_id=m.id, member_id=x.id, goals=g_, assists=a_))
+    _save_assignment(m, assign([Player(a.member_id, a.member.position, i) for i, a in enumerate(att)],
+                               target=target(m.formation)))
+    m.lineup_published = True
+    for q, k, sc, asg, mi in [(1, "goal", 12, 7, 8), (1, "conceded", None, None, 15), (2, "goal", 13, 9, 4),
+                              (3, "own_goal", 4, None, 11), (4, "goal", 12, None, 20)]:
+        db.session.add(Goal(match_id=m.id, quarter=q, kind=k, minute=mi,
+                            scorer_id=ms[sc].id if sc is not None else None,
+                            assist_id=ms[asg].id if asg is not None else None))
     for i, x in enumerate(ms[:11]):
         c = ms[12] if i % 3 else ms[7]
         if c is not x: db.session.add(MvpVote(match_id=m.id, voter_id=x.id, candidate_id=c.id))
-    # 다음 경기: 참석 13명 → 용병 필요 상태
-    m2 = make(now + timedelta(days=7), 13, False)
+    # 다음 경기: 참석 13명 → 용병 필요, 미투표 있음, 라인업 비공개
+    m2 = make(now + timedelta(days=7), 13, False, fm="4-3-3")
     db.session.commit()
-    mid, mid2, me_id = m.id, m2.id, me.id
+    mid, mid2, me_id, other_id = m.id, m2.id, me.id, ms[5].id
 
 c = app.test_client()
 login = c.get("/login").get_data(as_text=True)
 c.get(f"/auth/dev/{me_id}")
-pages = {"login": login,
-         "profile": c.get("/profile").get_data(as_text=True),
+o = app.test_client(); o.get(f"/auth/dev/{other_id}")
+with app.app_context():
+    db.session.get(Match, mid2).lineup_published = False; db.session.commit()
+pages = {"home": c.get("/").get_data(as_text=True),
          "vote": c.get(f"/m/{mid}").get_data(as_text=True),
          "short": c.get(f"/m/{mid2}").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
-         "record": c.get(f"/m/{mid}/record").get_data(as_text=True)}
-LABEL = {"login": "로그인", "profile": "프로필", "vote": "투표", "short": "투표 (인원 부족)",
-         "quarters": "쿼터 배정", "record": "기록 · MVP"}
-ROUTE = {f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
+         "record": c.get(f"/m/{mid}/record").get_data(as_text=True),
+         "hidden": o.get(f"/m/{mid2}/quarters").get_data(as_text=True),
+         "login": login}
+LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "쿼터 (운영자)",
+         "record": "기록·타이머·MVP", "hidden": "쿼터 (팀원, 비공개)", "login": "로그인"}
+ROUTE = {"/": "#home", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
          f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
 
 

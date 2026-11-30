@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="team">{{ team.name }}</div>
+  <div class="team">{% if m %}<a href="{{ url_for('views.home') }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
   {% if m %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
@@ -20,6 +20,7 @@
 </main>
 {% if m %}
 <nav class="tabs">
+  <a href="{{ url_for('views.home') }}"><b>▦</b>일정</a>
   <a href="{{ url_for('views.match', mid=m.id) }}" class="{{ 'on' if tab=='vote' }}"><b>✓</b>투표</a>
   <a href="{{ url_for('views.quarters', mid=m.id) }}" class="{{ 'on' if tab=='quarters' }}"><b>4Q</b>쿼터</a>
   <a href="{{ url_for('views.record', mid=m.id) }}" class="{{ 'on' if tab=='record' }}"><b>⚽</b>기록</a>

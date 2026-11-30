@@ -1,19 +1,40 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_icons.html" import wicon %}
 {% block body %}
 <section class="card hero">
-  <p class="label">이번 경기</p>
-  <h1>{{ m.date_time|kdate }}</h1>
-  <p class="place">{{ m.place }}</p>
+  <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
+  <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
+  <p class="place">{{ m.place }} · {{ m.formation }} · 쿼터 {{ m.quarter_minutes }}분</p>
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
-    <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}">참석</button>
+    <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}" {{ 'disabled' if n >= m.max_attend and not (mine and mine.vote=='attend') }}>참석</button>
     <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
   </form>
-  <p class="muted small">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
+  <p class="muted small">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% elif n >= m.max_attend %}정원이 다 찼어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
 </section>
 
+{% if w %}
+<section class="card weather">
+  {{ wicon(w.icon) }}
+  <div><b>{{ w.text }}</b><span class="muted small">강수확률 {{ w.rain }}%</span></div>
+  <div class="temp"><b>{{ w.tmin }}~{{ w.tmax }}°C</b><span class="muted small">Open-Meteo</span></div>
+  {% if w.tip %}<p class="tip">{{ w.tip }}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if m.address %}
+<section class="card addr">
+  <div class="row between"><div><b>{{ m.place }}</b><p class="muted small">{{ m.address }}</p></div>
+    <button type="button" class="arr copy" data-copy="{{ m.address }}">주소 복사</button></div>
+  <div class="maps">
+    <a class="arr" href="https://map.kakao.com/link/search/{{ m.address|urlencode }}">카카오맵</a>
+    <a class="arr" href="https://map.naver.com/p/search/{{ m.address|urlencode }}">네이버지도</a>
+    {% if m.lat %}<a class="arr" href="https://map.kakao.com/link/to/{{ m.place|urlencode }},{{ m.lat }},{{ m.lon }}">길찾기</a>{% endif %}
+  </div>
+</section>
+{% endif %}
+
 <section class="card">
-  <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small">적정 {{ MIN_N }}~{{ MAX_N }}명</span></div>
-  <div class="meter"><i style="width:{{ [n / MAX_N * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ MIN_N / MAX_N * 100 }}%"></s></div>
+  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2><span class="muted small">적정 {{ MIN_N }}명 이상</span></div>
+  <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
   {% if n < MIN_N %}
   <div class="warn">
     <b>용병 {{ MIN_N - n }}명이 더 필요해요</b>
@@ -23,7 +44,7 @@
       <button class="btn sm">추가</button>
     </form>
   </div>
-  {% elif n >= MIN_N %}<p class="ok small">3쿼터 {{ 44 - 2*n }}명 · 2쿼터 {{ 3*n - 44 }}명 출전 예정</p>{% endif %}
+  {% else %}<p class="ok small">3쿼터 {{ [44 - 2*n, 0]|max }}명 · 2쿼터 {{ [3*n - 44, n]|min }}명 출전 예정</p>{% endif %}
   <ul class="people">
     {% for a in att %}<li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span>{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}</li>{% endfor %}
   </ul>
@@ -38,7 +59,31 @@
   {% endif %}
 </section>
 
+{% if pending %}
+<section class="card">
+  <div class="row between"><h2>미투표 {{ pending|length }}명</h2></div>
+  <p class="muted small">{% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
+  <button type="button" class="btn ghost" id="nudge" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>
+</section>
+{% endif %}
+
 <button class="btn kakao" id="share" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+
+{% if g.me.is_admin %}
+<details class="card more">
+  <summary>경기 설정 (운영자)</summary>
+  <form method="post" action="{{ url_for('views.settings', mid=m.id) }}" class="form">
+    <label for="sdt">일시</label><input id="sdt" type="datetime-local" name="date_time" value="{{ m.date_time.strftime('%Y-%m-%dT%H:%M') }}">
+    <label for="spl">구장 이름</label><input id="spl" name="place" value="{{ m.place }}" required>
+    <label for="sad">주소</label><input id="sad" name="address" value="{{ m.address or '' }}">
+    <div class="two">
+      <div><label for="smx">참석 정원</label><input id="smx" name="max_attend" type="number" value="{{ m.max_attend }}" min="11" max="30"></div>
+      <div><label for="sqm">쿼터 시간(분)</label><input id="sqm" name="quarter_minutes" type="number" value="{{ m.quarter_minutes }}" min="5" max="45"></div>
+    </div>
+    <button class="btn">저장</button>
+  </form>
+</details>
+{% endif %}
 {% endblock %}
 {% block script %}{% if kakao_js_key %}
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>

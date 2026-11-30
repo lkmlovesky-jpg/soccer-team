@@ -12,10 +12,8 @@ services:
         value: 3.12.7
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL
-        fromDatabase:
-          name: soccer-db
-          property: connectionString
+      - key: DATABASE_URL  # Neon 연결 문자열 (Render 대시보드에서 입력)
+        sync: false
       - key: DEV_LOGIN
         value: "0"
       - key: TEAM_NAME
@@ -29,7 +27,3 @@ services:
       - key: KAKAO_REDIRECT_URI
         sync: false
 
-databases:
-  - name: soccer-db
-    plan: free
-    region: singapore

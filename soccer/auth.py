@@ -3,7 +3,7 @@ from functools import wraps
 from urllib.parse import urlencode
 
 import requests
-from flask import (Blueprint, current_app as app, redirect, render_template,
+from flask import (Blueprint, abort, current_app as app, redirect, render_template,
                    request, session, url_for, g)
 from .models import db, Member, Team, POSITIONS
 
@@ -20,6 +20,16 @@ def login_required(f):
             return redirect(url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
             return redirect(url_for("auth.profile"))
+        return f(*a, **k)
+    return w
+
+
+def admin_required(f):
+    @wraps(f)
+    @login_required
+    def w(*a, **k):
+        if not g.me.is_admin:
+            abort(403)
         return f(*a, **k)
     return w
 
@@ -56,7 +66,9 @@ def kakao_callback():
     nick = me.get("kakao_account", {}).get("profile", {}).get("nickname", "팀원")
     m = Member.query.filter_by(kakao_id=kid).first()
     if not m:
-        m = Member(team_id=Team.query.first().id, kakao_id=kid, nickname=nick, position="MF")
+        first = not Member.query.filter_by(is_guest=False).first()  # 첫 가입자 = 운영자
+        m = Member(team_id=Team.query.first().id, kakao_id=kid, nickname=nick, position="MF",
+                   role="admin" if first else "member")
         db.session.add(m)
         db.session.commit()
     return _sign_in(m)

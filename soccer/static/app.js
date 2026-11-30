@@ -1,28 +1,67 @@
 {
-  // 득점/도움 +/− 스텝퍼
-  document.querySelectorAll(".step button").forEach(b => b.onclick = () => {
-    const i = b.parentNode.querySelector("input");
-    i.value = Math.max(0, (+i.value || 0) + +b.dataset.d);
-  });
-  // 쿼터 탭
-  document.querySelectorAll(".qtabs button").forEach(b => b.onclick = () => {
-    document.querySelectorAll(".qtabs button").forEach(x => x.classList.toggle("on", x === b));
-    document.querySelectorAll(".qpanel").forEach(p => p.hidden = p.id !== "q" + b.dataset.q);
-  });
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const store = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+                 set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+  // 쿼터 탭 (data-g 그룹별)
+  let curQ = 1;
+  const pick = (g, q) => {
+    $$(`.qtabs[data-g="${g}"] button`).forEach(x => x.classList.toggle("on", x.dataset.q == q));
+    $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = p.id !== (g === "q" ? "q" : "rq") + q);
+    if (g === "r" && q !== "all") { curQ = +q; const t = $("#tq"); if (t) t.textContent = q; }
+  };
+  $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
+  const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
+  if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
   // 1쿼터 체크 인원 표시
-  const q1 = document.querySelectorAll(".q1"), n = document.getElementById("q1n");
-  const cnt = () => { if (n) n.textContent = [...q1].filter(x => x.checked).length; };
+  const q1 = $$(".q1"), n = $("#q1n");
+  const cnt = () => { if (n) n.textContent = q1.filter(x => x.checked).length; };
   q1.forEach(x => x.onchange = cnt); cnt();
-  // 카카오톡 공유 (JS 키 없으면 링크 복사)
-  const s = document.getElementById("share");
-  if (s) s.onclick = async () => {
-    const url = location.href;
+  // 경기 타이머 (기기에 저장, 새로고침해도 유지)
+  const T = $("#timer");
+  let elapsed = () => 0;
+  if (T) {
+    const key = T.dataset.key, lim = +T.dataset.min * 60, clock = $("#clock"), go = $("#tgo");
+    let s = store.get(key) || {start: null, acc: 0};
+    elapsed = () => s.acc + (s.start ? (Date.now() - s.start) / 1000 : 0);
+    const draw = () => {
+      const e = Math.floor(elapsed());
+      clock.textContent = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
+      clock.classList.toggle("over", e >= lim);
+      go.textContent = s.start ? "일시정지" : (s.acc ? "계속" : "시작");
+    };
+    go.onclick = () => { s = s.start ? {start: null, acc: elapsed()} : {start: Date.now(), acc: s.acc}; store.set(key, s); draw(); };
+    $("#treset").onclick = () => { s = {start: null, acc: 0}; store.set(key, s); draw(); };
+    draw(); setInterval(draw, 1000);
+  }
+  // 기록 폼: 종류별 입력칸, 분 자동 입력
+  $$(".gform").forEach(f => {
+    const sync = () => {
+      const k = $("input[name=kind]:checked", f).value;
+      $(".f-assist", f).hidden = k !== "goal";
+      $(".f-scorer", f).hidden = k === "conceded";
+    };
+    $$("input[name=kind]", f).forEach(r => r.onchange = sync); sync();
+    f.addEventListener("submit", () => {
+      const mi = $(".minute", f);
+      if (!mi.value && elapsed() > 0 && +f.quarter.value === curQ) mi.value = Math.floor(elapsed() / 60) + 1;
+    });
+  });
+  // 주소 복사
+  $$(".copy").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }
+    catch { b.textContent = b.dataset.copy; }
+  });
+  // 카카오톡 공유: 투표 링크 / 참석 독려
+  const share = async (b, text) => {
+    const url = location.href.split("#")[0];
     if (window.Kakao && Kakao.isInitialized()) {
-      Kakao.Share.sendDefault({objectType: "text", text: `${s.dataset.title}\n${s.dataset.place}`,
-        link: {mobileWebUrl: url, webUrl: url}, buttonTitle: "투표하기"});
+      Kakao.Share.sendDefault({objectType: "text", text, link: {mobileWebUrl: url, webUrl: url}, buttonTitle: "투표하기"});
     } else {
-      try { await navigator.clipboard.writeText(url); s.textContent = "링크를 복사했어요"; }
-      catch { s.textContent = url; }
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); b.textContent = "문구를 복사했어요"; }
+      catch { b.textContent = url; }
     }
   };
+  const sh = $("#share"), nd = $("#nudge");
+  if (sh) sh.onclick = () => share(sh, `${sh.dataset.title}\n${sh.dataset.place}`);
+  if (nd) nd.onclick = () => share(nd, nd.dataset.text);
 }

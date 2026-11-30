@@ -26,6 +26,11 @@ class Member(db.Model):
     is_guest = db.Column(db.Boolean, default=False, nullable=False)
     invited_by_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     invited_by = db.relationship("Member", remote_side=[id])
+    role = db.Column(db.String(10), default="member", server_default="member", nullable=False)  # admin/member
+
+    @property
+    def is_admin(self):
+        return self.role == "admin"
 
 
 class Match(db.Model):
@@ -35,6 +40,13 @@ class Match(db.Model):
     place = db.Column(db.String(100), nullable=False)
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
+    address = db.Column(db.String(200))
+    lat = db.Column(db.Float)
+    lon = db.Column(db.Float)
+    formation = db.Column(db.String(10), default="4-4-2", server_default="4-4-2", nullable=False)
+    max_attend = db.Column(db.Integer, default=20, server_default="20", nullable=False)
+    quarter_minutes = db.Column(db.Integer, default=25, server_default="25", nullable=False)
+    lineup_published = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
 
 
 class Attendance(db.Model):
@@ -61,16 +73,23 @@ class QuarterAssignment(db.Model):
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), nullable=False)
     quarter = db.Column(db.Integer, nullable=False)  # 1~4
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False)
-    position_slot = db.Column(db.Enum(*POSITIONS, name="slot_enum"), nullable=False)
+    position_slot = db.Column(db.String(4), nullable=False)  # 세부 포지션(LCB, RM ...)
     __table_args__ = (db.UniqueConstraint("match_id", "quarter", "member_id"),
                       db.CheckConstraint("quarter BETWEEN 1 AND 4"))
 
 
-class MatchStat(db.Model):
-    match_id = db.Column(db.Integer, db.ForeignKey("match.id"), primary_key=True)
-    member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
-    goals = db.Column(db.Integer, default=0, nullable=False)
-    assists = db.Column(db.Integer, default=0, nullable=False)
+class Goal(db.Model):
+    """쿼터별 득점 이벤트. kind: goal(우리 득점) / own_goal(우리 자책 → 상대 +1) / conceded(실점)"""
+    id = db.Column(db.Integer, primary_key=True)
+    match_id = db.Column(db.Integer, db.ForeignKey("match.id"), nullable=False, index=True)
+    quarter = db.Column(db.Integer, nullable=False)
+    kind = db.Column(db.String(10), default="goal", nullable=False)
+    scorer_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    assist_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    minute = db.Column(db.Integer)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    scorer = db.relationship("Member", foreign_keys=[scorer_id])
+    assist = db.relationship("Member", foreign_keys=[assist_id])
 
 
 class MvpVote(db.Model):
@@ -80,3 +99,34 @@ class MvpVote(db.Model):
     candidate_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False)
     voted_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     __table_args__ = (db.CheckConstraint("voter_id <> candidate_id"),)
+
+
+def auto_migrate():
+    """기존 테이블에 새 컬럼만 추가 (간이 마이그레이션). 타입 변경/삭제는 하지 않음."""
+    from sqlalchemy import inspect, text
+    insp = inspect(db.engine)
+    tables = set(insp.get_table_names())
+    with db.engine.begin() as conn:
+        for t in db.metadata.sorted_tables:
+            if t.name not in tables:
+                continue
+            cols = {c["name"]: c for c in insp.get_columns(t.name)}
+            have = set(cols)
+            for c in t.columns:
+                if c.name in have:
+                    # PostgreSQL: Enum → String 으로 바뀐 컬럼 (예: position_slot)
+                    old = cols[c.name]["type"]
+                    if (db.engine.dialect.name == "postgresql" and isinstance(c.type, db.String)
+                            and not isinstance(c.type, db.Enum) and old.__class__.__name__ == "ENUM"):
+                        conn.execute(text(f'ALTER TABLE "{t.name}" ALTER COLUMN "{c.name}" '
+                                          f'TYPE VARCHAR({c.type.length}) USING "{c.name}"::text'))
+                    continue
+                typ = c.type.compile(dialect=db.engine.dialect)
+                dflt = ""
+                if c.server_default is not None:
+                    a = c.server_default.arg
+                    a = a.text if hasattr(a, "text") else (a if a.isdigit() else f"'{a}'")
+                    dflt = f" DEFAULT {a}"
+                elif not c.nullable:
+                    continue  # 기본값 없는 NOT NULL 컬럼은 수동 처리 필요
+                conn.execute(text(f'ALTER TABLE "{t.name}" ADD COLUMN "{c.name}" {typ}{dflt}'))

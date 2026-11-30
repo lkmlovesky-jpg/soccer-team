@@ -1,7 +1,7 @@
 import os
 from datetime import timedelta
 from flask import Flask
-from .models import db, Team
+from .models import db, Team, Member, auto_migrate
 
 WEEK = "월화수목금토일"
 
@@ -14,9 +14,15 @@ def create_app(config="config.Config"):
     db.init_app(app)
     with app.app_context():
         db.create_all()
+        auto_migrate()
         if not Team.query.first():
             db.session.add(Team(name=os.getenv("TEAM_NAME", "우리팀")))
-            db.session.commit()
+        # 운영자가 없으면 가장 먼저 가입한 팀원을 운영자로
+        if not Member.query.filter_by(role="admin").first():
+            first = Member.query.filter_by(is_guest=False).order_by(Member.id).first()
+            if first:
+                first.role = "admin"
+        db.session.commit()
 
     from . import auth, views
     app.register_blueprint(auth.bp)
@@ -25,6 +31,15 @@ def create_app(config="config.Config"):
     @app.template_filter("kdate")
     def kdate(d):
         return f"{d.month}월 {d.day}일 ({WEEK[d.weekday()]}) {d:%H:%M}"
+
+    @app.template_filter("kday")
+    def kday(d):
+        return f"{d.month}월 {d.day}일 ({WEEK[d.weekday()]})"
+
+    @app.template_filter("ktime")
+    def ktime(d):
+        h = d.hour
+        return f"{'오전' if h < 12 else '오후'} {h if h <= 12 else h - 12}:{d:%M}"
 
     @app.context_processor
     def ctx():

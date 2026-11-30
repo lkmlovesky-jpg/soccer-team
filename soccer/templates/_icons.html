@@ -1,0 +1,8 @@
+{% macro wicon(name, size=44) -%}
+<svg class="wi" width="{{size}}" height="{{size}}" viewBox="0 0 48 48" aria-hidden="true">
+{% if name in ('sun','cloud-sun') %}<g fill="#ff9f1a"><circle cx="{{ 20 if name=='cloud-sun' else 24 }}" cy="{{ 18 if name=='cloud-sun' else 24 }}" r="9"/>{% for a in range(0,360,45) %}<rect x="{{ 18.5 if name=='cloud-sun' else 22.5 }}" y="{{ 2 if name=='cloud-sun' else 8 }}" width="3" height="6" rx="1.5" transform="rotate({{a}} {{ 20 if name=='cloud-sun' else 24 }} {{ 18 if name=='cloud-sun' else 24 }})"/>{% endfor %}</g>{% endif %}
+{% if name != 'sun' %}<path d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 8 8 0 0 0-1 18z" fill="#b8c4cc"/>{% endif %}
+{% if name == 'rain' %}<g stroke="#3d7be0" stroke-width="3" stroke-linecap="round"><path d="M18 41l-2 5M26 41l-2 5M34 41l-2 5"/></g>{% endif %}
+{% if name == 'snow' %}<g fill="#7fb3ff"><circle cx="17" cy="44" r="2"/><circle cx="25" cy="44" r="2"/><circle cx="33" cy="44" r="2"/></g>{% endif %}
+</svg>
+{%- endmacro %}
