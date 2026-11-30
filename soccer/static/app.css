@@ -297,3 +297,8 @@ details.more > .row h2{display:none}
 .nsel{min-height:36px;padding:0 8px;font-size:12px;border-radius:999px;width:auto}
 .nsel.on{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
 .nm2 .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vdone{display:none;width:100%;border:0;background:transparent;color:#fff;min-height:48px;padding:0 8px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer;align-items:center;justify-content:space-between}
+.vdone b{background:rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;font-size:14px}
+.vdone.attend span{color:var(--y)}
+.votebar.done{padding:6px 10px}
+.votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
