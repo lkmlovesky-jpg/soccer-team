@@ -1,4 +1,5 @@
 import os
+import re
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -6,9 +7,9 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev")
-    # Render/Railway는 postgres:// 로 주는 경우가 있어 보정
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///soccer.db").replace(
-        "postgres://", "postgresql://", 1)
+    # Render는 postgres:// 또는 postgresql:// 로 줌 → psycopg(v3) 드라이버로 통일
+    SQLALCHEMY_DATABASE_URI = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://",
+                                     os.getenv("DATABASE_URL", "sqlite:///soccer.db"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
     KAKAO_CLIENT_SECRET = os.getenv("KAKAO_CLIENT_SECRET", "")

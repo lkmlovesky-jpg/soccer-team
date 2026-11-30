@@ -19,7 +19,7 @@ class Member(db.Model):
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
     kakao_id = db.Column(db.String(32), unique=True)  # 게스트는 NULL
     nickname = db.Column(db.String(30), nullable=False)
-    position = db.Column(db.Enum(*POSITIONS, name="position"), nullable=False)
+    position = db.Column(db.Enum(*POSITIONS, name="position_enum"), nullable=False)
     age = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # 용병(게스트): 참석 14명 이하일 때 초대해 인원 보충
@@ -40,7 +40,7 @@ class Match(db.Model):
 class Attendance(db.Model):
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), primary_key=True)
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
-    vote = db.Column(db.Enum("attend", "absent", name="vote"), nullable=False)
+    vote = db.Column(db.Enum("attend", "absent", name="vote_enum"), nullable=False)
     voted_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     arrived_at = db.Column(db.DateTime)  # 현장 도착 체크인 시각 = 1쿼터 선착순 기준
     member = db.relationship("Member")
@@ -61,7 +61,7 @@ class QuarterAssignment(db.Model):
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), nullable=False)
     quarter = db.Column(db.Integer, nullable=False)  # 1~4
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False)
-    position_slot = db.Column(db.Enum(*POSITIONS, name="slot"), nullable=False)
+    position_slot = db.Column(db.Enum(*POSITIONS, name="slot_enum"), nullable=False)
     __table_args__ = (db.UniqueConstraint("match_id", "quarter", "member_id"),
                       db.CheckConstraint("quarter BETWEEN 1 AND 4"))
 
