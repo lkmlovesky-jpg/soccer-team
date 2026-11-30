@@ -42,7 +42,7 @@
   {% set on = by_q[q].values()|map(attribute='member_id')|list %}
   {% set bench = att|rejectattr('member_id','in',on)|list %}
   <div class="bench"><b class="small">쉬는 선수 {{ bench|length }}명</b>
-    <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b>{% if b.note %}<em class="ntag {{ b.note[:5] }}">{{ NOTES[b.note] }}</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
+    <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b>{% if b.note %}<em class="ntag {{ b.note }}">{{ NOTES[b.note] }}</em>{% endif %}{% if b.leave %}<em class="ntag leave">{{ b.leave }}쿼 조퇴</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
   </div>
   </div>
 </section>
@@ -88,8 +88,8 @@
       <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>
       {% set fa = url_for('views.set_note', mid=m.id, member_id=a.member_id) %}
       <span class="notes">{% for k in ('early', 'late') %}<button formaction="{{ fa }}" formnovalidate name="note" value="{{ k }}" class="nt {{ k }} {{ 'on' if a.note == k }}">{{ NOTES[k] }}</button>{% endfor %}
-        <select class="nsel {{ 'on' if (a.note or '').startswith('leave') }}" aria-label="{{ a.member.nickname }} 조퇴" onchange="const b=this.nextElementSibling;b.value=this.value||'none';b.click()">
-          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="leave{{ q }}" {{ 'selected' if a.note == 'leave' ~ q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
+        <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴" onchange="const b=this.nextElementSibling;b.value=this.value||'none';b.click()">
+          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="leave{{ q }}" {{ 'selected' if a.leave == q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
         </select><button formaction="{{ fa }}" formnovalidate name="note" hidden></button></span>
     </li>
     {% endfor %}
@@ -104,7 +104,7 @@
 <section class="card">
   <h2>출전 현황</h2>
   <ul class="played">{% for a in att %}{% set c = played.get(a.member_id,0) %}
-    <li data-pid="{{ a.member_id }}" class="{{ 'me' if a.member_id == g.me.id }}"><span class="nm">{{ a.member.nickname }}{% if a.note %}<em class="ntag {{ a.note[:5] }}">{{ NOTES[a.note] }}</em>{% endif %}</span><span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span><b class="qn">{{ c }}쿼터</b></li>
+    <li data-pid="{{ a.member_id }}" class="{{ 'me' if a.member_id == g.me.id }}"><span class="nm">{{ a.member.nickname }}{% if a.note %}<em class="ntag {{ a.note }}">{{ NOTES[a.note] }}</em>{% endif %}{% if a.leave %}<em class="ntag leave">{{ a.leave }}쿼 조퇴</em>{% endif %}</span><span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span><b class="qn">{{ c }}쿼터</b></li>
   {% endfor %}</ul>
 </section>
 {% endif %}

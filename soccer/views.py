@@ -6,7 +6,7 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, NOTE_RANK, STATUSES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES)
 from . import card
 
 bp = Blueprint("views", __name__)
@@ -15,7 +15,11 @@ bp = Blueprint("views", __name__)
 def _attendees(match):
     """참석자. 일찍옴 → 조퇴 → 보통 → 늦음, 같은 그룹은 투표순."""
     rows = Attendance.query.filter_by(match_id=match.id, vote="attend").all()
-    return sorted(rows, key=lambda a: (NOTE_RANK.get(a.note, 2), a.voted_at))
+    for a in rows:  # 예전 형식(note="leave3") → leave 칸으로 옮김
+        if (a.note or "").startswith("leave"):
+            a.leave, a.note = int(a.note[5:]), None
+    rank = lambda a: 0 if a.note == "early" else 3 if a.note == "late" else 1 if a.leave else 2  # 1쿼터 우선순위
+    return sorted(rows, key=lambda a: (rank(a), a.voted_at))
 
 
 def _today():
@@ -244,8 +248,11 @@ def quarters(mid):
 def set_note(mid, member_id):
     """일찍옴/늦음/조퇴 표시 (같은 걸 다시 누르면 해제)."""
     a = db.get_or_404(Attendance, (mid, member_id))
-    x = request.form.get("note")
-    a.note = None if x == a.note or x not in NOTES else x
+    x = request.form.get("note", "")
+    if x in NOTES:  # 일찍옴/늦음 (다시 누르면 해제)
+        a.note = None if x == a.note else x
+    else:  # 조퇴 쿼터 (leave2~4, 그 외는 해제)
+        a.leave = int(x[5:]) if x in ("leave2", "leave3", "leave4") else None
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
 
@@ -300,7 +307,7 @@ def do_assign(mid):
             q1 += [x.id for x in added][:11 - len(q1)]
         flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
-                      int(a.note[5:]) if (a.note or "").startswith("leave") else 0) for i, a in enumerate(att)]
+                      a.leave or 0) for i, a in enumerate(att)]
     try:
         res = assign(players, q1, target(m.formation))
     except AssignError as e:
