@@ -54,7 +54,8 @@ def home():
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
-                           formations=FORMATIONS, venues=_venues(), tab="home")
+                           formations=FORMATIONS, venues=_venues(), tab="home",
+                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())
 
 
 def _venues(n=8):

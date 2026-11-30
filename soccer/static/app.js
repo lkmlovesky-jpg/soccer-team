@@ -193,6 +193,7 @@
     };
     $$(".vchip", w).forEach(c => c.onclick = () =>
       choose({name: c.dataset.name, addr: c.dataset.addr, lat: c.dataset.lat, lon: c.dataset.lon}));
+    if (w.dataset.lname) choose({name: w.dataset.lname, addr: w.dataset.laddr, lat: w.dataset.llat, lon: w.dataset.llon});  // 최근 경기 구장
     star.onclick = async () => {
       const fd = new FormData();
       fd.append("name", inp.value); ["address", "lat", "lon"].forEach(n => fd.append(n, hid(n).value));
