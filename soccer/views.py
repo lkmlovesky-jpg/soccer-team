@@ -57,7 +57,9 @@ def home():
     mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)}
     prev = f"{y - (mo == 1)}-{12 if mo == 1 else mo - 1:02d}"
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
-    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
+    wx = {x.id: weather.forecast(x.lat, x.lon, x.date_time) for x in upcoming
+          if x.lat is not None and (x.date_time.date() - t).days <= 15}  # 16일 이내 경기만 날씨
+    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, wx=wx,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
                            last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())

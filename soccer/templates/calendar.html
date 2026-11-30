@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_icons.html" import wicon %}
 {% block body %}
 <section class="card cal">
   <div class="row between">
@@ -28,6 +28,7 @@
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
     <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'참석','absent':'불참'}.get(mine.get(x.id), '미투표') }}</span>
     <span class="small"><b>{{ cnt.get(x.id, 0) }}</b>/{{ x.max_attend }}</span>
+    {% set w = wx.get(x.id) %}{% if w %}<span class="cw" title="{{ w.text }}">{{ wicon(w.icon, 22) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b></span>{% endif %}
   </div>
 </a>
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
