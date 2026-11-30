@@ -120,6 +120,10 @@
     </div>
     <button class="btn">저장</button>
   </form>
+  <form method="post" action="{{ url_for('views.delete_match', mid=m.id) }}" class="delm"
+    onsubmit="return confirm('이 경기를 삭제할까요?\n투표·스쿼드·기록이 모두 지워지고 되돌릴 수 없어요.')">
+    <button class="btn ghost danger">경기 삭제</button>
+  </form>
 </dialog>
 {% endif %}
 <div class="votebar {{ 'done' if mine }}">

@@ -120,6 +120,24 @@ def fav_place():
     return jsonify(fav=x is None)
 
 
+@bp.post("/m/<int:mid>/delete")
+@perm_required("schedule")
+def delete_match(mid):
+    """경기 삭제: 투표·스쿼드·기록·MVP와 이 경기에만 온 용병까지 같이 지움."""
+    m = db.get_or_404(Match, mid)
+    gids = [a.member_id for a in Attendance.query.filter_by(match_id=mid) if a.member.is_guest]
+    for M in (Attendance, QuarterAssignment, Goal, MvpVote):
+        M.query.filter_by(match_id=mid).delete()
+    for gid in gids:  # 다른 경기 기록이 없는 용병만 삭제
+        if not Attendance.query.filter_by(member_id=gid).first() and not Goal.query.filter(
+                (Goal.scorer_id == gid) | (Goal.assist_id == gid)).first():
+            db.session.delete(db.session.get(Member, gid))
+    flash(f"{m.date_time.month}/{m.date_time.day} {m.place} 경기를 삭제했어요.")
+    db.session.delete(m)
+    db.session.commit()
+    return redirect(url_for("views.home"))
+
+
 @bp.post("/m/<int:mid>/settings")
 @perm_required("schedule")
 def settings(mid):
