@@ -201,11 +201,15 @@ def quarters(mid):
     played = {}
     for r in rows:
         played[r.member_id] = played.get(r.member_id, 0) + 1
+    qs = {}
+    for r in rows:
+        qs.setdefault(r.member_id, set()).add(r.quarter)
     names = {a.member_id: a.member for a in att}
     hidden = not m.lineup_published and not g.me.can("lineup")
-    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played,
+    fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
+    return render_template("quarters.html", m=m, att=att, by_q=by_q, rows=rows, played=played, qs=qs,
                            names=names, n=len(att), hidden=hidden, formations=FORMATIONS,
-                           GROUP=GROUP, tab="quarters")
+                           GROUP=GROUP, fmjson=fmjson, tab="quarters")
 
 
 @bp.post("/m/<int:mid>/arrive/<int:member_id>")
@@ -241,6 +245,17 @@ def do_assign(mid):
         flash(str(e))
         return redirect(url_for("views.quarters", mid=mid))
     _save_assignment(m, res)
+    # 미리보기 축구장에서 끌어 놓은 1쿼터 자리 그대로 저장 ("pid:SLOT,...")
+    mp = {}
+    for part in request.form.get("q1_slots", "").split(","):
+        p, _, s = part.partition(":")
+        if p.isdigit() and s:
+            mp[int(p)] = s
+    fslots = {s for line in FORMATIONS[m.formation] for s in line}
+    if mp and set(mp) == set(res[1]) and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots:
+        db.session.flush()
+        for r in QuarterAssignment.query.filter_by(match_id=m.id, quarter=1):
+            r.position_slot = mp[r.member_id]
     m.status, m.lineup_published = "assigned", False
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))

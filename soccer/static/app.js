@@ -6,7 +6,8 @@
   let curQ = 1;
   const pick = (g, q) => {
     $$(`.qtabs[data-g="${g}"] button`).forEach(x => x.classList.toggle("on", x.dataset.q == q));
-    $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = p.id !== (g === "q" ? "q" : "rq") + q);
+    $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = !(g === "q" && q === "all") && p.id !== (g === "q" ? "q" : "rq") + q);
+    if (g === "q") { const w = $(".qwrap"); if (w) w.classList.toggle("all", q === "all"); }
     if (g === "r" && q !== "all") { curQ = +q; const t = $("#tq"); if (t) t.textContent = q; }
   };
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
@@ -15,7 +16,121 @@
   // 1쿼터 체크 인원 표시
   const q1 = $$(".q1"), n = $("#q1n");
   const cnt = () => { if (n) n.textContent = q1.filter(x => x.checked).length; };
-  q1.forEach(x => x.onchange = cnt); cnt();
+  cnt();
+  // 스쿼드: 축구장 + 끌어서 자리 바꾸기/교체 (터치 지원: pointer 이벤트)
+  const fix = el => { if (el.dataset.slot) el.classList.toggle("off", !!el.dataset.pid && el.dataset.pp !== el.dataset.g); };
+  const swapEls = (a, b) => {
+    [a.dataset.pid, b.dataset.pid] = [b.dataset.pid, a.dataset.pid];
+    [a.dataset.pp, b.dataset.pp] = [b.dataset.pp, a.dataset.pp];
+    const ta = $(".tk", a), tb = $(".tk", b);
+    [ta.textContent, tb.textContent] = [tb.textContent, ta.textContent];
+    if (a.dataset.slot && !a.dataset.pid) ta.textContent = "-";
+    if (b.dataset.slot && !b.dataset.pid) tb.textContent = "-";
+    fix(a); fix(b);
+  };
+  const dnd = (root, onDrop) => {
+    let src = null, ghost = null, sx = 0, sy = 0;
+    const under = e => {
+      ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); ghost.hidden = false;
+      const t = el && el.closest("[data-slot],.bch,.chips");
+      return t && root.contains(t) && t !== src ? t : null;
+    };
+    const end = () => {
+      if (ghost) ghost.remove();
+      if (src) src.classList.remove("dragging");
+      $$(".over", root).forEach(x => x.classList.remove("over")); src = ghost = null;
+    };
+    root.addEventListener("pointerdown", e => {
+      const t = e.target.closest("[data-pid]");
+      if (!t || !t.dataset.pid) return;
+      src = t; sx = e.clientX; sy = e.clientY; t.setPointerCapture(e.pointerId);
+    });
+    root.addEventListener("pointermove", e => {
+      if (!src) return;
+      if (!ghost) {
+        if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
+        ghost = src.cloneNode(true); ghost.classList.add("ghost"); document.body.append(ghost); src.classList.add("dragging");
+      }
+      ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+      $$(".over", root).forEach(x => x.classList.remove("over"));
+      const t = under(e); if (t) t.classList.add("over");
+    });
+    root.addEventListener("pointerup", e => {
+      if (src && ghost) { const s = src, t = under(e); end(); if (t) onDrop(s, t.matches(".chips") ? null : t); } else end();
+    });
+    root.addEventListener("pointercancel", end);
+  };
+  // 배정 후: 출전 쿼터 수 다시 세기
+  const recount = () => {
+    const qs = {};
+    $$(".squad:not(.preview)").forEach(sq => $$("[data-slot]", sq).forEach(s => {
+      if (s.dataset.pid) (qs[s.dataset.pid] = qs[s.dataset.pid] || new Set()).add(+sq.dataset.q);
+    }));
+    $$(".qst").forEach(st => {
+      const h = st.closest("[data-pid]") || st.closest("li")?.querySelector("input.q1");
+      const s = qs[h?.dataset.pid || h?.value] || new Set();
+      st.innerHTML = [...s].sort().map(q => `<i class="q${q}">${q}쿼</i>`).join("");
+      const n = st.parentElement.querySelector(".qn") || st.closest("li")?.querySelector(".qn"); if (n) n.textContent = s.size + "쿼터";
+    });
+  };
+  const swf = $("#swapf");
+  $$(".squad.dnd:not(.preview)").forEach(sq => dnd(sq, (s, t) => {
+    if (!t) return;
+    const sb = s.matches(".bch"), tb = t.matches(".bch");
+    if (sb && tb) return;
+    const [out, inn] = sb ? [t.dataset.pid, s.dataset.pid] : [tb ? s.dataset.pid : t.dataset.pid, tb ? t.dataset.pid : s.dataset.pid];
+    if (!out || !inn) return;
+    swapEls(s, t); recount();
+    swf.quarter.value = sq.dataset.q; swf.out_id.value = out; swf.in_id.value = inn;
+    swf.requestSubmit();
+  }));
+  // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
+  const pv = $(".squad.preview");
+  if (pv) {
+    const root = pv.closest("section").parentElement, q1 = $$(".q1", root);
+    const fm = JSON.parse($("#fmdata", root).textContent), sel = $("#fm", root), pitch = $(".pitch", pv), chips = $(".chips", pv);
+    const info = Object.fromEntries(q1.map(x => [x.value, x]));
+    const put = (el, pid) => {
+      el.dataset.pid = pid || ""; el.dataset.pp = pid ? info[pid].dataset.pos : "";
+      $(".tk", el).textContent = pid ? info[pid].dataset.name : "-"; fix(el);
+    };
+    const build = () => {
+      pitch.innerHTML = fm[sel.value].map(line => `<div class="line">${line.map(([s, g]) =>
+        `<span class="pl" data-slot="${s}" data-g="${g}" data-pid=""><i class="pos ${g}">${s}</i><b class="tk">-</b></span>`).join("")}</div>`).join("");
+      $("#pvfm", root).textContent = sel.value;
+    };
+    const sync = () => {
+      const on = q1.filter(x => x.checked).map(x => x.value), slots = $$("[data-slot]", pv);
+      slots.forEach(s => { if (s.dataset.pid && !on.includes(s.dataset.pid)) put(s, ""); });
+      const placed = new Set(slots.map(s => s.dataset.pid).filter(Boolean));
+      for (const same of [true, false]) on.filter(p => !placed.has(p)).forEach(p => {
+        const t = slots.find(s => !s.dataset.pid && (!same || s.dataset.g === info[p].dataset.pos));
+        if (t) { put(t, p); placed.add(p); }
+      });
+      chips.innerHTML = "";
+      q1.filter(x => !placed.has(x.value)).forEach(x => {
+        const c = document.createElement("span"); c.className = "bch";
+        c.innerHTML = `<i class="pos ${x.dataset.pos}">${x.dataset.pos}</i><b class="tk"></b>`;
+        $(".tk", c).textContent = x.dataset.name; c.dataset.pid = x.value; c.dataset.pp = x.dataset.pos;
+        chips.append(c);
+      });
+      $("#q1slots", root).value = slots.filter(s => s.dataset.pid).map(s => `${s.dataset.pid}:${s.dataset.slot}`).join(",");
+      cnt();
+    };
+    const setQ1 = (pid, v) => { if (pid) info[pid].checked = v; };
+    dnd(pv, (s, t) => {
+      const sb = s.matches(".bch");
+      if (!t) { if (!sb) { setQ1(s.dataset.pid, false); sync(); } return; }  // 대기석으로 빼기
+      const tb = t.matches(".bch");
+      if (sb && tb) return;
+      if (!sb && !tb) swapEls(s, t);
+      else { const [slot, chip] = sb ? [t, s] : [s, t]; setQ1(slot.dataset.pid, false); setQ1(chip.dataset.pid, true); put(slot, chip.dataset.pid); }
+      sync();
+    });
+    q1.forEach(x => x.onchange = sync);
+    if (sel) sel.addEventListener("change", () => { build(); sync(); });
+    build(); sync();
+  } else q1.forEach(x => x.onchange = cnt);
   // 경기 타이머 (기기에 저장, 새로고침해도 유지)
   const T = $("#timer");
   let elapsed = () => 0;
