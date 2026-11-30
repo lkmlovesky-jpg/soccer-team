@@ -173,7 +173,7 @@ def match(mid):
             db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
     return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
-                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, formations=FORMATIONS, ogm=m, tab="vote")
+                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR, formations=FORMATIONS, ogm=m, tab="vote")
 
 
 @bp.post("/m/<int:mid>/vote")

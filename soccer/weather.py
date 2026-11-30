@@ -1,5 +1,6 @@
 """주소 → 좌표(카카오 로컬 API), 좌표 → 날씨(Open-Meteo, 키 불필요). 실패하면 None."""
 import time
+from datetime import datetime, timedelta
 import requests
 from flask import current_app as app
 
@@ -40,8 +41,71 @@ def geocode(query):
     return None
 
 
+LAST_ERR = ""  # 마지막 실패 이유 (운영자 화면에 표시)
+UA = {"User-Agent": "fc-team-app/1.0 (football team scheduler)"}
+MET = [("thunder", "뇌우", "rain"), ("snow", "눈", "snow"), ("sleet", "진눈깨비", "rain"), ("rain", "비", "rain"),
+       ("fog", "안개", "cloud"), ("partlycloudy", "구름 조금", "cloud-sun"), ("cloudy", "흐림", "cloud"),
+       ("fair", "구름 조금", "cloud-sun"), ("clearsky", "맑음", "sun")]  # 앞에서부터 먼저 맞는 것
+
+
+def _tip(w):
+    return ("비 예보가 있어요. 여벌 옷을 챙겨주세요." if w.get("wet") else
+            "아침 기온이 낮아요. 보온에 신경써주세요." if w["tmin"] <= 5 else
+            "더운 날이에요. 물을 충분히 챙겨주세요." if w["tmax"] >= 30 else "")
+
+
+def _open_meteo(lat, lon, day, hour):
+    r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=8, headers=UA, params={
+        "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "hourly": "temperature_2m,weather_code",
+        "start_date": str(day), "end_date": str(day)})
+    j = r.json()
+    if r.status_code != 200 or "daily" not in j:
+        raise RuntimeError(f"Open-Meteo {r.status_code} {str(j.get('reason', ''))[:60]}")
+    hr, d = j.get("hourly") or {}, j["daily"]
+    text, icon = next(((t, i) for c, t, i in CODES if d["weather_code"][0] <= c), ("흐림", "cloud"))
+    rain = d["precipitation_probability_max"][0] or 0
+    w = {"text": text, "icon": icon, "tmin": round(d["temperature_2m_min"][0]),
+         "tmax": round(d["temperature_2m_max"][0]), "rain": rain, "rain_txt": f"비 {rain}%", "wet": rain >= 60}
+    try:  # 경기 시각 날씨·기온 (없으면 하루 예보만)
+        if hour is not None and hr["temperature_2m"][hour] is not None:
+            w["tnow"] = round(hr["temperature_2m"][hour])
+            w["text"], w["icon"] = next(((t, i) for c, t, i in CODES if hr["weather_code"][hour] <= c), (text, icon))
+    except Exception:
+        pass
+    return w
+
+
+def _met_no(lat, lon, day, hour):
+    """백업: 노르웨이 기상청(met.no), 키 불필요, 약 9일 예보."""
+    r = requests.get("https://api.met.no/weatherapi/locationforecast/2.0/compact", timeout=8, headers=UA,
+                     params={"lat": round(lat, 4), "lon": round(lon, 4)})
+    if r.status_code != 200:
+        raise RuntimeError(f"met.no {r.status_code}")
+    rows = []
+    for x in r.json()["properties"]["timeseries"]:
+        t = datetime.fromisoformat(x["time"].replace("Z", "+00:00")) + timedelta(hours=9)  # KST
+        if t.date() == day:
+            nx = x["data"].get("next_1_hours") or x["data"].get("next_6_hours") or {}
+            rows.append((t.hour, x["data"]["instant"]["details"]["air_temperature"],
+                         (nx.get("summary") or {}).get("symbol_code", ""), (nx.get("details") or {}).get("precipitation_amount", 0)))
+    if not rows:
+        raise RuntimeError("met.no 예보 범위 밖")
+    near = min(rows, key=lambda x: abs(x[0] - (hour if hour is not None else 12)))
+    text, icon = next(((t, i) for k, t, i in MET if k in near[2]), ("흐림", "cloud"))
+    mm = round(sum(x[3] or 0 for x in rows if 6 <= x[0] <= 22), 1)
+    w = {"text": text, "icon": icon, "tmin": round(min(x[1] for x in rows)), "tmax": round(max(x[1] for x in rows)),
+         "rain": None, "rain_txt": f"강수 {mm}mm" if mm else "비 소식 없음", "wet": mm >= 1}
+    if hour is not None:
+        w["tnow"] = round(near[1])
+    return w
+
+
 def forecast(lat, lon, day):
-    """day(date 또는 datetime) 하루 예보. datetime이면 그 시각 기온(tnow)도. 16일 이내만 가능."""
+    """day(date 또는 datetime) 하루 예보. datetime이면 그 시각 기온(tnow)도.
+    Open-Meteo(16일) → 실패하면 met.no(약 9일)."""
+    global LAST_ERR
     if lat is None:
         return None
     hour = getattr(day, "hour", None)
@@ -49,28 +113,16 @@ def forecast(lat, lon, day):
     k = (round(lat, 3), round(lon, 3), str(day), hour)
     if k in _cache and time.time() - _cache[k][0] < (3600 if _cache[k][1] else 300):  # 실패는 5분만 기억
         return _cache[k][1]
-    try:
-        r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=8, params={
-            "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-            "hourly": "temperature_2m,weather_code",
-            "start_date": str(day), "end_date": str(day)}).json()
-        hr, r = r.get("hourly") or {}, r["daily"]
-        code = r["weather_code"][0]
-        text, icon = next(((t, i) for c, t, i in CODES if code <= c), ("흐림", "cloud"))
-        w = {"text": text, "icon": icon, "tmin": round(r["temperature_2m_min"][0]),
-             "tmax": round(r["temperature_2m_max"][0]), "rain": r["precipitation_probability_max"][0] or 0}
-        try:  # 경기 시각 날씨·기온 (없으면 하루 예보만)
-            if hour is not None and hr["temperature_2m"][hour] is not None:
-                w["tnow"] = round(hr["temperature_2m"][hour])
-                w["text"], w["icon"] = next(((t, i) for c, t, i in CODES if hr["weather_code"][hour] <= c), (text, icon))
-        except Exception:
-            pass
-        w["tip"] = ("비 예보가 있어요. 여벌 옷을 챙겨주세요." if w["rain"] >= 60 else
-                    "아침 기온이 낮아요. 보온에 신경써주세요." if w["tmin"] <= 5 else
-                    "더운 날이에요. 물을 충분히 챙겨주세요." if w["tmax"] >= 30 else "")
-    except Exception as e:
-        app.logger.warning("weather forecast failed: %r", e)
-        w = None
+    w, errs = None, []
+    for f in (_open_meteo, _met_no):
+        try:
+            w = f(lat, lon, day, hour)
+            w["tip"] = _tip(w)
+            break
+        except Exception as e:
+            errs.append(str(e)[:80] or type(e).__name__)
+    LAST_ERR = "" if w else " / ".join(errs)
+    if not w:
+        app.logger.warning("weather forecast failed: %s", LAST_ERR)
     _cache[k] = (time.time(), w)
     return w

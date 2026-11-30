@@ -6,11 +6,11 @@
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h1 class="place">{{ m.place }}</h1>
   {% if w %}<div class="hw" aria-label="경기 시간 날씨">{{ wicon(w.icon, 40) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b>
-    <span>{{ w.text }}</span><small>{{ w.tmin }}~{{ w.tmax }}° · 비 {{ w.rain }}%</small></div>
+    <span>{{ w.text }}</span><small>{{ w.tmin }}~{{ w.tmax }}° · {{ w.rain_txt }}</small></div>
   {% if w.tip %}<p class="htip">{{ w.tip }}</p>{% endif %}
   {% elif dday > 15 %}<p class="htip">날씨는 경기 16일 전부터 보여요</p>
   {% elif dday >= 0 and m.lat is none and admin %}<p class="htip">구장 위치가 없어 날씨를 못 불러와요. 수정에서 구장을 검색해 골라 주세요</p>
-  {% elif dday >= 0 %}<p class="htip">날씨 정보를 잠시 못 불러왔어요. 잠시 뒤 새로고침해 주세요</p>{% endif %}
+  {% elif dday >= 0 %}<p class="htip">날씨 정보를 잠시 못 불러왔어요. 잠시 뒤 새로고침해 주세요{% if admin and werr %} ({{ werr }}){% endif %}</p>{% endif %}
   <p class="muted small">{{ m.formation }}</p>
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
   <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
