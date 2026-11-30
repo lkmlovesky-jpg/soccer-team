@@ -289,3 +289,11 @@ details.more > .row h2{display:none}
 .ntag{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
 .ntag.late{background:#e8913a}.ntag.leave{background:#d64545}
 .asm{display:block;background:var(--y);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;text-decoration:none;text-align:center}
+.roster li{grid-template-columns:auto 1fr auto auto}
+.nm2{display:grid;min-width:0}.nm2 b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssel{width:92px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700}
+.ssel.s-away{background:#6b7280;color:#fff;border-color:#6b7280}
+.ssel.s-injured{background:#d64545;color:#fff;border-color:#d64545}
+.nsel{min-height:36px;padding:0 8px;font-size:12px;border-radius:999px;width:auto}
+.nsel.on{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
+.nm2 .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -6,7 +6,7 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, NOTE_RANK)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, NOTE_RANK, STATUSES)
 from . import card
 
 bp = Blueprint("views", __name__)
@@ -157,7 +157,7 @@ def match(mid):
     att = _attendees(m)
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
     voted = {a.member_id for a in att} | {a.member_id for a in absent}
-    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted]
+    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
     w = weather.forecast(m.lat, m.lon, m.date_time.date()) if 0 <= dday <= 15 else None
@@ -294,7 +294,8 @@ def do_assign(mid):
         if q1 is not None and len(q1) < 11:  # 1쿼터 빈자리는 새 용병으로
             q1 += [x.id for x in added][:11 - len(q1)]
         flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
-    players = [Player(a.member_id, a.member.position, i, a.member.prefs, a.note == "leave") for i, a in enumerate(att)]
+    players = [Player(a.member_id, a.member.position, i, a.member.prefs,
+                      int(a.note[5:]) if (a.note or "").startswith("leave") else 0) for i, a in enumerate(att)]
     try:
         res = assign(players, q1, target(m.formation))
     except AssignError as e:
@@ -436,7 +437,18 @@ def team_page():
     ms = sorted(Member.query.filter_by(is_guest=False, is_active=True),
                 key=lambda x: (order.get(x.role, 9), x.nickname))
     gone = Member.query.filter_by(is_guest=False, is_active=False).all()
-    return render_template("team.html", members=ms, gone=gone, roles=ROLES, m=None, tab="team")
+    return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+@bp.post("/team/<int:member_id>/status")
+@perm_required("lineup")
+def team_status(member_id):
+    """운영자 전용 팀원 상태 (장기불참·부상은 미투표 독려 대상에서 빠짐)."""
+    x = db.get_or_404(Member, member_id)
+    s = request.form.get("status") or None
+    x.status = s if s in STATUSES else None
+    db.session.commit()
+    return redirect(url_for("views.team_page"))
 
 
 @bp.post("/team/<int:member_id>")

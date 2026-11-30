@@ -111,7 +111,16 @@ def test_foot_side():
 
 
 def test_leave_skips_q4():
-    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave=i in (3, 7)) for i in range(16)]
+    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave=4 if i in (3, 7) else 0) for i in range(16)]
     res = assign(ps)
     assert 3 not in res[4] and 7 not in res[4]
     assert all(2 <= c <= 3 for c in summary(res).values())
+
+
+@pytest.mark.parametrize("n", range(16, 21))
+def test_leave_early(n):
+    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave={1: 2, 4: 3, 6: 4}.get(i, 0)) for i in range(n)]
+    res = assign(ps)
+    assert 1 not in res[2] | res[3] | res[4] and 4 not in res[3] | res[4] and 6 not in res[4]
+    c = summary(res)
+    assert c[1] == 1 and c[4] == 2 and all(2 <= c[p.id] <= 3 for p in ps if p.id != 1)

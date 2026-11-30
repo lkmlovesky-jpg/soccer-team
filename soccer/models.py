@@ -36,6 +36,7 @@ class Member(db.Model):
     position2 = db.Column(db.String(2))  # 선호 포지션 2·3순위 (선택)
     position3 = db.Column(db.String(2))
     foot = db.Column(db.String(1))  # 주발 L(왼발) / R(오른발) / B(양발)
+    status = db.Column(db.String(10))  # 운영자만 보는 상태: None 활동 / away 장기불참 / injured 부상
 
     @property
     def prefs(self):
@@ -89,8 +90,9 @@ class FavPlace(db.Model):
     __table_args__ = (db.UniqueConstraint("team_id", "name"),)
 
 
-NOTES = {"early": "일찍옴", "late": "늦음", "leave": "조퇴"}
-NOTE_RANK = {"early": 0, "leave": 1, None: 2, "late": 3}  # 1쿼터 우선순위
+STATUSES = {"away": "장기불참", "injured": "부상"}
+NOTES = {"early": "일찍옴", "late": "늦음", "leave2": "2쿼 조퇴", "leave3": "3쿼 조퇴", "leave4": "4쿼 조퇴"}
+NOTE_RANK = {"early": 0, "leave2": 1, "leave3": 1, "leave4": 1, None: 2, "late": 3}  # 1쿼터 우선순위
 
 
 class Attendance(db.Model):
@@ -99,7 +101,7 @@ class Attendance(db.Model):
     vote = db.Column(db.Enum("attend", "absent", name="vote_enum"), nullable=False)
     voted_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     arrived_at = db.Column(db.DateTime)  # (미사용) 예전 현장 도착 체크
-    note = db.Column(db.String(10))  # early 일찍옴 / late 늦음 / leave 조퇴
+    note = db.Column(db.String(10))  # early 일찍옴 / late 늦음 / leaveN N쿼터부터 조퇴
     member = db.relationship("Member")
 
     @staticmethod
