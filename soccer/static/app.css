@@ -314,4 +314,5 @@ details.more > .row h2{display:none}
 .hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:74px;padding:8px 4px}
 .hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:84px}
 .hero.wx h1{font-size:28px}.hero.wx h1.place{font-size:23px}
-.cw{display:flex;align-items:center;gap:6px;margin-top:4px;background:#eef6f0;border-radius:10px;padding:4px 8px;font-size:14px;white-space:nowrap}.cw b{font-weight:700}
+.info.hasw{position:relative}.info.hasw strong{padding-right:24px}
+.cw{position:absolute;right:8px;top:8px;display:grid;justify-items:center;font-size:13px;opacity:.95}.cw b{font-weight:700;line-height:1}
