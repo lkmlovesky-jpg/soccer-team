@@ -141,6 +141,8 @@ body{{padding:0 max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-
   }};
   addEventListener("hashchange", show); show();
   document.addEventListener("submit", e => e.preventDefault());
+  const PL = [["송도 문화4지구 축구장","인천 연수구 송도문화로 47",37.3895,126.6443],["송도 달빛축제공원 축구장","인천 연수구 송도동 20-1",37.4083,126.6273],["송도LNG종합스포츠타운 축구장","인천 연수구 송도동 3-1",37.3626,126.6155]];
+  window.fetch = async u => ({{json: async () => PL.filter(p => p[0].includes(decodeURIComponent(u.split("q=")[1]).slice(0, 2))).map(([name, addr, lat, lon]) => ({{name, addr, lat, lon}}))}});
   document.querySelectorAll(".screen a[href^='/']").forEach(a => a.addEventListener("click", e => e.preventDefault()));
 }}</script>
 """

@@ -8,6 +8,21 @@ CODES = [(0, "맑음", "sun"), (2, "구름 조금", "cloud-sun"), (3, "흐림", 
          (67, "비", "rain"), (77, "눈", "snow"), (82, "소나기", "rain"), (86, "눈", "snow"), (99, "뇌우", "rain")]
 
 
+def search_places(q):
+    """카카오 장소(키워드) 검색 → [{name, addr, lat, lon}] 최대 7개."""
+    key = app.config.get("KAKAO_REST_API_KEY")
+    if not key or not q:
+        return []
+    try:
+        d = requests.get("https://dapi.kakao.com/v2/local/search/keyword.json",
+                         params={"query": q, "size": 7}, headers={"Authorization": f"KakaoAK {key}"},
+                         timeout=4).json().get("documents") or []
+    except Exception:
+        return []
+    return [{"name": x["place_name"], "addr": x.get("road_address_name") or x.get("address_name", ""),
+             "lat": float(x["y"]), "lon": float(x["x"])} for x in d]
+
+
 def geocode(query):
     key = app.config.get("KAKAO_REST_API_KEY")
     if not key or not query:

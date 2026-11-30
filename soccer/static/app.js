@@ -57,6 +57,38 @@
     $("[data-close]", dlg).onclick = () => dlg.close();
     dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
   }
+  // 구장 검색: 카카오 장소 검색 결과에서 골라 주소·좌표 자동 입력
+  $$(".psearch").forEach(w => {
+    const inp = $("input[name=place]", w), ul = $(".plist", w), pk = $(".picked", w);
+    const hid = n => $(`input[name=${n}]`, w);
+    let t, last = "";
+    const clear = () => { ["address", "lat", "lon"].forEach(n => hid(n).value = ""); pk.hidden = true; };
+    inp.oninput = () => {
+      clear(); clearTimeout(t);
+      const q = inp.value.trim();
+      if (q.length < 2) { ul.hidden = true; return; }
+      t = setTimeout(async () => {
+        last = q;
+        let r = [];
+        try { r = await (await fetch(`${w.dataset.url}?q=${encodeURIComponent(q)}`)).json(); } catch {}
+        if (q !== last) return;
+        ul.innerHTML = r.length ? "" : `<li class="muted small">검색 결과가 없어요. 이름 그대로 저장돼요.</li>`;
+        r.forEach(p => {
+          const li = document.createElement("li");
+          li.innerHTML = "<b></b><span class=\"muted small\"></span>";
+          li.firstChild.textContent = p.name; li.lastChild.textContent = p.addr;
+          li.onclick = () => {
+            inp.value = p.name; hid("address").value = p.addr; hid("lat").value = p.lat; hid("lon").value = p.lon;
+            $("b", pk).textContent = p.name; $("span", pk).textContent = p.addr;
+            $("a", pk).href = `https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lon}`;
+            pk.hidden = false; ul.hidden = true;
+          };
+          ul.append(li);
+        });
+        ul.hidden = false;
+      }, 300);
+    };
+  });
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }
