@@ -36,6 +36,9 @@
 </section>
 {% endif %}
 
+{% if m.lineup_published and not g.me.can('lineup') %}
+<a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
+{% endif %}
 <section class="card">
   <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2><span class="muted small">적정 {{ MIN_N }}명 이상</span></div>
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>

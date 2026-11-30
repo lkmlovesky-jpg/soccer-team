@@ -267,3 +267,6 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .gx.del{color:var(--r)}
 .gx:active{background:rgba(0,0,0,.08)}
 .people.guests{grid-template-columns:1fr}
+.top{position:relative}
+.mylink{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));color:#fff;font-size:13px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 12px}
+.lineup-link{display:grid;gap:2px;text-decoration:none;color:inherit;border:2px solid var(--y)}
