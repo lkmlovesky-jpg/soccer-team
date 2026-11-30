@@ -305,3 +305,9 @@ details.more > .row h2{display:none}
 .hw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px}
 .hw b{font-size:18px}.hw span{font-size:13px;color:rgba(255,255,255,.85);flex-basis:100%;padding-left:42px;margin-top:-6px}
 .htip{margin:6px 0 0;font-size:13px;color:var(--y)}
+.bench .chips{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+.bench .bch{min-width:0;height:54px;overflow:hidden;white-space:nowrap;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:4px;row-gap:2px;align-content:center;border-radius:12px;padding:4px 8px 4px 4px}
+.bench .bch .tk{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bench .bch .qst{grid-column:1/-1;grid-row:2}
+.bench .bch .qst{display:flex;gap:3px;overflow:hidden}
+.bench .bch .ntag{margin:0}
