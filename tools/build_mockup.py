@@ -42,8 +42,8 @@ with app.app_context():
             v = "attend" if i < n_att else ("absent" if i < 17 else None)
             if not v: continue
             a = Attendance(match_id=m.id, member_id=x.id, vote=v, voted_at=dt - timedelta(days=3, minutes=-i * 7))
-            if v == "attend" and i < arrived:
-                a.arrived_at = dt - timedelta(minutes=40 - (i * 5 + 3) % 37)
+            if v == "attend" and arrived:
+                a.note = {1: "early", 4: "early", 9: "leave", 14: "late"}.get(i)
             db.session.add(a)
         return m
 

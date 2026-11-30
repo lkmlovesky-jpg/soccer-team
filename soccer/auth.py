@@ -81,6 +81,15 @@ def kakao_callback():
     return _sign_in(m)
 
 
+@bp.get("/as-member")
+@login_required
+def as_member():
+    """운영자: 팀원 화면으로 보기 켜기/끄기."""
+    if g.me.is_admin:
+        session["as_member"] = not session.get("as_member")
+    return redirect(request.referrer or url_for("views.index"))
+
+
 @bp.get("/auth/dev/<int:mid>")
 def dev(mid):
     """카카오 키 없이 테스트용. DEV_LOGIN=1 일 때만."""

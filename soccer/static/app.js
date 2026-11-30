@@ -14,8 +14,8 @@
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
   // 1쿼터 체크 인원 표시
-  const pv0 = $(".squad.preview"), n = $("#q1n", pv0 ? pv0.closest(".sqroot") : document), q1 = $$(".q1", n ? n.closest(".sqroot") || document : document);
-  const cnt = () => { if (n) n.textContent = q1.filter(x => x.checked).length; };
+  const q1 = $$(".q1"), cn = $$("#q1n").map(n => [n, $$(".q1", n.closest(".sqroot") || document)]);
+  const cnt = () => cn.forEach(([n, q]) => n.textContent = q.filter(x => x.checked).length);
   cnt();
   // 스쿼드: 축구장 + 끌어서 자리 바꾸기/교체 (터치 지원: pointer 이벤트)
   const fix = el => { if (el.dataset.slot) el.classList.toggle("off", !!el.dataset.pid && !(el.dataset.pp || "").split(",").includes(el.dataset.g)); };

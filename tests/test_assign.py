@@ -108,3 +108,10 @@ def test_foot_side():
     from soccer.formations import place
     s = place({1: "DF", 2: "DF", 3: "DF", 4: "DF"}, "4-4-2", {1: 0, 2: 1, 3: 2, 4: 3}, {1: "R", 4: "L"})
     assert s[4] == "LB" and s[1] == "RB"
+
+
+def test_leave_skips_q4():
+    ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave=i in (3, 7)) for i in range(16)]
+    res = assign(ps)
+    assert 3 not in res[4] and 7 not in res[4]
+    assert all(2 <= c <= 3 for c in summary(res).values())

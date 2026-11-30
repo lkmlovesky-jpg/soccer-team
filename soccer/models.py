@@ -1,4 +1,5 @@
 from datetime import datetime
+from flask import has_request_context, session
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -49,8 +50,16 @@ class Member(db.Model):
         return ROLES.get(self.role, "팀원")
 
     def can(self, perm):
-        """perm: schedule(일정) / lineup(경기 운영) / team(팀원 관리)"""
+        """perm: schedule(일정) / lineup(경기 운영) / team(팀원 관리)
+        운영자가 '팀원 화면으로 보기'를 켜면 모든 권한이 꺼진 것처럼 보임."""
+        if has_request_context() and session.get("as_member"):
+            return False
         return self.role in PERMS.get(perm, ())
+
+    @property
+    def is_admin(self):
+        """실제 운영자(구단주/감독/총무) 여부 (팀원 화면 보기와 무관)."""
+        return self.role in PERMS.get("lineup", ())
 
 
 class Match(db.Model):
@@ -80,12 +89,17 @@ class FavPlace(db.Model):
     __table_args__ = (db.UniqueConstraint("team_id", "name"),)
 
 
+NOTES = {"early": "일찍옴", "late": "늦음", "leave": "조퇴"}
+NOTE_RANK = {"early": 0, "leave": 1, None: 2, "late": 3}  # 1쿼터 우선순위
+
+
 class Attendance(db.Model):
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), primary_key=True)
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
     vote = db.Column(db.Enum("attend", "absent", name="vote_enum"), nullable=False)
     voted_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    arrived_at = db.Column(db.DateTime)  # 현장 도착 체크인 시각 = 1쿼터 선착순 기준
+    arrived_at = db.Column(db.DateTime)  # (미사용) 예전 현장 도착 체크
+    note = db.Column(db.String(10))  # early 일찍옴 / late 늦음 / leave 조퇴
     member = db.relationship("Member")
 
     @staticmethod
