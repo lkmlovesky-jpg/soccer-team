@@ -20,13 +20,12 @@
   const T = $("#timer");
   let elapsed = () => 0;
   if (T) {
-    const key = T.dataset.key, lim = +T.dataset.min * 60, clock = $("#clock"), go = $("#tgo");
+    const key = T.dataset.key, clock = $("#clock"), go = $("#tgo");
     let s = store.get(key) || {start: null, acc: 0};
     elapsed = () => s.acc + (s.start ? (Date.now() - s.start) / 1000 : 0);
     const draw = () => {
       const e = Math.floor(elapsed());
       clock.textContent = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
-      clock.classList.toggle("over", e >= lim);
       go.textContent = s.start ? "일시정지" : (s.acc ? "계속" : "시작");
     };
     go.onclick = () => { s = s.start ? {start: null, acc: elapsed()} : {start: Date.now(), acc: s.acc}; store.set(key, s); draw(); };
@@ -46,6 +45,18 @@
       if (!mi.value && elapsed() > 0 && +f.quarter.value === curQ) mi.value = Math.floor(elapsed() / 60) + 1;
     });
   });
+  // 달력 날짜 → 새 경기 팝업 (날짜 자동 입력)
+  const dlg = $("#newm");
+  if (dlg) {
+    $$(".day.pick").forEach(b => b.onclick = () => {
+      const d = new Date(b.dataset.d + "T00:00");
+      $("#nd_date").value = b.dataset.d;
+      $("#newd").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 경기`;
+      dlg.showModal();
+    });
+    $("[data-close]", dlg).onclick = () => dlg.close();
+    dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  }
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }

@@ -5,8 +5,8 @@
 </section>
 
 {% if g.me.can('lineup') %}
-<section class="card timer" id="timer" data-key="t{{ m.id }}" data-min="{{ m.quarter_minutes }}">
-  <div class="row between"><b>경기 타이머</b><span class="muted small"><span id="tq">1</span>쿼터 · {{ m.quarter_minutes }}분</span></div>
+<section class="card timer" id="timer" data-key="t{{ m.id }}">
+  <div class="row between"><b>경기 타이머</b><span class="muted small"><span id="tq">1</span>쿼터</span></div>
   <div class="clock" id="clock">00:00</div>
   <div class="tbtns"><button type="button" class="btn sm" id="tgo">시작</button><button type="button" class="btn sm ghost" id="treset">초기화</button></div>
 </section>

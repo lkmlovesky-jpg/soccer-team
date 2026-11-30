@@ -8,7 +8,10 @@
   </div>
   <div class="grid7 head">{% for d in '일월화수목금토' %}<span>{{ d }}</span>{% endfor %}</div>
   {% for wk in weeks %}<div class="grid7">
-    {% for d in wk %}<span class="day {{ 'out' if d.month != mo }} {{ 'today' if d == today }} {{ 'has' if d in days }}">{{ d.day }}</span>{% endfor %}
+    {% for d in wk %}{% set cls = 'day ' ~ ('out ' if d.month != mo else '') ~ ('today' if d == today else '') %}
+    {%- if d in days %}<a class="{{ cls }} has" href="{{ url_for('views.match', mid=days[d]) }}">{{ d.day }}</a>
+    {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}">{{ d.day }}</button>
+    {%- else %}<span class="{{ cls }}">{{ d.day }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
 </section>
 
@@ -30,19 +33,20 @@
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
 
 {% if g.me.can('schedule') %}
-<details class="card more">
-  <summary>+ 새 경기 만들기</summary>
+<p class="muted small center">달력에서 날짜를 누르면 경기를 만들 수 있어요.</p>
+<dialog id="newm" class="sheet">
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">
-    <label for="dt">일시</label><input id="dt" type="datetime-local" name="date_time" required>
-    <label for="pl">구장 이름</label><input id="pl" name="place" placeholder="예: 송도 문화4지구 축구장" required>
+    <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <input type="hidden" name="date" id="nd_date">
+    <input id="pl" class="big" name="place" placeholder="구장 이름 (예: 송도 문화4지구 축구장)" aria-label="구장 이름" required>
+    <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="08:00" required>
     <label for="ad">주소 (날씨·지도용)</label><input id="ad" name="address" placeholder="예: 인천 연수구 송도동 195-1">
     <div class="two">
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option>{{ f }}</option>{% endfor %}</select></div>
       <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="20" min="11" max="30"></div>
     </div>
-    <label for="qm">쿼터 시간(분)</label><input id="qm" name="quarter_minutes" type="number" value="25" min="5" max="45">
     <button class="btn">경기 만들기</button>
   </form>
-</details>
+</dialog>
 {% endif %}
 {% endblock %}
