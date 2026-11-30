@@ -5,10 +5,10 @@ db = SQLAlchemy()
 
 POSITIONS = ("GK", "DF", "MF", "FW")
 MAX_MEMBERS = 20
-# 역할: 구단주 > 감독(경기 운영), 총무(일정 관리) > 팀원
+# 역할: 구단주 > 감독 = 총무 (같은 권한) > 팀원
 ROLES = {"owner": "구단주", "coach": "감독", "treasurer": "총무", "member": "팀원"}
 PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수정, 참석 독려
-         "lineup": ("owner", "coach"),                  # 도착 체크, 배정·공개, 기록, 경기 종료
+         "lineup": ("owner", "coach", "treasurer"),     # 도착 체크, 배정·공개, 기록, 경기 종료
          "team": ("owner",)}                            # 역할 지정, 내보내기
 
 
