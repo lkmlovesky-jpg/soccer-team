@@ -198,3 +198,5 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .sheet h2{margin:0}
 .sheet .x{border:0;background:none;font-size:28px;line-height:1;width:44px;height:44px;color:var(--mute);cursor:pointer}
 @media(min-width:520px){.sheet{max-width:480px;margin:auto;border-radius:18px}}
+.hero h1.place{font-size:28px;opacity:1;margin-top:6px;color:var(--y)}
+.sheet input.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:22px;padding:12px;margin-top:4px}

@@ -38,8 +38,8 @@
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">
     <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="date" id="nd_date">
+    <input id="pl" class="big" name="place" placeholder="구장 이름 (예: 송도 문화4지구 축구장)" aria-label="구장 이름" required>
     <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="08:00" required>
-    <label for="pl">구장 이름</label><input id="pl" name="place" placeholder="예: 송도 문화4지구 축구장" required>
     <label for="ad">주소 (날씨·지도용)</label><input id="ad" name="address" placeholder="예: 인천 연수구 송도동 195-1">
     <div class="two">
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option>{{ f }}</option>{% endfor %}</select></div>
