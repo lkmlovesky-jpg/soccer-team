@@ -211,3 +211,4 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .vchip.fav{border-color:var(--g);color:var(--g)}
 .picked .star{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--mute);min-height:36px;cursor:pointer}
 .picked .star.on{color:#c58b00}
+.gedit{grid-template-columns:1fr auto auto auto;margin-top:8px}

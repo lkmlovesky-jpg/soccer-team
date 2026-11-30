@@ -74,6 +74,8 @@ with app.app_context():
         if c is not x: db.session.add(MvpVote(match_id=m.id, voter_id=x.id, candidate_id=c.id))
     # 다음 경기: 참석 13명 → 용병 필요, 미투표 있음, 라인업 비공개
     m2 = make(now + timedelta(days=7), 13, False, fm="4-3-3")
+    gu = Member(team_id=t.id, nickname="김용병", position="FW", is_guest=True, invited_by_id=me.id)
+    db.session.add(gu); db.session.flush(); Attendance.cast(m2.id, gu.id, "attend")
     db.session.commit()
     mid, mid2, me_id, other_id = m.id, m2.id, me.id, ms[5].id
 

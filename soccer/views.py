@@ -169,6 +169,27 @@ def add_guest(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+@bp.post("/m/<int:mid>/guest/<int:gid>")
+@login_required
+def edit_guest(mid, gid):
+    """용병 수정/빼기. 초대한 사람 또는 운영진만."""
+    gm = db.get_or_404(Member, gid)
+    if not gm.is_guest or not (g.me.can("schedule") or gm.invited_by_id == g.me.id):
+        abort(403)
+    f = request.form
+    if f.get("act") == "remove":
+        Attendance.query.filter_by(match_id=mid, member_id=gid).delete()
+        QuarterAssignment.query.filter_by(match_id=mid, member_id=gid).delete()
+        gm.is_active = False  # 기록(골 등) 보존을 위해 행은 남김
+        flash(f"{gm.nickname} 용병을 뺐어요. 이미 배정했다면 다시 배정해 주세요.")
+    else:
+        gm.nickname = (f.get("nickname") or gm.nickname).strip()[:30]
+        if f.get("position") in POSITIONS:
+            gm.position = f["position"]
+    db.session.commit()
+    return redirect(url_for("views.match", mid=mid))
+
+
 # ---------- 화면 2: 쿼터 배정 ----------
 @bp.get("/m/<int:mid>/quarters")
 @login_required
