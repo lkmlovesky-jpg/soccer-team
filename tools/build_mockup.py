@@ -19,7 +19,7 @@ NAMES = [("이도윤","GK"),("박서준","GK"),("김민준","DF"),("최우진","
 
 from soccer import weather
 weather.geocode = lambda q: (37.3895, 126.6443)
-weather.forecast = lambda la, lo, d: {"text": "맑음", "icon": "sun", "tmin": 3, "tmax": 12, "rain": 0,
+weather.forecast = lambda la, lo, d: {"text": "맑음", "icon": "sun", "tmin": 3, "tmax": 12, "tnow": 7, "rain": 0,
                                       "tip": "아침 기온이 낮아요. 보온에 신경써주세요."}
 ADDR, PLACE = "인천 연수구 송도동 195-1", "송도 문화4지구 축구장"
 
