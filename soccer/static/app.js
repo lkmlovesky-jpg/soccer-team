@@ -202,6 +202,15 @@
   });
   // 공통 팝업: data-open → 해당 dialog 열기, ×·바깥 누르면 닫기
   $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
+  // 팝업 열린 동안 body 고정 → 뒤 화면·브라우저 바가 안 움직임 (닫으면 원래 스크롤로)
+  let lockY = 0;
+  const lock = on => {
+    const b = document.body;
+    if (on && !b.classList.contains("locked")) { lockY = scrollY; b.style.top = -lockY + "px"; b.classList.add("locked"); }
+    if (!on && b.classList.contains("locked")) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); }
+  };
+  const sync = () => lock(!!$("dialog[open]"));
+  $$("dialog").forEach(d => new MutationObserver(sync).observe(d, {attributes: true, attributeFilter: ["open"]}));
   $$("dialog.sheet").forEach(d => {
     const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
     d.addEventListener("click", e => { if (e.target === d) d.close(); });

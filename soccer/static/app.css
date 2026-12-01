@@ -317,8 +317,10 @@ details.more > .row h2{display:none}
 .info.hasw{position:relative}.info.hasw strong{padding-right:24px}
 .cw{position:absolute;right:8px;top:8px;display:grid;justify-items:center;font-size:13px;opacity:.95}.cw b{font-weight:700;line-height:1}
 .btn.danger{color:#d64545;border-color:#f0c4c4}.delm{margin-top:10px}
-html:has(dialog[open]),body:has(dialog[open]){overflow:hidden;touch-action:none}
-dialog[open]{touch-action:auto;overscroll-behavior:contain;max-height:92dvh;overflow:auto}
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
+body.locked{position:fixed;left:0;right:0;width:100%}
+dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:519px){.sheet[open]{position:fixed;top:max(5svh,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;margin:0;width:auto;max-width:none;max-height:calc(95svh - 12px);border-radius:18px}}
 .hero .vs{margin:4px 0 0;font-size:16px;color:#fff}.hero .vs b{font-size:19px}
 .hero .vs span{display:block;font-size:13px;color:rgba(255,255,255,.85);margin-top:2px}
 .vsl{font-size:13px;font-weight:700;color:var(--g)}
