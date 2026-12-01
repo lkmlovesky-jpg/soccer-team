@@ -6,6 +6,7 @@
    LAYOUT single column cards, fixed bottom tab bar, same on all widths (max 560px) */
 :root{color-scheme:light dark;--bg:light-dark(#f3f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#13201a,#e8efe9);--mute:light-dark(#5d6b62,#9aaa9f);--line:light-dark(#dde5df,#24332a);--g:#0b6b37;--g2:light-dark(#e3f1e8,#173523);--y:#ffd400;--r:light-dark(#c8341f,#ff7a63);--kk:#fee500}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--action:light-dark(#0b6b37,#79d7a3)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{word-break:keep-all}
@@ -104,14 +105,14 @@ em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#1
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 .tabs a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700}
 .tabs b{font:16px/1.2 "Black Han Sans",sans-serif}
-.tabs a.on{color:var(--g)}
+.tabs a.on{color:var(--action);background:var(--g2)}
 @media(max-width:380px){.stat{grid-template-columns:1fr 84px 84px}.swap{grid-template-columns:auto 1fr 120px}}
 
 /* ---- v2: 달력, 날씨, 기록, 공개 ---- */
 .back{color:#fff;text-decoration:none;margin-right:8px;font-size:24px;line-height:1}
 h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .sec{margin:6px 2px -4px}
-.btn.ghost{background:transparent;color:var(--g);border:1.5px solid var(--g)}
+.btn.ghost{background:transparent;color:var(--action);border:1.5px solid var(--action)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two label{display:block;margin-bottom:6px}
 .grow{flex:1}
@@ -124,6 +125,8 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .day.out{color:var(--mute);opacity:.45}
 .day.today{background:var(--g);color:#fff}
 .day.has::after{content:"";position:absolute;left:50%;bottom:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--y);box-shadow:0 0 0 1px #13201a}
+.day.finished::after{background:transparent;border:1px solid currentColor;box-shadow:none}
+.calendar-legend{display:flex;justify-content:center;gap:16px}
 .ticket{display:grid;grid-template-columns:72px 1fr auto;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none}
 .ticket .stub{background:var(--g);color:#fff;display:grid;place-content:center;text-align:center;gap:2px;border-right:2px dashed rgba(255,255,255,.5)}
 .ticket .stub b{font:34px/1 "Black Han Sans",sans-serif}
@@ -139,7 +142,7 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .ticket .side{display:grid;grid-template-columns:54px;align-content:center;gap:6px;padding:10px 8px;border-left:1px solid var(--line);text-align:center}
 .ticket .side :is(.dd,.my){display:grid;place-items:center;min-height:24px;padding:2px 4px;white-space:nowrap}
 .record-tabs,.record-order{display:flex;gap:4px;padding:4px;background:var(--g2);border-radius:12px}
-.record-tabs a,.record-order a{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--g);text-decoration:none;font-weight:700;text-align:center;border-radius:8px}
+.record-tabs a,.record-order a{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--action);text-decoration:none;font-weight:700;text-align:center;border-radius:8px}
 .record-tabs a{flex:1}
 .record-order a{font-size:12px;white-space:nowrap}
 .record-tabs a[aria-current],.record-order a[aria-current]{background:var(--g);color:#fff}
@@ -154,7 +157,8 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .result-card p{margin:0}
 .result-card strong{font-size:36px;vertical-align:middle}
 .result-card .btn.ghost{color:inherit;border-color:rgba(255,255,255,.7)}
-.record-back{color:var(--g);font-weight:700;width:fit-content}
+.record-back{color:var(--action);font-weight:700;width:fit-content}
+.result-card form{justify-self:center}
 .record-participants summary{cursor:pointer;font-weight:700}
 .record-participants ul{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;list-style:none}
 .my{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
@@ -299,9 +303,9 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 details.more > .row h2{display:none}
 
 .sqroot{display:grid;gap:14px}
-.vtabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--ink);border-radius:14px;padding:4px}
-.vtabs button{border:0;background:transparent;color:rgba(255,255,255,.75);border-radius:11px;min-height:46px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer}
-.vtabs button.on{background:var(--y);color:var(--ink)}
+.vtabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--g2);border-radius:14px;padding:4px}
+.vtabs button{border:0;background:transparent;color:var(--action);border-radius:11px;min-height:46px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer}
+.vtabs button.on{background:var(--g);color:#fff}
 .vtabs small{font-size:12px;opacity:.8}
 .vpane{display:grid;gap:14px}.vpane[hidden]{display:none}
 .pl.me .pos{box-shadow:0 0 0 3px var(--y)}
@@ -315,7 +319,10 @@ details.more > .row h2{display:none}
 .ntag{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
 .ntag.late{background:#e8913a}.ntag.leave{background:#d64545}
 .asm{display:block;background:var(--y);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;text-decoration:none;text-align:center}
-.roster li{grid-template-columns:auto 1fr auto auto}
+.roster li:has(.member-manage){grid-template-columns:auto 1fr auto auto}
+.roster-role{display:grid;justify-items:end;gap:2px}
+.member-manage{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);color:var(--action);font:700 14px/1 "Noto Sans KR",sans-serif;cursor:pointer}
+.sheet .form+.form{margin-top:16px}
 .nm2{display:grid;min-width:0}.nm2 b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ssel{width:92px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700}
 .ssel.s-away{background:#6b7280;color:#fff;border-color:#6b7280}

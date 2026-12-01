@@ -20,7 +20,7 @@
 <section class="card pub {{ 'on' if m.lineup_published }}">
   <div class="row between">
     <div><b>{{ '라인업 공개 중' if m.lineup_published else '라인업 비공개' }}</b>
-      <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '확인 후 공개하면 팀원도 볼 수 있어요' }}</p></div>
+      <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '배정은 저장됐어요. 공개하면 팀원도 볼 수 있어요.' }}</p></div>
     <form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>
   </div>
 </section>

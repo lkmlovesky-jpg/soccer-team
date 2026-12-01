@@ -13,6 +13,18 @@
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
+  const calendar = $("[data-calendar-month]");
+  if (calendar) {
+    const key = "calendar:scroll:" + calendar.dataset.calendarMonth;
+    try {
+      const saved = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (saved !== null) requestAnimationFrame(() => scrollTo(0, Number(saved)));
+    } catch {}
+    $$("[data-calendar-link]").forEach(link => link.addEventListener("click", () => {
+      try { sessionStorage.setItem(key, String(scrollY)); } catch {}
+    }));
+  }
   const recordLinks = $$("[data-record-order]");
   if (recordLinks.length) {
     const key = "records:scroll:" + recordLinks[0].dataset.recordOrder;

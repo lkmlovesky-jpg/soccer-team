@@ -23,7 +23,7 @@
 </section>
 {% else %}<p class="card muted record-empty">표시할 선수가 없어요.</p>{% endif %}
 {% else %}
-{% for row in rows %}{% set x = row.match %}
+{% macro record_card(row) %}{% set x = row.match %}
 <a class="ticket record-ticket" data-record-order="{{ order }}" href="{{ url_for('views.record', mid=x.id) }}">
   <time class="stub" datetime="{{ x.date_time.isoformat() }}">
     <b>{{ x.date_time.strftime('%m.%d') }}</b><span>{{ x.date_time.year }}년</span>
@@ -35,9 +35,15 @@
   </div>
   <div class="side">
     {% if row.result %}<strong>{{ row.ours }}–{{ row.theirs }}</strong><span class="dd">{{ row.result }}</span>
-    {% else %}<span class="small muted">결과 입력 대기</span>{% endif %}
+    {% else %}<span class="small muted">{{ row.pending_label }}</span>{% endif %}
   </div>
 </a>
-{% else %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endfor %}
+{% endmacro %}
+{% if today_rows %}<h2 class="sec">오늘 경기</h2>
+  {% for row in today_rows %}{{ record_card(row) }}{% endfor %}
+  {% if rows %}<h2 class="sec">지난 경기</h2>{% endif %}
+{% endif %}
+{% for row in rows %}{{ record_card(row) }}
+{% else %}{% if not today_rows %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endif %}{% endfor %}
 {% endif %}
 {% endblock %}

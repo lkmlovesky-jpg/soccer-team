@@ -65,7 +65,12 @@ def index():
 def home():
     ym = request.args.get("ym")
     t = _today()
-    y, mo = map(int, ym.split("-")) if ym else (t.year, t.month)
+    try:
+        month = date.fromisoformat(f"{ym}-01") if ym else t
+    except ValueError:
+        month = t
+    y, mo = month.year, month.month
+    session["calendar_month"] = f"{y:04d}-{mo:02d}"
     weeks = cal.Calendar(firstweekday=6).monthdatescalendar(y, mo)
     first, last = weeks[0][0], weeks[-1][-1]  # 앞뒤 달 칸까지 표시
     ms = Match.query.filter(func.date(Match.date_time) >= first,
@@ -452,8 +457,10 @@ def records():
     else:
         order = session.get("record_order", "newest")
     ordering = (Match.date_time.asc(), Match.id.asc()) if order == "oldest" else (Match.date_time.desc(), Match.id.desc())
+    now = datetime.now()
+    end_of_today = datetime.combine(now.date(), datetime.max.time())
     matches = Match.query.filter(Match.team_id == team_id,
-                                (Match.status == "done") | (Match.date_time <= datetime.now())) \
+                                (Match.status == "done") | (Match.date_time <= end_of_today)) \
         .order_by(*ordering).all()
     scores = {}
     scorers = {}
@@ -469,12 +476,15 @@ def records():
             .group_by(Goal.match_id, Member.id, Member.nickname).order_by(func.count().desc(), Member.nickname)
         for mid, name, count in scoring:
             scorers.setdefault(mid, []).append((name, count))
-    rows = []
+    rows, today_rows = [], []
     for m in matches:
         ours, theirs = scores.get(m.id, (0, 0))
-        rows.append(dict(match=m, ours=ours, theirs=theirs, scorers=scorers.get(m.id, []),
-                         result=_result(ours, theirs) if m.status == "done" else None))
-    return render_template("records.html", rows=rows, order=order, tab="record")
+        today_pending = m.status != "done" and m.date_time.date() == now.date()
+        (today_rows if today_pending else rows).append(dict(
+            match=m, ours=ours, theirs=theirs, scorers=scorers.get(m.id, []),
+            result=_result(ours, theirs) if m.status == "done" else None,
+            pending_label="경기 전" if m.date_time > now else "결과 미확정"))
+    return render_template("records.html", rows=rows, today_rows=today_rows, order=order, tab="record")
 
 
 @bp.get("/m/<int:mid>/record")

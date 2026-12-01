@@ -40,12 +40,12 @@ def render(m, team, n, today=None):
     d.rounded_rectangle([760 - tw - 24, 28, 760, 68], radius=10, fill=Y)
     d.text((760 - tw - 12, 33), tag, font=tf, fill=INK)
     dt = m.date_time
-    h = dt.hour
-    when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {'오전' if h < 12 else '오후'} {h if h <= 12 else h - 12}:{dt:%M}"
+    when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {dt:%H:%M}"
     d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
     d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
-    if m.address:
-        d.text((42, 252), m.address, font=_fit(d, m.address, "NanumGothic-Bold.ttf", 26, 716), fill=(220, 236, 226))
+    detail = f"vs {m.opponent}" if m.opponent else m.address
+    if detail:
+        d.text((42, 252), detail, font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=(220, 236, 226))
     foot = _f("NanumGothic-Bold.ttf", 28)
     d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
     fm = f"{m.formation} · 투표하러 가기 ›"

@@ -9,7 +9,7 @@
   {% if g.me.can('lineup') and m.team_id == g.me.team_id %}
   <form method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
     onsubmit="return confirm('경기를 다시 열까요? 득점과 MVP 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MVP 투표가 일시 중지돼요.')">
-    <button class="btn ghost">경기 다시 열기</button>
+    <button class="btn ghost sm">경기 다시 열기</button>
   </form>
   {% endif %}
   {% else %}<p>결과 입력 대기{% if g.me.can('lineup') and goals %} · 현재 {{ ours }}–{{ theirs }}{% endif %}</p>{% endif %}
