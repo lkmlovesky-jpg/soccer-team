@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from flask import Flask
+from .card import share_version
 from .models import db, Team, Member, auto_migrate
 
 WEEK = "월화수목금토일"
@@ -8,6 +9,7 @@ WEEK = "월화수목금토일"
 
 def create_app(config="config.Config"):
     app = Flask(__name__)
+    app.jinja_env.globals["share_version"] = share_version
     app.config.from_object(config)
     app.config.setdefault("DEV_LOGIN", os.getenv("DEV_LOGIN") == "1")
     app.permanent_session_lifetime = timedelta(days=90)
@@ -43,10 +45,9 @@ def create_app(config="config.Config"):
 
     @app.context_processor
     def ctx():
-        from datetime import datetime
-        from .models import Match
+        from .models import Match, match_now
         # 하단 탭용: 다가오는 경기(없으면 최근 경기)
-        nav_m = (Match.query.filter(Match.date_time >= datetime.now().replace(hour=0, minute=0))
+        nav_m = (Match.query.filter(Match.date_time >= match_now().replace(hour=0, minute=0, second=0, microsecond=0))
                  .order_by(Match.date_time).first()
                  or Match.query.order_by(Match.date_time.desc()).first())
         return {"nav_m": nav_m, "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": Team.query.first()}

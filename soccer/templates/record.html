@@ -47,9 +47,10 @@
 </section>
 
 <h2 class="sec">쿼터별 득점과 도움</h2>
-<div class="qtabs five" role="tablist" data-g="r">{% for q in range(1,5) %}<button data-q="{{q}}">{{q}}Q</button>{% endfor %}<button data-q="all" class="on">전체</button></div>
+{% set initial_quarter = 1 if g.me.can('lineup') and m.status != 'done' else 'all' %}
+<div class="qtabs five" role="tablist" data-g="r">{% for q in [1,2,3,4,'all'] %}<button data-q="{{ q }}" class="{{ 'on' if q == initial_quarter }}">{{ '전체' if q == 'all' else q ~ 'Q' }}</button>{% endfor %}</div>
 {% for q in [1,2,3,4,'all'] %}
-<section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != 'all' }}>
+<section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != initial_quarter }}>
   {% set evs = goals if q == 'all' else goals|selectattr('quarter','equalto',q)|list %}
   <ul class="events">
     {% for e in evs %}

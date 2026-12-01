@@ -10,7 +10,7 @@
 {% if ogm %}<meta property="og:type" content="website">
 <meta property="og:title" content="{{ ogm.date_time|kdate }} 경기 투표">
 <meta property="og:description" content="{{ ogm.place }}{{ ' · ' ~ ogm.address if ogm.address }}">
-<meta property="og:image" content="{{ url_for('views.match_card', mid=ogm.id, _external=True, _scheme='https') }}">
+<meta property="og:image" content="{{ url_for('views.match_card', mid=ogm.id, v=share_version(ogm, team.name), _external=True, _scheme='https') }}">
 <meta property="og:image:width" content="800"><meta property="og:image:height" content="400">{% endif %}
 <title>{% block title %}{{ team.name }}{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,13 +19,18 @@
 </head>
 <body>
 <header class="top">
+  <div class="top-bar">
   <div class="team">{% if m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
-  {% if g.me and g.me.is_admin %}<a class="mylink" href="{{ url_for('auth.as_member') }}">{{ '운영자 화면' if session.as_member else '팀원 화면' }}</a>
+  {% if g.me and g.me.is_admin %}
+  <details class="screen-switch">
+    <summary class="mylink">{{ '팀원 화면' if session.as_member else '운영자 화면' }}</summary>
+    <a href="{{ url_for('auth.as_member', mode='operator' if session.as_member else 'member') }}">{{ '운영자 화면으로 전환' if session.as_member else '팀원 화면으로 전환' }}</a>
+  </details>
   {% elif g.me %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
+  </div>
   {% if m and tab not in ['vote', 'record'] %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
-  {% if g.me and g.me.is_admin and session.as_member %}<a class="asm" href="{{ url_for('auth.as_member') }}">팀원 화면으로 보는 중이에요 · <b>운영자로 돌아가기</b></a>{% endif %}
   {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>

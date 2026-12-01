@@ -2,11 +2,18 @@
 import io
 import os
 from datetime import datetime
+from hashlib import sha256
 from PIL import Image, ImageDraw, ImageFont
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
+
+
+def share_version(match, team_name):
+    fields = (match.date_time.isoformat(), match.place, match.address,
+              match.opponent, match.formation, match.max_attend, team_name)
+    return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
 
 
 def _f(name, size):
