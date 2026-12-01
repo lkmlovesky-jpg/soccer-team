@@ -449,6 +449,7 @@ def record(mid):
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, season=_season(), tab="record", mvp_open=m.mvp_open(),
+                           can_vote=any(a.member_id == g.me.id for a in att),
                            winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
@@ -516,8 +517,9 @@ def mvp_card(mid):
 def mvp(mid):
     m = db.get_or_404(Match, mid)
     cid = int(request.form["candidate_id"])
-    if not m.mvp_open() or cid == g.me.id:
-        flash("MVP 투표가 마감됐어요.") if not m.mvp_open() else None
+    voter = db.session.get(Attendance, (mid, g.me.id))
+    if not m.mvp_open() or cid == g.me.id or not voter or voter.vote != "attend":
+        flash("MVP 투표가 마감됐어요." if not m.mvp_open() else "이 경기 참석자만 투표할 수 있어요.") if cid != g.me.id else None
         return redirect(url_for("views.record", mid=mid) + "#mvp")
     v = db.session.get(MvpVote, (mid, g.me.id)) or MvpVote(match_id=mid, voter_id=g.me.id)
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
