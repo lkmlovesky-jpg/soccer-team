@@ -23,7 +23,7 @@
     <strong>{{ x.place }}</strong>
     <span>{{ x.date_time|ktime }} · {{ x.formation }}</span>
     <span class="muted small">{{ x.address or '' }}</span>
-    {% set w = wx.get(x.id) %}{% if w %}<span class="cw" title="{{ w.text }} · 비 {{ w.rain }}%">{{ wicon(w.icon, 26) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b></span>{% endif %}
+    {% set w = wx.get(x.id) %}{% if w %}<span class="cw" title="{{ w.text }} · {{ w.rain_txt }}">{{ wicon(w.icon, 26) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b></span>{% endif %}
   </div>
   <div class="side">
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>

@@ -8,7 +8,7 @@
     $$(`.qtabs[data-g="${g}"] button`).forEach(x => x.classList.toggle("on", x.dataset.q == q));
     $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = !(g === "q" && q === "all") && p.id !== (g === "q" ? "q" : "rq") + q);
     if (g === "q") { const w = $(".qwrap"); if (w) w.classList.toggle("all", q === "all"); }
-    if (g === "r" && q !== "all") { curQ = +q; const t = $("#tq"); if (t) t.textContent = q; }
+    if (g === "r" && q !== "all") { curQ = +q; }
   };
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
@@ -135,23 +135,7 @@
     if (sel) sel.addEventListener("change", () => { build(); sync(); });
     build(); sync();
   } else q1.forEach(x => x.onchange = cnt);
-  // 경기 타이머 (기기에 저장, 새로고침해도 유지)
-  const T = $("#timer");
-  let elapsed = () => 0;
-  if (T) {
-    const key = T.dataset.key, clock = $("#clock"), go = $("#tgo");
-    let s = store.get(key) || {start: null, acc: 0};
-    elapsed = () => s.acc + (s.start ? (Date.now() - s.start) / 1000 : 0);
-    const draw = () => {
-      const e = Math.floor(elapsed());
-      clock.textContent = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
-      go.textContent = s.start ? "일시정지" : (s.acc ? "계속" : "시작");
-    };
-    go.onclick = () => { s = s.start ? {start: null, acc: elapsed()} : {start: Date.now(), acc: s.acc}; store.set(key, s); draw(); };
-    $("#treset").onclick = () => { s = {start: null, acc: 0}; store.set(key, s); draw(); };
-    draw(); setInterval(draw, 1000);
-  }
-  // 기록 폼: 종류별 입력칸, 분 자동 입력
+  // 기록 폼: 종류별 입력칸
   $$(".gform").forEach(f => {
     const sync = () => {
       const k = $("input[name=kind]:checked", f).value;
@@ -159,10 +143,6 @@
       $(".f-scorer", f).hidden = k === "conceded";
     };
     $$("input[name=kind]", f).forEach(r => r.onchange = sync); sync();
-    f.addEventListener("submit", () => {
-      const mi = $(".minute", f);
-      if (!mi.value && elapsed() > 0 && +f.quarter.value === curQ) mi.value = Math.floor(elapsed() / 60) + 1;
-    });
   });
   // 달력 날짜 → 새 경기 팝업 (날짜 자동 입력)
   const dlg = $("#newm");

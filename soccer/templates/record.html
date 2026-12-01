@@ -4,14 +4,6 @@
   <div><span>{{ team.name }}</span><b>{{ ours }}</b></div><i>:</i><div><b>{{ theirs }}</b><span>상대</span></div>
 </section>
 
-{% if g.me.can('lineup') %}
-<section class="card timer" id="timer" data-key="t{{ m.id }}">
-  <div class="row between"><b>경기 타이머</b><span class="muted small"><span id="tq">1</span>쿼터</span></div>
-  <div class="clock" id="clock">00:00</div>
-  <div class="tbtns"><button type="button" class="btn sm" id="tgo">시작</button><button type="button" class="btn sm ghost" id="treset">초기화</button></div>
-</section>
-{% endif %}
-
 <div class="qtabs five" role="tablist" data-g="r">{% for q in range(1,5) %}<button data-q="{{q}}" class="{{ 'on' if q==1 }}">{{q}}Q</button>{% endfor %}<button data-q="all">전체</button></div>
 {% for q in [1,2,3,4,'all'] %}
 <section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != 1 }}>
@@ -19,7 +11,7 @@
   <ul class="events">
     {% for e in evs %}
     <li class="{{ e.kind }}">
-      <span class="min">{{ e.quarter }}Q{% if e.minute %} {{ e.minute }}'{% endif %}</span>
+      <span class="min">{{ e.quarter }}Q</span>
       <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '득점' }}</b>{% if e.assist %} <span class="muted">도움 {{ e.assist.nickname }}</span>{% endif %}
         {% elif e.kind == 'own_goal' %}<b>자책골</b> <span class="muted">{{ e.scorer.nickname if e.scorer else '' }}</span>{% else %}<b>실점</b>{% endif %}</span>
       <span class="tag">{{ {'goal':'골','own_goal':'자책','conceded':'실점'}[e.kind] }}</span>
@@ -41,7 +33,7 @@
       <select name="scorer_id" class="f-scorer" aria-label="득점자"><option value="">득점자</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
       <select name="assist_id" class="f-assist" aria-label="도움"><option value="">도움 없음</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
     </div>
-    <div class="row"><input name="minute" type="number" min="0" max="60" placeholder="분" class="minute" aria-label="분"><button class="btn sm grow">기록 추가</button></div>
+    <button class="btn sm">기록 추가</button>
   </form>
   {% endif %}
 </section>

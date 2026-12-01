@@ -12,6 +12,8 @@ class Config:
                                      os.getenv("DATABASE_URL", "sqlite:///soccer.db"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
+    WEATHER_PROXY = os.getenv("WEATHER_PROXY", "")  # Cloudflare Worker 날씨 주소 (…/weather)
+    WEATHER_PROXY_TOKEN = os.getenv("WEATHER_PROXY_TOKEN", "")
     KAKAO_CLIENT_SECRET = os.getenv("KAKAO_CLIENT_SECRET", "")
     KAKAO_JS_KEY = os.getenv("KAKAO_JS_KEY", "")
     KAKAO_REDIRECT_URI = os.getenv("KAKAO_REDIRECT_URI", "")
