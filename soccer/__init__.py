@@ -39,8 +39,7 @@ def create_app(config="config.Config"):
 
     @app.template_filter("ktime")
     def ktime(d):
-        h = d.hour
-        return f"{'오전' if h < 12 else '오후'} {h if h <= 12 else h - 12}:{d:%M}"
+        return f"{d:%H:%M}"
 
     @app.context_processor
     def ctx():

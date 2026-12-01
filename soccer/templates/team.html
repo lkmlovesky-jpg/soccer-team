@@ -9,25 +9,38 @@
       <span class="pos {{ x.position }}">{{ x.position }}</span>
       <span class="nm2"><b>{{ x.nickname }}</b>{% if x.id == g.me.id %} <span class="muted small">(나)</span>{% endif %}
         <span class="muted small">{{ (x.age ~ '세') if x.age }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
-      {% if g.me.can('lineup') %}
-      <form method="post" action="{{ url_for('views.team_status', member_id=x.id) }}">
-        <select name="status" onchange="this.form.submit()" aria-label="{{ x.nickname }} 상태" class="ssel s-{{ x.status or 'ok' }}">
-          {% for k, lb in [('', '활동')] + STATUSES|dictsort %}<option value="{{ k }}" {{ 'selected' if (x.status or '') == k }}>{{ lb }}</option>{% endfor %}
-        </select>
-      </form>{% else %}<span></span>{% endif %}
-      {% if g.me.can('team') and x.id != g.me.id %}
-      <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}">
-        <select name="action" onchange="this.form.submit()" aria-label="역할 변경" class="rsel r-{{ x.role }}">
-          {% for k in ['coach','treasurer','member'] %}<option value="{{ k }}" {{ 'selected' if x.role == k }}>{{ roles[k] }}</option>{% endfor %}
-          <option value="owner">구단주 넘기기</option>
-          <option value="remove">팀에서 내보내기</option>
-        </select>
-      </form>
-      {% else %}<span class="role r-{{ x.role }}">{{ x.role_name }}</span>{% endif %}
+      <span class="roster-role"><span class="role r-{{ x.role }}">{{ x.role_name }}</span>{% if g.me.can('lineup') and x.status %}<span class="muted small">{{ STATUSES[x.status] }}</span>{% endif %}</span>
+      {% if g.me.can('lineup') %}<button class="member-manage" type="button" data-open="member-{{ x.id }}" aria-label="{{ x.nickname }} 관리">관리</button>{% endif %}
     </li>
     {% endfor %}
   </ul>
 </section>
+{% if g.me.can('lineup') %}
+{% for x in members %}
+<dialog class="sheet" id="member-{{ x.id }}" aria-labelledby="member-title-{{ x.id }}">
+  <div class="row between"><h2 id="member-title-{{ x.id }}">{{ x.nickname }} 관리</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  <form class="form" method="post" action="{{ url_for('views.team_status', member_id=x.id) }}">
+    <label for="member-status-{{ x.id }}">상태</label>
+    <select id="member-status-{{ x.id }}" name="status">
+      {% for k, lb in [('', '활동')] + STATUSES|dictsort %}<option value="{{ k }}" {{ 'selected' if (x.status or '') == k }}>{{ lb }}</option>{% endfor %}
+    </select>
+    <button class="btn">상태 저장</button>
+  </form>
+  {% if g.me.can('team') and x.id != g.me.id %}
+  <form class="form" method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"
+    onsubmit="const action = this.elements.namedItem('action').value; if (action === 'owner') return confirm('이 팀원에게 구단주 권한을 넘길까요?'); if (action === 'remove') return confirm('이 팀원을 내보낼까요?')">
+    <label for="member-role-{{ x.id }}">역할 및 팀 관리</label>
+    <select id="member-role-{{ x.id }}" name="action">
+      {% for k in ['coach','treasurer','member'] %}<option value="{{ k }}" {{ 'selected' if x.role == k }}>{{ roles[k] }}</option>{% endfor %}
+      <option value="owner">구단주 넘기기</option><option value="remove">팀에서 내보내기</option>
+    </select>
+    <button class="btn ghost">변경 적용</button>
+  </form>
+  {% endif %}
+</dialog>
+{% endfor %}
+{% endif %}
+
 
 <section class="card">
   <h2>역할별 권한</h2>
