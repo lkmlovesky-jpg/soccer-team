@@ -50,10 +50,10 @@
 </div>
 {% elif admin %}
 <section class="card">
-  {% if n < 15 %}<p class="warn small">참석 {{ n }}명이라 부족한 {{ 15 - n }}명은 배정할 때 용병1, 용병2… 로 자동으로 채워요.</p>{% endif %}
+  {% if partial %}<p class="muted small">참석한 선수만 배정하고, 맞는 선수가 없는 포지션은 비워 둬요.</p>{% endif %}
   <div class="row between"><b>1쿼터 미리보기 · <span id="pvfm">{{ m.formation }}</span></b><span class="muted small hint">끌어서 자리 바꾸기</span></div>
   <script type="application/json" id="fmdata">{{ fmjson|tojson }}</script>
-  <div class="squad dnd preview" data-q="1">
+  <div class="squad dnd preview" data-q="1" data-partial="{{ 'yes' if partial else 'no' }}">
   <div class="pitch">
     {% for line in formations[m.formation] %}
     <div class="line">{% for s in line %}
@@ -63,7 +63,7 @@
   </div>
   <div class="bench"><b class="small">1쿼터 대기</b><div class="chips"></div></div>
   </div>
-  <button class="btn" form="assign">쿼터 자동 배정 (1~4쿼터)</button>
+  <button class="btn" form="assign" {{ 'disabled' if not n }}>쿼터 자동 배정 (1~4쿼터)</button>
   <p class="muted small">이 자리 그대로 1쿼터가 저장되고, 2~4쿼터가 채워져요. 1쿼터 선수는 멤버 탭에서 체크해요.</p>
 </section>
 {% endif %}
@@ -88,16 +88,19 @@
       <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
       <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>
       {% set fa = url_for('views.set_note', mid=m.id, member_id=a.member_id) %}
-      <span class="notes">{% for k in ('early', 'late') %}<button formaction="{{ fa }}" formnovalidate name="note" value="{{ k }}" class="nt {{ k }} {{ 'on' if a.note == k }}">{{ NOTES[k] }}</button>{% endfor %}
-        <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴" onchange="const b=this.nextElementSibling;b.value=this.value||'none';b.click()">
-          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="leave{{ q }}" {{ 'selected' if a.leave == q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
-        </select><button formaction="{{ fa }}" formnovalidate name="note" hidden></button></span>
+      <span class="notes" data-note-url="{{ fa }}" data-note-player="{{ a.member_id }}">
+        {% for k in ('early', 'late') %}<button type="button" value="{{ k }}" class="nt {{ k }} {{ 'on' if a.note == k }}" aria-pressed="{{ 'true' if a.note == k else 'false' }}">{{ NOTES[k] }}</button>{% endfor %}
+        <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴">
+          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="{{ q }}" {{ 'selected' if a.leave == q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
+        </select>
+        <span class="note-feedback" role="status"></span>
+      </span>
     </li>
     {% endfor %}
   </ul>
   <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
     <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-  <button class="btn">{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
+  <button class="btn" {{ 'disabled' if not n }}>{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
   {% if rows %}<p class="muted small">다시 배정하면 작전판에서 바꾼 자리가 새로 정해져요.</p>{% endif %}
   </form>
 </section>

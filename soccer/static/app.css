@@ -32,6 +32,7 @@ button,input,select{font:inherit;color:inherit}
 .hero{background:var(--g);color:#fff;border:0;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border:3px solid rgba(255,255,255,.18);border-radius:50%}
 .hero .label{color:var(--y)}
+.hero .dd{font-size:15px;padding:6px 9px}
 .hero h1{font-size:34px}
 .place{margin:0;opacity:.9}
 .vote{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
@@ -230,7 +231,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .sheet h2{margin:0}
 .sheet .x{border:0;background:none;font-size:28px;line-height:1;width:44px;height:44px;color:var(--mute);cursor:pointer}
 @media(min-width:520px){.sheet{max-width:480px;margin:auto;border-radius:18px}}
-.hero h1.place{font-size:28px;opacity:1;margin-top:6px;color:var(--y)}
+.hero .place{font-size:27px;color:#fff;margin-top:2px;overflow-wrap:anywhere}
 .sheet input.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-size:22px;padding:12px;margin-top:4px}
 .psearch{display:grid;gap:6px}
 .plist{list-style:none;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto}
@@ -321,7 +322,7 @@ details.more > .row h2{display:none}
 .pl.me .pos{box-shadow:0 0 0 3px var(--y)}
 .played li.me{background:#fff9d6}
 
-.notes{display:flex;gap:6px;grid-column:3}
+.notes{display:flex;flex-wrap:wrap;gap:6px;grid-column:3}
 .nt{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 9px;min-height:36px;font-size:12px;cursor:pointer;white-space:nowrap;color:inherit}
 .nt.on.early{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
 .nt.on.late{background:#e8913a;border-color:#e8913a;color:#fff;font-weight:700}
@@ -353,16 +354,23 @@ details.more > .row h2{display:none}
 .bench .bch .qst{grid-column:1/-1;grid-row:2}
 .bench .bch .qst{display:flex;gap:3px;overflow:hidden}
 .bench .bch .ntag{margin:0}
-.hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:74px;padding:8px 4px}
-.hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:84px}
-.hero.wx h1{font-size:28px}.hero.wx h1.place{font-size:23px}
+.hero.wx{--weather-width:clamp(86px,24vw,100px)}
+.hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:var(--weather-width);padding:10px 6px}
+.hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:calc(var(--weather-width) + 10px)}
+.hero.wx h1{font-size:30px}.hero.wx .place{font-size:24px}
 .btn.danger{color:#d64545;border-color:#f0c4c4}.delm{margin-top:10px}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}
 dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:519px){.sheet[open]{position:fixed;top:max(5svh,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;margin:0;width:auto;max-width:none;max-height:calc(95svh - 12px);border-radius:18px}}
-.hero .vs{margin:4px 0 0;font-size:16px;color:#fff}.hero .vs b{font-size:19px}
-.hero .vs span{display:block;font-size:13px;color:rgba(255,255,255,.85);margin-top:2px}
+.matchup{padding-block:4px}
+.matchup-sticker{display:inline-grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;max-width:min(100%,300px);padding:7px 10px;border-radius:10px;background:var(--y);color:#13201a;transform:rotate(-2deg);box-shadow:3px 3px 0 #0004}
+.matchup-vs{padding:5px 6px;background:#13201a;color:var(--y);border-radius:5px;font:19px/1 "Black Han Sans",sans-serif}
+.matchup-name{display:block;font:20px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;overflow-wrap:anywhere}
+.matchup-name .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.matchup-record{display:block;margin-top:2px;font-size:12px;font-weight:700}
+.note-feedback{flex-basis:100%;color:var(--mute);font-size:12px}
+.note-feedback:empty{display:none}
 .vsl{font-size:13px;font-weight:700;color:var(--g)}
 .mvpres{display:grid;justify-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:14px;padding:18px 12px;text-align:center}
 .mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
