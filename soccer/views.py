@@ -599,10 +599,20 @@ def team_page():
 @perm_required("lineup")
 def team_status(member_id):
     """운영자 전용 팀원 상태 (장기불참·부상은 미투표 독려 대상에서 빠짐)."""
-    x = db.get_or_404(Member, member_id)
-    s = request.form.get("status") or None
-    x.status = s if s in STATUSES else None
+    x = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False, is_active=True).first_or_404()
+    s = request.form.get("status", "")
+    role = request.form.get("role")
+    if s not in ("", *STATUSES):
+        abort(400)
+    if role is not None:
+        if not g.me.can("team") or x.id == g.me.id:
+            abort(403)
+        if role not in ("coach", "treasurer", "member"):
+            abort(400)
+        x.role = role
+    x.status = s or None
     db.session.commit()
+    flash("팀원 정보를 저장했어요.")
     return redirect(url_for("views.team_page"))
 
 
