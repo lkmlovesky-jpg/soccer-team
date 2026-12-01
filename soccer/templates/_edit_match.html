@@ -1,6 +1,5 @@
 <dialog id="{{ edit_id }}" aria-labelledby="{{ edit_id }}-title" class="sheet">
   <form method="post" action="{{ url_for('views.settings', mid=m.id) }}" class="form">
-    {% if calendar_month is defined %}<input type="hidden" name="calendar_month" value="{{ calendar_month }}">{% endif %}
     <div class="row between"><h2 id="{{ edit_id }}-title">경기 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
       data-lname="{{ m.place }}" data-laddr="{{ m.address or '' }}" data-llat="{{ m.lat or '' }}" data-llon="{{ m.lon or '' }}">

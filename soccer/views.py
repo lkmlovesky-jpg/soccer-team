@@ -183,13 +183,6 @@ def settings(mid):
         ll = weather.geocode(m.address or m.place)
         m.lat, m.lon = ll if ll else (None, None)
     db.session.commit()
-    if f.get("calendar_month"):
-        try:
-            month = date.fromisoformat(f'{f["calendar_month"]}-01')
-        except ValueError:
-            return redirect(url_for("views.home"))
-        flash("경기 정보를 저장했어요.")
-        return redirect(url_for("views.home", ym=month.strftime("%Y-%m")))
     return redirect(url_for("views.match", mid=mid))
 
 
@@ -381,7 +374,9 @@ def do_assign(mid):
         db.session.flush()
         for r in QuarterAssignment.query.filter_by(match_id=m.id, quarter=1):
             r.position_slot = mp[r.member_id]
-    m.status, m.lineup_published = "assigned", False
+    if m.status != "done":
+        m.status = "assigned"
+    m.lineup_published = False
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
 
@@ -531,9 +526,22 @@ def del_goal(mid, gid):
 @bp.post("/m/<int:mid>/finish")
 @perm_required("lineup")
 def finish(mid):
-    db.get_or_404(Match, mid).status = "done"
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    m.status = "done"
     db.session.commit()
     return redirect(url_for("views.record", mid=mid) + "#mvp")
+
+
+@bp.post("/m/<int:mid>/reopen")
+@perm_required("lineup")
+def reopen_match(mid):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    if m.status == "done":
+        has_lineup = QuarterAssignment.query.filter_by(match_id=mid).first() is not None
+        m.status = "assigned" if has_lineup else "open"
+        db.session.commit()
+        flash("경기를 다시 열었어요. 기록 수정 후 경기 종료를 다시 확정할 수 있어요.")
+    return redirect(url_for("views.record", mid=mid))
 
 
 @bp.post("/m/<int:mid>/mvp/<act>")
