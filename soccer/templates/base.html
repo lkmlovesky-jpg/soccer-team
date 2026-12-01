@@ -23,7 +23,7 @@
   <div class="team">{% if m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
   {% if g.me and g.me.is_admin %}
   <details class="screen-switch">
-    <summary class="mylink">{{ '팀원 화면' if session.as_member else '운영자 화면' }}</summary>
+    <summary class="mylink{{ '' if session.as_member else ' is-operator' }}">{{ '팀원 화면' if session.as_member else '운영자 화면' }}</summary>
     <a href="{{ url_for('auth.as_member', mode='operator' if session.as_member else 'member') }}">{{ '운영자 화면으로 전환' if session.as_member else '팀원 화면으로 전환' }}</a>
   </details>
   {% elif g.me %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
