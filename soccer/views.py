@@ -22,6 +22,28 @@ def _attendees(match):
     return sorted(rows, key=lambda a: (rank(a), a.voted_at))
 
 
+def _opponents(team_id):
+    """예전에 입력한 상대팀 이름들 (입력 자동완성용)."""
+    return [x for (x,) in db.session.query(Match.opponent).filter(Match.team_id == team_id, Match.opponent.isnot(None))
+            .group_by(Match.opponent).order_by(func.max(Match.date_time).desc()).limit(20)]
+
+
+def _h2h(m):
+    """m 이전에 같은 상대와 치른 종료 경기의 승/무/패."""
+    if not m.opponent:
+        return None
+    r = {"w": 0, "d": 0, "l": 0}
+    past = Match.query.filter(Match.team_id == m.team_id, Match.id != m.id, Match.status == "done",
+                              Match.date_time < m.date_time,
+                              func.lower(Match.opponent) == m.opponent.strip().lower())
+    for x in past:
+        gs = Goal.query.filter_by(match_id=x.id).all()
+        us = sum(1 for e in gs if e.kind == "goal")
+        them = len(gs) - us
+        r["w" if us > them else "d" if us == them else "l"] += 1
+    return r
+
+
 def _today():
     return datetime.now().date()  # 서버 TZ=Asia/Seoul 가정
 
@@ -62,7 +84,8 @@ def home():
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, wx=wx,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
-                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())
+                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first(),
+                           opps=_opponents(g.me.team_id))
 
 
 def _venues(n=8):
@@ -83,7 +106,8 @@ def create_match():
     f = request.form
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)))
+              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
+              opponent=(f.get("opponent") or "").strip()[:40] or None)
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
     else:
@@ -143,6 +167,8 @@ def delete_match(mid):
 def settings(mid):
     m, f = db.get_or_404(Match, mid), request.form
     m.place, m.max_attend = f["place"], int(f["max_attend"])
+    if "opponent" in f:
+        m.opponent = f["opponent"].strip()[:40] or None
     if f.get("date"):
         m.date_time = datetime.fromisoformat(f"{f['date']}T{f.get('time') or m.date_time.strftime('%H:%M')}")
     elif f.get("date_time"):
@@ -190,7 +216,7 @@ def match(mid):
             m.lat, m.lon = ll
             db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
-    return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
+    return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR, formations=FORMATIONS, ogm=m, tab="vote")
 
 

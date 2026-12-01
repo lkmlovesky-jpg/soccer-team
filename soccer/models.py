@@ -68,6 +68,7 @@ class Match(db.Model):
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
     date_time = db.Column(db.DateTime, nullable=False)
     place = db.Column(db.String(100), nullable=False)
+    opponent = db.Column(db.String(40))  # 상대팀 이름
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
     address = db.Column(db.String(200))

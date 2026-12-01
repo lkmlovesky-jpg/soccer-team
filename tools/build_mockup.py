@@ -81,6 +81,8 @@ with app.app_context():
     m2 = make(now + timedelta(days=7), 13, False, fm="4-3-3")
     gu = Member(team_id=t.id, nickname="김용병", position="FW", is_guest=True, invited_by_id=me.id)
     db.session.add(gu); db.session.flush(); Attendance.cast(m2.id, gu.id, "attend")
+    for i, x in enumerate(Match.query.order_by(Match.date_time)):  # 상대팀 (전적 계산용)
+        x.opponent = ["FC적폐", "송도유나이티드", "FC적폐", "FC적폐", "청라FC"][i % 5]
     db.session.commit()
     mid, mid2, me_id, other_id = m.id, m2.id, me.id, ms[5].id
 
