@@ -4,28 +4,30 @@
   <a href="{{ url_for('views.records') }}" {% if not player_records %}aria-current="page"{% endif %}>경기 기록</a>
   <a href="{{ url_for('views.records', view='players') }}" {% if player_records %}aria-current="page"{% endif %}>선수 기록</a>
 </nav>
-{% if player_records %}
-<section class="card">
-  <h1>선수 기록</h1>
-  {% if season %}
-  <div class="scroll"><table class="season">
-    <thead><tr><th scope="col">#</th><th scope="col">선수</th><th scope="col">참가</th><th scope="col">득점</th><th scope="col">도움</th><th scope="col">MVP</th></tr></thead>
-    <tbody>{% for r in season %}<tr class="{{ 'me' if r.m.id == g.me.id }}"><td>{{ loop.index }}</td><td>{{ r.m.nickname }}</td><td>{{ r.apps }}</td><td><b>{{ r.g }}</b></td><td>{{ r.a }}</td><td>{{ r.mvp }}</td></tr>{% endfor %}</tbody>
-  </table></div>
-  {% else %}<p class="muted">표시할 선수가 없어요.</p>{% endif %}
-</section>
-{% else %}
 <div class="row between record-heading">
-  <h1>경기 기록</h1>
+  <h1>{{ '선수 기록' if player_records else '경기 기록' }}</h1>
+  {% if not player_records %}
   <nav class="record-order" aria-label="경기 기록 정렬">
     <a href="{{ url_for('views.records', order='newest') }}" {% if order == 'newest' %}aria-current="true"{% endif %}>최신순</a>
     <a href="{{ url_for('views.records', order='oldest') }}" {% if order == 'oldest' %}aria-current="true"{% endif %}>오래된순</a>
   </nav>
+  {% endif %}
 </div>
+{% if player_records %}
+{% if season %}
+<section class="card">
+  <div class="scroll"><table class="season">
+    <thead><tr><th scope="col">#</th><th scope="col">선수</th><th scope="col">참가</th><th scope="col">득점</th><th scope="col">도움</th><th scope="col">MVP</th></tr></thead>
+    <tbody>{% for r in season %}<tr class="{{ 'me' if r.m.id == g.me.id }}"><td>{{ loop.index }}</td><td>{{ r.m.nickname }}</td><td>{{ r.apps }}</td><td><b>{{ r.g }}</b></td><td>{{ r.a }}</td><td>{{ r.mvp }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% else %}<p class="card muted record-empty">표시할 선수가 없어요.</p>{% endif %}
+{% else %}
 {% for row in rows %}{% set x = row.match %}
 <a class="ticket record-ticket" data-record-order="{{ order }}" href="{{ url_for('views.record', mid=x.id) }}">
   <time class="stub" datetime="{{ x.date_time.isoformat() }}">
     <b>{{ x.date_time.strftime('%m.%d') }}</b><span>{{ x.date_time.year }}년</span>
+    <span class="stub-time">{{ x.date_time.strftime('%H:%M') }}</span>
   </time>
   <div class="info">
     <strong>{{ x.opponent or '상대팀 미입력' }}</strong><span class="muted small">{{ x.place }}</span>
@@ -36,6 +38,6 @@
     {% else %}<span class="small muted">결과 입력 대기</span>{% endif %}
   </div>
 </a>
-{% else %}<p class="card muted">아직 경기 기록이 없어요.</p>{% endfor %}
+{% else %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endfor %}
 {% endif %}
 {% endblock %}
