@@ -33,8 +33,8 @@
   {% if tm %}
   <a href="{{ url_for('views.match', mid=tm.id) }}" class="{{ 'on' if tab=='vote' }}"><b>✓</b>투표</a>
   {% if g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id) }}" class="{{ 'on' if tab=='quarters' }}"><b>▥</b>스쿼드</a>{% endif %}
-  <a href="{{ url_for('views.record', mid=tm.id) }}" class="{{ 'on' if tab=='record' }}"><b>⚽</b>기록</a>
   {% endif %}
+  <a href="{{ url_for('views.records') }}" class="{{ 'on' if tab=='record' }}"><b>⚽</b>기록</a>
   {% if g.me.can('lineup') %}<a href="{{ url_for('views.team_page') }}" class="{{ 'on' if tab=='team' }}"><b>☰</b>팀</a>{% endif %}
 </nav>
 {% endif %}

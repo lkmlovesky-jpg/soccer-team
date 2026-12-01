@@ -138,6 +138,20 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .ticket-edit{position:relative;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--g);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ticket .side{display:grid;grid-template-columns:54px;align-content:center;gap:6px;padding:10px 8px;border-left:1px solid var(--line);text-align:center}
 .ticket .side :is(.dd,.my){display:grid;place-items:center;min-height:24px;padding:2px 4px;white-space:nowrap}
+.record-tabs,.record-order{display:flex;gap:4px;padding:4px;background:var(--g2);border-radius:12px}
+.record-tabs a,.record-order a{display:grid;place-items:center;min-height:44px;padding:4px 8px;color:var(--g);text-decoration:none;font-weight:700;text-align:center;border-radius:8px}
+.record-tabs a{flex:1}
+.record-order a{font-size:12px;white-space:nowrap}
+.record-tabs a[aria-current],.record-order a[aria-current]{background:var(--g);color:#fff}
+.record-heading h1,.result-card h1{margin:0;font-size:20px}
+.record-ticket .stub b{font-size:23px}
+.record-ticket .side strong{font-size:20px;font-variant-numeric:tabular-nums}
+.result-card{background:var(--g);color:#fff;text-align:center}
+.result-card p{margin:0}
+.result-card strong{font-size:36px;vertical-align:middle}
+.record-back{color:var(--g);font-weight:700;width:fit-content}
+.record-participants summary{cursor:pointer;font-weight:700}
+.record-participants ul{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;list-style:none}
 .my{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 .my.attend{background:var(--g);color:#fff}
 .my.absent{background:var(--line)}

@@ -13,6 +13,18 @@
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
+  const recordLinks = $$("[data-record-order]");
+  if (recordLinks.length) {
+    const key = "records:scroll:" + recordLinks[0].dataset.recordOrder;
+    try {
+      const saved = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (saved !== null) requestAnimationFrame(() => scrollTo(0, Number(saved)));
+    } catch {}
+    recordLinks.forEach(link => link.addEventListener("click", () => {
+      try { sessionStorage.setItem(key, String(scrollY)); } catch {}
+    }));
+  }
   // 1쿼터 체크 인원 표시
   const q1 = $$(".q1"), cn = $$("#q1n").map(n => [n, $$(".q1", n.closest(".sqroot") || document)]);
   const cnt = () => cn.forEach(([n, q]) => n.textContent = q.filter(x => x.checked).length);

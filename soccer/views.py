@@ -1,7 +1,7 @@
 import calendar as cal
 from datetime import date, datetime
 from flask import current_app as app
-from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N
@@ -72,8 +72,8 @@ def home():
                             func.date(Match.date_time) <= last).order_by(Match.date_time).all()
     days = {}
     for m in ms:
-        days.setdefault(m.date_time.date(), m.id)  # 날짜 → 첫 경기
-    upcoming = Match.query.filter(Match.date_time >= datetime.combine(t, datetime.min.time())) \
+        days.setdefault(m.date_time.date(), m)
+    upcoming = Match.query.filter(Match.status != "done", Match.date_time >= datetime.combine(t, datetime.min.time())) \
         .order_by(Match.date_time).limit(5).all()
     cnt = dict(db.session.query(Attendance.match_id, func.count()).filter_by(vote="attend")
                .group_by(Attendance.match_id).all())
@@ -420,23 +420,66 @@ def _mvp_winners(mid):
     return [(pid, c) for pid, c in t if c == top and top]
 
 
-def _season():
-    goals = dict(db.session.query(Goal.scorer_id, func.count()).filter(Goal.kind == "goal")
+def _season(team_id):
+    finished = (Match.team_id == team_id, Match.status == "done")
+    goals = dict(db.session.query(Goal.scorer_id, func.count()).join(Match).filter(Goal.kind == "goal", *finished)
                  .group_by(Goal.scorer_id).all())
-    assists = dict(db.session.query(Goal.assist_id, func.count()).filter(Goal.kind == "goal")
+    assists = dict(db.session.query(Goal.assist_id, func.count()).join(Match).filter(Goal.kind == "goal", *finished)
                    .group_by(Goal.assist_id).all())
     apps = dict(db.session.query(Attendance.member_id, func.count())
-                .join(Match).filter(Attendance.vote == "attend", Match.status == "done")
+                .join(Match).filter(Attendance.vote == "attend", *finished)
                 .group_by(Attendance.member_id).all())
     mvps = {}
-    for m in Match.query.filter_by(status="done"):
+    for m in Match.query.filter(*finished):
         if m.mvp_open():  # 마감된 투표만 시즌 MVP에 반영
             continue
         for pid, _ in _mvp_winners(m.id):  # 공동 MVP는 각각 1회
             mvps[pid] = mvps.get(pid, 0) + 1
     rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0), a=assists.get(mb.id, 0),
-                 mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(is_guest=False, is_active=True)]
+                 mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(team_id=team_id, is_guest=False, is_active=True)]
     return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"], -r["apps"]))
+
+
+def _result(ours, theirs):
+    return "승리" if ours > theirs else "무승부" if ours == theirs else "패배"
+
+
+@bp.get("/records")
+@login_required
+def records():
+    team_id = g.me.team_id
+    if request.args.get("view") == "players":
+        return render_template("records.html", season=_season(team_id), player_records=True, tab="record")
+
+    order = request.args.get("order")
+    if order in ("newest", "oldest"):
+        session["record_order"] = order
+    else:
+        order = session.get("record_order", "newest")
+    ordering = (Match.date_time.asc(), Match.id.asc()) if order == "oldest" else (Match.date_time.desc(), Match.id.desc())
+    matches = Match.query.filter(Match.team_id == team_id,
+                                (Match.status == "done") | (Match.date_time <= datetime.now())) \
+        .order_by(*ordering).all()
+    scores = {}
+    scorers = {}
+    match_ids = [m.id for m in matches if m.status == "done"]
+    if match_ids:
+        counts = db.session.query(Goal.match_id, Goal.kind, func.count()).filter(Goal.match_id.in_(match_ids)) \
+            .group_by(Goal.match_id, Goal.kind)
+        for mid, kind, count in counts:
+            score = scores.setdefault(mid, [0, 0])
+            score[0 if kind == "goal" else 1] += count
+        scoring = db.session.query(Goal.match_id, Member.nickname, func.count()) \
+            .join(Member, Goal.scorer_id == Member.id).filter(Goal.match_id.in_(match_ids), Goal.kind == "goal") \
+            .group_by(Goal.match_id, Member.id, Member.nickname).order_by(func.count().desc(), Member.nickname)
+        for mid, name, count in scoring:
+            scorers.setdefault(mid, []).append((name, count))
+    rows = []
+    for m in matches:
+        ours, theirs = scores.get(m.id, (0, 0))
+        rows.append(dict(match=m, ours=ours, theirs=theirs, scorers=scorers.get(m.id, []),
+                         result=_result(ours, theirs) if m.status == "done" else None))
+    return render_template("records.html", rows=rows, order=order, tab="record")
 
 
 @bp.get("/m/<int:mid>/record")
@@ -453,7 +496,8 @@ def record(mid):
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
-                           my_vote=my_vote, season=_season(), tab="record", mvp_open=m.mvp_open(),
+                           my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
+                           tab="record", mvp_open=m.mvp_open(),
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
