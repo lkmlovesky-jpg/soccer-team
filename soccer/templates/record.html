@@ -45,7 +45,18 @@
   <p class="muted small">경기가 끝나면 MVP 투표를 열어요.</p>
   {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>{% endif %}
   {% else %}
-  <p class="muted small">1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표</p>
+  {% if not mvp_open %}
+  <div class="mvpres">
+    <p class="label">🏆 투표 마감 · 총 {{ total }}표</p>
+    {% if winners %}<b>{% for w, c in winners %}{{ w.nickname }}{{ ' · ' if not loop.last }}{% endfor %}</b>
+    <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
+  </div>
+  {% if winners %}<button type="button" class="btn kakao" id="share" data-img="{{ url_for('views.mvp_card', mid=m.id, v=total) }}"
+    data-title="🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}"
+    data-place="{{ m.date_time.month }}/{{ m.date_time.day }} {{ team.name }}{{ ' vs ' ~ m.opponent if m.opponent }} · {{ ours }}:{{ theirs }}" data-btn="기록 보기">카카오톡으로 MVP 결과 공유</button>{% endif %}
+  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}
+  {% else %}
+  <p class="muted small">1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표 · {% if m.mvp_state == 'open' %}운영자가 마감할 때까지{% else %}{{ m.date_time.month }}/{{ m.date_time.day }} 밤 12시 마감{% endif %}</p>
   <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
   {% for a in att|sort(attribute='member.nickname') %}{% set c = tally.get(a.member_id,0) %}
     <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id }}>
@@ -54,6 +65,8 @@
     </button>
   {% endfor %}
   </form>
+  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='close') }}"><button class="btn ghost">지금 투표 마감하기</button></form>{% endif %}
+  {% endif %}
   {% endif %}
 </section>
 
@@ -65,3 +78,6 @@
   </table></div>
 </section>
 {% endblock %}
+{% block script %}{% if kakao_js_key %}
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
+<script>Kakao.init("{{ kakao_js_key }}")</script>{% endif %}{% endblock %}

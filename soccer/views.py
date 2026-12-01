@@ -1,5 +1,6 @@
 import calendar as cal
 from datetime import date, datetime
+from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 from sqlalchemy import func
 from . import weather
@@ -407,6 +408,13 @@ def publish(mid):
 
 
 # ---------- 화면 3: 기록 + MVP ----------
+def _mvp_winners(mid):
+    """[(member_id, 표수)] 최다 득표자 (동점이면 공동 MVP)."""
+    t = db.session.query(MvpVote.candidate_id, func.count()).filter_by(match_id=mid).group_by(MvpVote.candidate_id).all()
+    top = max((c for _, c in t), default=0)
+    return [(pid, c) for pid, c in t if c == top and top]
+
+
 def _season():
     goals = dict(db.session.query(Goal.scorer_id, func.count()).filter(Goal.kind == "goal")
                  .group_by(Goal.scorer_id).all())
@@ -417,11 +425,10 @@ def _season():
                 .group_by(Attendance.member_id).all())
     mvps = {}
     for m in Match.query.filter_by(status="done"):
-        top = (db.session.query(MvpVote.candidate_id, func.count())
-               .filter_by(match_id=m.id).group_by(MvpVote.candidate_id)
-               .order_by(func.count().desc()).first())
-        if top:
-            mvps[top[0]] = mvps.get(top[0], 0) + 1
+        if m.mvp_open():  # 마감된 투표만 시즌 MVP에 반영
+            continue
+        for pid, _ in _mvp_winners(m.id):  # 공동 MVP는 각각 1회
+            mvps[pid] = mvps.get(pid, 0) + 1
     rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0), a=assists.get(mb.id, 0),
                  mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(is_guest=False, is_active=True)]
     return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"], -r["apps"]))
@@ -441,7 +448,9 @@ def record(mid):
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
-                           my_vote=my_vote, season=_season(), tab="record")
+                           my_vote=my_vote, season=_season(), tab="record", mvp_open=m.mvp_open(),
+                           winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
+                           kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
 @bp.post("/m/<int:mid>/goal")
@@ -477,13 +486,39 @@ def finish(mid):
     return redirect(url_for("views.record", mid=mid) + "#mvp")
 
 
+@bp.post("/m/<int:mid>/mvp/<act>")
+@perm_required("lineup")
+def mvp_ctl(mid, act):
+    """운영자: MVP 투표 마감(close) / 재개(open)."""
+    m = db.get_or_404(Match, mid)
+    if act in ("close", "open") and m.status == "done":
+        m.mvp_state = "closed" if act == "close" else "open"
+        db.session.commit()
+    return redirect(url_for("views.record", mid=mid) + "#mvp")
+
+
+@bp.get("/m/<int:mid>/mvp.png")
+def mvp_card(mid):
+    """카톡 공유용 MVP 결과 카드 (로그인 불필요)."""
+    m = db.get_or_404(Match, mid)
+    t = db.session.get(Team, m.team_id)
+    ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
+    gs = Goal.query.filter_by(match_id=mid).all()
+    us = sum(1 for e in gs if e.kind == "goal")
+    r = make_response(card.render_mvp(m, t.name if t else "", ws, us, len(gs) - us))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
+
+
 @bp.post("/m/<int:mid>/mvp")
 @login_required
 def mvp(mid):
     m = db.get_or_404(Match, mid)
     cid = int(request.form["candidate_id"])
-    if m.status != "done" or cid == g.me.id:
-        abort(400)
+    if not m.mvp_open() or cid == g.me.id:
+        flash("MVP 투표가 마감됐어요.") if not m.mvp_open() else None
+        return redirect(url_for("views.record", mid=mid) + "#mvp")
     v = db.session.get(MvpVote, (mid, g.me.id)) or MvpVote(match_id=mid, voter_id=g.me.id)
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
     db.session.add(v)

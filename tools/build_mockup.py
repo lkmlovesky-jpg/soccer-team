@@ -85,6 +85,7 @@ with app.app_context():
         x.opponent = ["FC적폐", "송도유나이티드", "FC적폐", "FC적폐", "청라FC"][i % 5]
     db.session.commit()
     mid, mid2, me_id, other_id = m.id, m2.id, me.id, ms[5].id
+    pmid = Match.query.filter(Match.date_time < now - timedelta(days=1)).order_by(Match.date_time.desc()).first().id
 
 c = app.test_client()
 login = c.get("/login").get_data(as_text=True)
@@ -97,6 +98,7 @@ pages = {"home": c.get("/calendar").get_data(as_text=True),
          "short": c.get(f"/m/{mid2}").get_data(as_text=True),
          "quarters": c.get(f"/m/{mid}/quarters").get_data(as_text=True),
          "record": c.get(f"/m/{mid}/record").get_data(as_text=True),
+         "mvpres": c.get(f"/m/{pmid}/record").get_data(as_text=True),
          "pre": c.get(f"/m/{mid2}/quarters").get_data(as_text=True),
          "mvote": o.get(f"/m/{mid}").get_data(as_text=True),
          "hidden": o.get(f"/m/{mid2}/quarters").get_data(as_text=True),
@@ -107,12 +109,15 @@ pages = {"home": c.get("/calendar").get_data(as_text=True),
                  f"<img src=\"data:image/png;base64,{__import__('base64').b64encode(c.get(f'/m/{mid}/card.png').data).decode()}\" style=\"width:100%;display:block\" alt=\"경기 카드\">"
                  "<div style=\"padding:12px 14px\"><b>12월 1일 (화) 10:00 경기 투표</b><p class=\"muted small\" style=\"margin:4px 0 10px\">송도 문화4지구 축구장</p>"
                  "<span class=\"btn sm\" style=\"display:block;text-align:center\">투표하기</span></div></div>"
+                 "<div class=\"card\" style=\"padding:0;overflow:hidden\">"
+                 f"<img src=\"data:image/png;base64,{__import__('base64').b64encode(c.get(f'/m/{pmid}/mvp.png').data).decode()}\" style=\"width:100%;display:block\" alt=\"MVP 카드\">"
+                 "<div style=\"padding:12px 14px\"><b>🏆 오늘의 MVP</b><span class=\"btn sm\" style=\"display:block;text-align:center;margin-top:10px\">기록 보기</span></div></div>"
                  "<p class=\"muted small\">투표 링크 보내기·참석 독려를 누르면 이 카드가 카톡으로 가요. 링크만 붙여 넣어도 같은 이미지가 미리보기로 떠요.</p></main>"
                  "<script src=\"/static/app.js\"></script>"}
 LABEL = {"home": "일정", "vote": "투표·날씨", "short": "투표 (인원 부족·독려)", "quarters": "스쿼드 (운영자)", "pre": "스쿼드 (배정 전)",
-         "record": "기록·MVP", "mvote": "투표 (팀원 화면)", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인", "card": "카톡 공유 카드"}
+         "record": "기록·MVP", "mvpres": "MVP 결과 (마감)", "mvote": "투표 (팀원 화면)", "hidden": "스쿼드 (팀원, 비공개)", "team": "팀 · 권한", "profile": "첫 프로필 입력", "login": "로그인", "card": "카톡 공유 카드"}
 ROUTE = {"/calendar": "#home", "/": "#vote", "/team": "#team", f"/m/{mid}/quarters": "#quarters", f"/m/{mid}/record": "#record", f"/m/{mid}": "#vote",
-         f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{mid2}": "#short"}
+         f"/m/{mid2}/quarters": "#quarters", f"/m/{mid2}/record": "#record", f"/m/{pmid}/record": "#mvpres", f"/m/{mid2}": "#short"}
 
 
 def body(h, key):

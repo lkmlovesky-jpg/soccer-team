@@ -53,3 +53,29 @@ def render(m, team, n, today=None):
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def render_mvp(m, team, winners, ours, theirs):
+    """MVP 결과 카드. winners: [(이름, 표수)]"""
+    img = Image.new("RGB", (800, 400), INK)
+    d = ImageDraw.Draw(img)
+    d.ellipse([520, -160, 920, 240], outline=Y, width=5)
+    head = _f("BlackHanSans-Regular.ttf", 28)
+    dt = m.date_time
+    vs = f" vs {m.opponent}" if getattr(m, "opponent", None) else ""
+    top = f"{team}{vs}  {dt.month}/{dt.day} ({WEEK[dt.weekday()]})"
+    d.text((40, 32), top, font=_fit(d, top, "BlackHanSans-Regular.ttf", 28, 560), fill=Y)
+    d.text((40, 84), "오늘의 MVP", font=_f("BlackHanSans-Regular.ttf", 44), fill=W)
+    names = ", ".join(n for n, _ in winners) or "투표 없음"
+    d.text((40, 150), names, font=_fit(d, names, "BlackHanSans-Regular.ttf", 96, 700), fill=Y)
+    if winners:
+        sub = f"{winners[0][1]}표" + (", 공동 MVP" if len(winners) > 1 else "")
+        d.text((44, 270), sub, font=_f("NanumGothic-Bold.ttf", 30), fill=W)
+    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
+    foot = _f("NanumGothic-Bold.ttf", 28)
+    d.text((40, 352), f"스코어 {ours} : {theirs}", font=foot, fill=W)
+    t2 = "기록 보러 가기 ›"
+    d.text((760 - d.textlength(t2, font=foot), 352), t2, font=foot, fill=Y)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()

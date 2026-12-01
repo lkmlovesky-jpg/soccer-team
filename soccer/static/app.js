@@ -217,7 +217,7 @@
     if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
       Kakao.Share.sendDefault({objectType: "feed",
         content: {title, description: desc, imageUrl: location.origin + b.dataset.img, imageWidth: 800, imageHeight: 400, link},
-        buttons: [{title: "투표하기", link}]});
+        buttons: [{title: b.dataset.btn || "투표하기", link}]});
     } else {
       try { await navigator.clipboard.writeText(`${title}\n${desc}\n${url}`); b.textContent = "문구를 복사했어요"; }
       catch { b.textContent = url; }
