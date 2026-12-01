@@ -136,7 +136,6 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .ticket-link::after{content:"";position:absolute;inset:0;border-radius:15px}
 .ticket-link:focus-visible{outline:none}
 .ticket-link:is(:active,:focus-visible)::after{box-shadow:inset 0 0 0 2px light-dark(var(--g),#69d79b)}
-.ticket-edit{position:relative;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--g);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ticket .side{display:grid;grid-template-columns:54px;align-content:center;gap:6px;padding:10px 8px;border-left:1px solid var(--line);text-align:center}
 .ticket .side :is(.dd,.my){display:grid;place-items:center;min-height:24px;padding:2px 4px;white-space:nowrap}
 .record-tabs,.record-order{display:flex;gap:4px;padding:4px;background:var(--g2);border-radius:12px}
@@ -154,6 +153,7 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .result-card{background:var(--g);color:#fff;text-align:center}
 .result-card p{margin:0}
 .result-card strong{font-size:36px;vertical-align:middle}
+.result-card .btn.ghost{color:inherit;border-color:rgba(255,255,255,.7)}
 .record-back{color:var(--g);font-weight:700;width:fit-content}
 .record-participants summary{cursor:pointer;font-weight:700}
 .record-participants ul{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;list-style:none}

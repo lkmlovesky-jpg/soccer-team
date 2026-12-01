@@ -6,14 +6,20 @@
   <p>{{ m.date_time|kday }} · {{ m.date_time.strftime('%H:%M') }} · {{ m.place }}</p>
   <p>{{ team.name }} vs {{ m.opponent or '상대팀' }}</p>
   {% if result %}<p><strong>{{ ours }}–{{ theirs }}</strong> <span>{{ result }}</span></p>
+  {% if g.me.can('lineup') and m.team_id == g.me.team_id %}
+  <form method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
+    onsubmit="return confirm('경기를 다시 열까요? 득점과 MVP 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MVP 투표가 일시 중지돼요.')">
+    <button class="btn ghost">경기 다시 열기</button>
+  </form>
+  {% endif %}
   {% else %}<p>결과 입력 대기{% if g.me.can('lineup') and goals %} · 현재 {{ ours }}–{{ theirs }}{% endif %}</p>{% endif %}
 </section>
 
 <section class="card" id="mvp">
   <h2>오늘의 MVP</h2>
   {% if m.status != 'done' %}
-  <p class="muted small">경기가 끝나면 MVP 투표를 열어요.</p>
-  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 · MVP 투표 열기</button></form>{% endif %}
+  <p class="muted small">경기 종료를 확정하면 MVP 투표 상태를 확인할 수 있어요.</p>
+  {% if g.me.can('lineup') and m.team_id == g.me.team_id %}<form method="post" action="{{ url_for('views.finish', mid=m.id) }}"><button class="btn">경기 종료 확정</button></form>{% endif %}
   {% else %}
   {% if not mvp_open %}
   <div class="mvpres">
