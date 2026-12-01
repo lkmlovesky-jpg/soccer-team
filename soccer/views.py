@@ -183,6 +183,13 @@ def settings(mid):
         ll = weather.geocode(m.address or m.place)
         m.lat, m.lon = ll if ll else (None, None)
     db.session.commit()
+    if f.get("calendar_month"):
+        try:
+            month = date.fromisoformat(f'{f["calendar_month"]}-01')
+        except ValueError:
+            return redirect(url_for("views.home"))
+        flash("경기 정보를 저장했어요.")
+        return redirect(url_for("views.home", ym=month.strftime("%Y-%m")))
     return redirect(url_for("views.match", mid=mid))
 
 
