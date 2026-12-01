@@ -17,6 +17,7 @@
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
   <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
 </section>
+{% if g.me.can('lineup') or m.status == 'done' %}<a class="card lineup-link" href="{{ url_for('views.record', mid=m.id) }}"><b>이 경기 기록</b><span class="muted small">경기 결과와 득점 기록 보기 ›</span></a>{% endif %}
 
 {% if m.address or m.lat %}
 <section class="card addr">

@@ -9,7 +9,7 @@
   <div class="grid7 head">{% for d in '일월화수목금토' %}<span>{{ d }}</span>{% endfor %}</div>
   {% for wk in weeks %}<div class="grid7">
     {% for d in wk %}{% set cls = 'day ' ~ ('out ' if d.month != mo else '') ~ ('today' if d == today else '') %}
-    {%- if d in days %}<a class="{{ cls }} has" href="{{ url_for('views.match', mid=days[d]) }}">{{ d.day }}</a>
+    {%- if d in days %}<a class="{{ cls }} has" href="{{ url_for('views.record' if d < today or days[d].status == 'done' else 'views.match', mid=days[d].id) }}">{{ d.day }}</a>
     {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}">{{ d.day }}</button>
     {%- else %}<span class="{{ cls }}">{{ d.day }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
@@ -21,7 +21,7 @@
   <time class="stub" datetime="{{ x.date_time.isoformat() }}">
     <b>{{ '%02d'|format(x.date_time.day) }}</b>
     <span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span>
-    <span class="stub-time">{{ x.date_time|ktime }}</span>
+    <span class="stub-time">{{ x.date_time.strftime('%H:%M') }}</span>
   </time>
   <div class="info">
     <strong><a class="ticket-link" href="{{ url_for('views.match', mid=x.id) }}">{{ x.place }}</a></strong>
