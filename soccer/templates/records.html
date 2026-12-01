@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_match_time.html" import match_time %}
 {% block body %}
 <nav class="record-tabs" aria-label="기록 보기">
   <a href="{{ url_for('views.records') }}" {% if not player_records %}aria-current="page"{% endif %}>경기 기록</a>
@@ -23,13 +24,11 @@
 </section>
 {% else %}<p class="card muted record-empty">표시할 선수가 없어요.</p>{% endif %}
 {% else %}
-{% macro record_card(row) %}{% set x = row.match %}
+{% macro record_card(row, is_today) %}{% set x = row.match %}
 <a class="ticket record-ticket" data-record-order="{{ order }}" href="{{ url_for('views.record', mid=x.id) }}">
-  <time class="stub" datetime="{{ x.date_time.isoformat() }}">
-    <b>{{ x.date_time.strftime('%m.%d') }}</b><span>{{ x.date_time.year }}년</span>
-    <span class="stub-time">{{ x.date_time.strftime('%H:%M') }}</span>
-  </time>
+  {{ match_time(x.date_time) }}
   <div class="info">
+    {% if is_today %}<span class="record-today small">오늘 경기</span>{% endif %}
     <strong>{{ x.opponent or '상대팀 미입력' }}</strong><span class="muted small">{{ x.place }}</span>
     {% if row.scorers %}<span class="muted small">{% for name, count in row.scorers[:2] %}{{ name }} {{ count }}골{{ ' · ' if not loop.last }}{% endfor %}{% if row.scorers|length > 2 %} 외 {{ row.scorers|length - 2 }}명{% endif %}</span>{% endif %}
   </div>
@@ -39,11 +38,19 @@
   </div>
 </a>
 {% endmacro %}
-{% if today_rows %}<h2 class="sec">오늘 경기</h2>
-  {% for row in today_rows %}{{ record_card(row) }}{% endfor %}
-  {% if rows %}<h2 class="sec">지난 경기</h2>{% endif %}
-{% endif %}
-{% for row in rows %}{{ record_card(row) }}
-{% else %}{% if not today_rows %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endif %}{% endfor %}
+{% set period = namespace(year=none, month=none) %}
+{% for row in today_rows + rows %}
+  {% set dt = row.match.date_time %}
+  {% if dt.year != period.year %}
+  <h2 class="record-year">{{ dt.year }}년</h2>
+  {% set period.year = dt.year %}
+  {% set period.month = none %}
+  {% endif %}
+  {% if dt.month != period.month %}
+  <h3 class="record-month">{{ dt.month }}월</h3>
+  {% set period.month = dt.month %}
+  {% endif %}
+  {{ record_card(row, loop.index <= today_rows|length) }}
+{% else %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endfor %}
 {% endif %}
 {% endblock %}

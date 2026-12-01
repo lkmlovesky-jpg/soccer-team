@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block body %}
-{% if hidden %}
+{% if m.cancelled %}
+<section class="card"><h2>취소된 경기</h2><p class="muted">경기 취소를 해제하면 스쿼드를 다시 관리할 수 있어요.</p></section>
+{% elif hidden %}
 <section class="card empty">
   <h2>라인업 준비 중</h2>
   <p class="muted">운영자가 라인업을 공개하면 여기서 볼 수 있어요.</p>
@@ -26,7 +28,7 @@
 </section>
 {% endif %}
 <div class="qtabs five" role="tablist" data-g="q">{% for q in range(1,5) %}<button data-q="{{q}}" class="{{ 'on' if q==1 }}">{{q}}Q</button>{% endfor %}<button data-q="all">전체</button></div>
-{% if admin %}<form method="post" action="{{ url_for('views.swap', mid=m.id) }}" id="swapf" hidden><input name="quarter"><input name="out_id"><input name="in_id"></form>{% endif %}
+{% if admin %}<form method="post" action="{{ url_for('views.swap', mid=m.id) }}" id="swapf" hidden><input name="quarter"><input name="slot"><input name="in_id"></form>{% endif %}
 <div class="qwrap">
 {% for q in range(1,5) %}
 <section class="card qpanel" data-g="q" id="q{{q}}" {{ 'hidden' if q != 1 }}>
@@ -35,7 +37,8 @@
   <div class="pitch">
     {% for line in formations[m.formation] %}
     <div class="line">{% for s in line %}{% set r = by_q[q].get(s) %}
-      <span class="pl {{ 'off' if r and not names[r.member_id].plays(GROUP[s]) }} {{ 'me' if r and r.member_id == g.me.id }}" data-slot="{{ s }}" data-g="{{ GROUP[s] }}" data-pid="{{ r.member_id if r else '' }}" data-pp="{{ ([names[r.member_id].position] + names[r.member_id].prefs|list)|join(',') if r else '' }}"><i class="pos {{ GROUP[s] }}">{{ s }}</i><b class="tk">{{ names[r.member_id].nickname if r else '-' }}</b></span>
+      {% set player = r and names.get(r.member_id) %}
+      <span class="pl {{ 'off' if player and not player.plays(GROUP[s]) }} {{ 'me' if player and player.id == g.me.id }}" data-slot="{{ s }}" data-g="{{ GROUP[s] }}" data-pid="{{ player.id if player else '' }}" data-pp="{{ ([player.position] + player.prefs|list)|join(',') if player else '' }}"{% if r and r.pinned %} data-pinned{% endif %}><i class="pos {{ GROUP[s] }}">{{ s }}</i><b class="tk">{{ player.nickname if player else '-' }}</b>{% if r and r.pinned %}<small class="pin-label">고정</small>{% endif %}</span>
     {% endfor %}</div>
     {% endfor %}
   </div>
@@ -45,9 +48,26 @@
     <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b>{% if b.note %}<em class="ntag {{ b.note }}">{{ NOTES[b.note] }}</em>{% endif %}{% if b.leave %}<em class="ntag leave">{{ b.leave }}쿼 조퇴</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
   </div>
   </div>
+  {% if admin and by_q[q] %}
+  <details class="more squad-pins">
+    <summary>자리 고정{% if by_q[q].values()|selectattr('pinned')|list|length %} · {{ by_q[q].values()|selectattr('pinned')|list|length }}명{% endif %}</summary>
+    {% for slot, assignment in by_q[q].items() %}
+    <form class="row between" method="post" action="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot=slot) }}">
+      <span>{{ slot }} · {{ names[assignment.member_id].nickname if assignment.member_id in names else '참석 취소' }}</span>
+      <button class="btn sm ghost" name="pinned" value="{{ '0' if assignment.pinned else '1' }}">{{ '고정 해제' if assignment.pinned else '고정' }}</button>
+    </form>
+    {% endfor %}
+  </details>
+  {% endif %}
 </section>
 {% endfor %}
 </div>
+{% if admin %}
+<form method="post" action="{{ url_for('views.clear_quarters', mid=m.id) }}"
+  onsubmit="return confirm('1~4쿼터 배정과 자리 고정을 모두 초기화할까요? 참석과 경기 기록은 유지돼요.')">
+  <button class="btn ghost danger">스쿼드 배정 초기화</button>
+</form>
+{% endif %}
 {% elif admin %}
 <section class="card">
   {% if partial %}<p class="muted small">참석한 선수만 배정하고, 맞는 선수가 없는 포지션은 비워 둬요.</p>{% endif %}

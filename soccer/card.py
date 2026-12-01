@@ -12,7 +12,7 @@ G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255),
 
 def share_version(match, team_name):
     fields = (match.date_time.isoformat(), match.place, match.address,
-              match.opponent, match.formation, match.max_attend, team_name)
+              match.opponent, match.formation, match.max_attend, match.cancelled, team_name)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
 
 
@@ -41,7 +41,7 @@ def render(m, team, n, today=None):
     head = _f("BlackHanSans-Regular.ttf", 28)
     d.text((40, 32), team, font=head, fill=Y)
     dd = ((m.date_time.date() - (today or datetime.now().date())).days)
-    tag = "D-DAY" if dd == 0 else (f"D-{dd}" if dd > 0 else "종료")
+    tag = "경기 취소" if m.cancelled else "D-DAY" if dd == 0 else (f"D-{dd}" if dd > 0 else "종료")
     tf = _f("BlackHanSans-Regular.ttf", 26)
     tw = d.textlength(tag, font=tf)
     d.rounded_rectangle([760 - tw - 24, 28, 760, 68], radius=10, fill=Y)

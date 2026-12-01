@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block body %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
+{% if m.cancelled %}
+<section class="card"><h1>취소된 경기</h1><p class="muted">경기 취소를 해제하면 기록을 다시 볼 수 있어요.</p></section>
+{% else %}
 <section class="card result-card">
   <div class="row between">
     <h1>경기 결과</h1>
@@ -102,7 +105,7 @@
   <ul>{% for a in att|sort(attribute='member.nickname') %}<li>{{ a.member.nickname }}</li>{% endfor %}</ul>
   {% else %}<p class="muted small">등록된 참가 선수가 없어요.</p>{% endif %}
 </details>
-{% endblock %}
+{% endif %}{% endblock %}
 {% block script %}{% if kakao_js_key %}
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
 <script>Kakao.init("{{ kakao_js_key }}")</script>{% endif %}{% endblock %}

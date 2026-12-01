@@ -47,7 +47,7 @@ def create_app(config="config.Config"):
     def ctx():
         from .models import Match, match_now
         # 하단 탭용: 다가오는 경기(없으면 최근 경기)
-        nav_m = (Match.query.filter(Match.date_time >= match_now().replace(hour=0, minute=0, second=0, microsecond=0))
+        nav_m = (Match.query.filter(Match.cancelled.is_(False), Match.date_time >= match_now().replace(hour=0, minute=0, second=0, microsecond=0))
                  .order_by(Match.date_time).first()
                  or Match.query.order_by(Match.date_time.desc()).first())
         return {"nav_m": nav_m, "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": Team.query.first()}

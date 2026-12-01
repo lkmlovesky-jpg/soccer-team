@@ -1,0 +1,7 @@
+{% macro match_time(dt) %}
+<time class="stub" datetime="{{ dt.isoformat() }}">
+  <b>{{ '%02d'|format(dt.day) }}</b>
+  <span class="stub-weekday">{{ '월화수목금토일'[dt.weekday()] }}요일</span>
+  <span class="stub-time">{{ dt|ktime }}</span>
+</time>
+{% endmacro %}
