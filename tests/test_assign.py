@@ -47,9 +47,27 @@ def test_q1_manual_invalid():
         assign(roster(16), q1_ids=[0, 1, 2])
 
 
-def test_too_few_needs_guest():
-    with pytest.raises(AssignError, match="용병 1명"):
-        assign(roster(14))
+def test_partial_lineup_keeps_unavailable_positions_empty():
+    players = [Player(1, "DF"), Player(2, "MF"), Player(3, "FW", leave=3)]
+    res = assign(players)
+    assert res[1] == res[2] == {1: "DF", 2: "MF", 3: "FW"}
+    assert res[3] == res[4] == {1: "DF", 2: "MF"}
+
+
+def test_fourteen_players_use_only_actual_attendees():
+    players = roster(14)
+    res = assign(players, q1_ids=[0, 2, 8])
+    assert set(res[1]) == {0, 2, 8}
+    assert set(summary(res)) == {p.id for p in players}
+
+
+def test_partial_lineup_when_players_leave_early():
+    players = roster(15)
+    for player in players[:5]:
+        player.leave = 4
+    res = assign(players)
+    assert len(res[4]) <= 10
+    assert not set(res[4]) & {p.id for p in players[:5]}
 
 
 def test_too_many():

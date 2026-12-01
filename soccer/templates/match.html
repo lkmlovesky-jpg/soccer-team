@@ -7,9 +7,17 @@
 <section class="card hero {{ 'wx' if w }}">
   <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
-  <h1 class="place">{{ m.place }}</h1>
-  {% if m.opponent %}<p class="vs">vs <b>{{ m.opponent }}</b>
-    <span>{% if h2h and (h2h.w + h2h.d + h2h.l) %}상대 전적 {{ h2h.w }}승 {{ h2h.d }}무 {{ h2h.l }}패{% else %}첫 대결{% endif %}</span></p>{% endif %}
+  <h2 class="place">{{ m.place }}</h2>
+  {% if m.opponent %}
+  <div class="matchup">
+    <div class="matchup-sticker">
+      <span class="matchup-vs" aria-hidden="true">VS</span>
+      <div><b class="matchup-name"><span class="sr-only">상대팀 </span>{{ m.opponent }}</b>
+        <span class="matchup-record">{% if h2h and (h2h.w + h2h.d + h2h.l) %}{{ h2h.w }}승 {{ h2h.d }}무 {{ h2h.l }}패{% else %}첫 대결{% endif %}</span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
   {% if w %}<div class="hw" aria-label="경기 시간 날씨">{{ wicon(w.icon, 40) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b>
     <span>{{ w.text }}</span><small>{{ w.tmin }}~{{ w.tmax }}° · {{ w.rain_txt }}</small></div>
   {% if w.tip %}<p class="htip">{{ w.tip }}</p>{% endif %}
@@ -47,14 +55,7 @@
   {% if admin %}
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
   {% if n < MIN_N %}
-  <div class="warn">
-    <b>용병 {{ MIN_N - n }}명이 더 필요해요</b>
-    <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
-      <input name="nickname" placeholder="용병 이름" required>
-      <select name="position">{% for p in positions %}<option {{ 'selected' if p == 'DF' }}>{{p}}</option>{% endfor %}</select>
-      <button class="btn sm">추가</button>
-    </form>
-  </div>
+  <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
   {% else %}<p class="ok small">3쿼터 {{ [44 - 2*n, 0]|max }}명 · 2쿼터 {{ [3*n - 44, n]|min }}명 출전 예정</p>{% endif %}
   {% endif %}
   {% set gs = att|selectattr('member.is_guest')|list %}
@@ -84,7 +85,7 @@
   </dialog>{% endfor %}
   {% endif %}
   {% if absent %}<p class="muted small">불참 {{ absent|length }}명 · {% for a in absent %}{{ a.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
-  {% if admin and n >= MIN_N %}
+  {% if admin %}
   <details class="more"><summary>용병 추가</summary>
     <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
       <input name="nickname" placeholder="용병 이름" required>

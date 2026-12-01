@@ -5,7 +5,7 @@ from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, 
 from sqlalchemy import func
 from holidays import country_holidays
 from . import weather
-from .assign import AssignError, Player, assign, MIN_N
+from .assign import AssignError, Player, assign, MIN_N, partial_lineup
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
@@ -294,7 +294,8 @@ def quarters(mid):
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
     po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
     roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
-    return render_template("quarters.html", m=m, att=att, roster=roster, by_q=by_q, rows=rows, played=played, qs=qs,
+    partial = partial_lineup([Player(a.member_id, a.member.position, leave=a.leave or 0) for a in att])
+    return render_template("quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows, played=played, qs=qs,
                            names=names, n=len(att), hidden=hidden, NOTES=NOTES, formations=FORMATIONS,
                            GROUP=GROUP, fmjson=fmjson, tab="quarters")
 
@@ -304,12 +305,25 @@ def quarters(mid):
 def set_note(mid, member_id):
     """일찍옴/늦음/조퇴 표시 (같은 걸 다시 누르면 해제)."""
     a = db.get_or_404(Attendance, (mid, member_id))
-    x = request.form.get("note", "")
-    if x in NOTES:  # 일찍옴/늦음 (다시 누르면 해제)
+    if a.note in ("leave2", "leave3", "leave4"):
+        a.leave, a.note = a.leave or int(a.note[-1]), None
+    f = request.form
+    x = f.get("note", "")
+    if "arrival" in f:
+        if f["arrival"] not in ("", *NOTES):
+            abort(400)
+        a.note = f["arrival"] or None
+    elif "leave" in f:
+        if f["leave"] not in ("", "2", "3", "4"):
+            abort(400)
+        a.leave = int(f["leave"]) if f["leave"] else None
+    elif x in NOTES:  # 일찍옴/늦음 (다시 누르면 해제)
         a.note = None if x == a.note else x
     else:  # 조퇴 쿼터 (leave2~4, 그 외는 해제)
         a.leave = int(x[5:]) if x in ("leave2", "leave3", "leave4") else None
     db.session.commit()
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(note=a.note, leave=a.leave)
     return redirect(url_for("views.quarters", mid=mid))
 
 
@@ -323,31 +337,6 @@ def _save_assignment(m, res):
             db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
 
 
-def _fill_guests(m, att, tgt):
-    """참석 15명 미만이면 '용병1, 용병2...'를 자동 추가. 비어 있는 포지션(GK 우선)부터, 나머지는 DF."""
-    need = MIN_N - len(att)
-    if need <= 0:
-        return []
-    have = {}
-    for a in att:
-        have[a.member.position] = have.get(a.member.position, 0) + 1
-    order = [gp for gp in ("GK", "DF", "MF", "FW") for _ in range(max(tgt.get(gp, 0) - have.get(gp, 0), 0))]
-    used = {a.member.nickname for a in att}
-    added, k = [], 1
-    for i in range(need):
-        while f"용병{k}" in used:
-            k += 1
-        used.add(f"용병{k}")
-        gm = Member(team_id=m.team_id, nickname=f"용병{k}", is_guest=True, invited_by_id=g.me.id,
-                    position=order[i] if i < len(order) else "DF")
-        db.session.add(gm)
-        db.session.flush()
-        Attendance.cast(m.id, gm.id, "attend")
-        added.append(gm)
-    db.session.flush()
-    return added
-
-
 @bp.post("/m/<int:mid>/assign")
 @perm_required("lineup")
 def do_assign(mid):
@@ -356,12 +345,6 @@ def do_assign(mid):
         m.formation = request.form["formation"]
     att = _attendees(m)
     q1 = [int(x) for x in request.form.getlist("q1")] or None
-    added = _fill_guests(m, att, target(m.formation))
-    if added:
-        att = _attendees(m)
-        if q1 is not None and len(q1) < 11:  # 1쿼터 빈자리는 새 용병으로
-            q1 += [x.id for x in added][:11 - len(q1)]
-        flash(f"인원이 부족해서 {', '.join(x.nickname for x in added)}을(를) 넣었어요. 참석자 목록에서 이름을 바꿀 수 있어요.")
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
                       a.leave or 0) for i, a in enumerate(att)]
     try:
@@ -377,6 +360,10 @@ def do_assign(mid):
         if p.isdigit() and s:
             mp[int(p)] = s
     fslots = {s for line in FORMATIONS[m.formation] for s in line}
+    if partial_lineup(players):
+        choices = {p.id: p.choices for p in players}
+        if any(GROUP.get(slot) not in choices.get(pid, ()) for pid, slot in mp.items()):
+            mp = {}
     if mp and set(mp) == set(res[1]) and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots:
         db.session.flush()
         for r in QuarterAssignment.query.filter_by(match_id=m.id, quarter=1):

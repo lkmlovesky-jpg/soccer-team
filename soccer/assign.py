@@ -31,11 +31,11 @@ class Player:
         return (self.position,) + tuple(c for c in self.prefs if c and c != self.position)
 
 
-def _slots(players, target):
+def _slots(players, target, *, keep_vacant=False):
     """선발된 11명에 포지션 슬롯 부여. 1순위 → 2순위 → 3순위 선호 포지션 차례로, 남으면 빈 슬롯으로."""
     left = dict(target)
     out = {}
-    ps = sorted(players, key=lambda p: p.order)
+    ps = list(players) if keep_vacant else sorted(players, key=lambda p: p.order)
     if left.get("GK") and not any(p.position == "GK" for p in ps):  # 주 GK가 없으면 GK 선호자 먼저
         gk = min((p for p in ps if "GK" in p.choices), key=lambda p: (p.choices.index("GK"), p.order), default=None)
         if gk:
@@ -49,6 +49,8 @@ def _slots(players, target):
             if left.get(c, 0) > 0:
                 out[p.id] = c
                 left[c] -= 1
+    if keep_vacant:
+        return out
     extra = [p for p in ps if p.id not in out]
     open_slots = [pos for pos in ("GK", "DF", "MF", "FW") for _ in range(left[pos])]
     for p, pos in zip(extra, open_slots):
@@ -76,29 +78,35 @@ def _pick(cands, n, played, target, base=()):
     return chosen
 
 
+def partial_lineup(players):
+    return len(players) < MIN_N or any(
+        sum(p.plays_in(q) for p in players) < PER_Q for q in range(2, QUARTERS + 1)
+    )
+
+
 def assign(players, q1_ids=None, target=None):
     """반환: {quarter: {player_id: 그룹 슬롯}}.  q1_ids: 1쿼터 수동 지정(11명).
     target: 포메이션 그룹 인원 (기본 4-4-2)."""
     target = target or TARGET
     n = len(players)
-    if n < MIN_N:
-        raise AssignError(f"참석 {n}명: 용병 {MIN_N - n}명 이상 추가가 필요해요")
+    if not n:
+        raise AssignError("참석한 선수가 있어야 배정할 수 있어요")
     if n > MAX_N:
         raise AssignError(f"참석 {n}명: 최대 {MAX_N}명까지 가능해요")
-    for q in range(2, QUARTERS + 1):
-        if sum(p.plays_in(q) for p in players) < PER_Q:
-            raise AssignError(f"조퇴 인원이 많아 {q}쿼터 11명을 채울 수 없어요")
+    partial = partial_lineup(players)
     mn = {p.id: min(2, sum(p.plays_in(q) for q in range(1, QUARTERS + 1))) for p in players}  # 최소 출전
     by_id = {p.id: p for p in players}
     played = {p.id: 0 for p in players}
 
     if q1_ids is not None:
-        if len(set(q1_ids)) != PER_Q or not set(q1_ids) <= by_id.keys():
-            raise AssignError("1쿼터는 참석자 중 11명을 지정해야 해요")
+        if (len(set(q1_ids)) != len(q1_ids) or not set(q1_ids) <= by_id.keys()
+                or len(q1_ids) > PER_Q or (not partial and len(q1_ids) != PER_Q)):
+            raise AssignError("1쿼터는 참석자 중 최대 11명을 선택해 주세요" if partial
+                              else "1쿼터는 참석자 중 11명을 지정해야 해요")
         q1 = [by_id[i] for i in q1_ids]
     else:
         ordered = sorted(players, key=lambda p: p.order)
-        q1 = ordered[:PER_Q]
+        q1 = ordered if partial else ordered[:PER_Q]
         gks = [p for p in ordered[PER_Q:] if p.position == "GK"]
         if not gks:
             gks = [p for p in ordered[PER_Q:] if "GK" in p.choices]
@@ -109,6 +117,9 @@ def assign(players, q1_ids=None, target=None):
     for q in range(1, QUARTERS + 1):
         if q == 1:
             sel = q1
+        elif partial:
+            sel = sorted((p for p in players if p.plays_in(q)),
+                         key=lambda p: (played[p.id], p.leave or 9, p.order))
         else:
             avail = lambda p: sum(p.plays_in(x) for x in range(q, QUARTERS + 1))  # 남은 출전 가능 쿼터
             ok = [p for p in players if p.plays_in(q)]
@@ -118,9 +129,9 @@ def assign(players, q1_ids=None, target=None):
                 raise AssignError("1쿼터 구성(또는 조퇴 인원) 때문에 전원 2쿼터 출전이 불가능해요")
             cands = [p for p in ok if p not in must and played[p.id] < 3]
             sel = must + _pick(cands, PER_Q - len(must), played, target, must)
-        for p in sel:
-            played[p.id] += 1
-        result[q] = _slots(sel, target)
+        result[q] = _slots(sel, target, keep_vacant=partial)
+        for pid in result[q]:
+            played[pid] += 1
     return result
 
 
