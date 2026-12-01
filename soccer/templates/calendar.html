@@ -9,10 +9,14 @@
   </div>
   <div class="grid7 head">{% for d in '일월화수목금토' %}<span>{{ d }}</span>{% endfor %}</div>
   {% for wk in weeks %}<div class="grid7">
-    {% for d in wk %}{% set cls = 'day ' ~ ('out ' if d.month != mo else '') ~ ('today' if d == today else '') %}
-    {%- if d in days %}{% set finished = days[d].status == 'done' %}<a class="{{ cls }} has {{ 'finished' if finished }}" data-calendar-link aria-label="{{ d|kday }} {{ '종료 경기' if finished else '경기 일정' }}" href="{{ url_for('views.record' if d < today or finished else 'views.match', mid=days[d].id, calendar=calendar_key) }}">{{ d.day }}</a>
-    {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}">{{ d.day }}</button>
-    {%- else %}<span class="{{ cls }}">{{ d.day }}</span>{% endif %}{% endfor %}
+    {% for d in wk %}
+    {% set holiday = public_holidays.get(d) %}
+    {% set cls = 'day' ~ (' out' if d.month != mo else '') ~ (' today' if d == today else '') ~ (' holiday' if holiday else '') %}
+    {% set date_label = (d|kday) ~ (' · ' ~ holiday if holiday else '') %}
+    {% set day_content %}{{ d.day }}{% if holiday %}<small class="holiday-name" title="{{ holiday }}">{{ holiday }}</small>{% endif %}{% endset %}
+    {%- if d in days %}{% set finished = days[d].status == 'done' %}<a class="{{ cls }} has {{ 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '종료 경기' if finished else '경기 일정' }}" href="{{ url_for('views.record' if d < today or finished else 'views.match', mid=days[d].id, calendar=calendar_key) }}">{{ day_content }}</a>
+    {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}" aria-label="{{ date_label }} · 경기 만들기">{{ day_content }}</button>
+    {%- else %}<span class="{{ cls }}">{{ day_content }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
   {% if days %}<div class="calendar-legend muted small"><span>● 일정</span><span>○ 종료</span></div>{% endif %}
 </section>

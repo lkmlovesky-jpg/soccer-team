@@ -3,11 +3,12 @@ from datetime import date, datetime
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
+from holidays import country_holidays
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES)
+from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
 from . import card
 
 bp = Blueprint("views", __name__)
@@ -46,7 +47,7 @@ def _h2h(m):
 
 
 def _today():
-    return datetime.now().date()  # 서버 TZ=Asia/Seoul 가정
+    return match_now().date()
 
 
 # ---------- 홈: 달력 일정 ----------
@@ -73,6 +74,7 @@ def home():
     session["calendar_month"] = f"{y:04d}-{mo:02d}"
     weeks = cal.Calendar(firstweekday=6).monthdatescalendar(y, mo)
     first, last = weeks[0][0], weeks[-1][-1]  # 앞뒤 달 칸까지 표시
+    public_holidays = country_holidays("KR", years={first.year, last.year}, language="ko")
     ms = Match.query.filter(func.date(Match.date_time) >= first,
                             func.date(Match.date_time) <= last).order_by(Match.date_time).all()
     days = {}
@@ -85,7 +87,7 @@ def home():
     mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)}
     prev = f"{y - (mo == 1)}-{12 if mo == 1 else mo - 1:02d}"
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
-    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t,
+    return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, public_holidays=public_holidays,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
                            last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first(),
@@ -457,7 +459,7 @@ def records():
     else:
         order = session.get("record_order", "newest")
     ordering = (Match.date_time.asc(), Match.id.asc()) if order == "oldest" else (Match.date_time.desc(), Match.id.desc())
-    now = datetime.now()
+    now = match_now()
     end_of_today = datetime.combine(now.date(), datetime.max.time())
     matches = Match.query.filter(Match.team_id == team_id,
                                 (Match.status == "done") | (Match.date_time <= end_of_today)) \

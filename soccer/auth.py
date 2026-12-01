@@ -1,6 +1,6 @@
 from datetime import timedelta
 from functools import wraps
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import requests
 from flask import (Blueprint, abort, current_app as app, redirect, render_template,
@@ -18,7 +18,7 @@ def login_required(f):
         if not g.me:
             session["next"] = request.path
             mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
-            return redirect(url_for("auth.login", m=mid) if mid else url_for("auth.login"))
+            return redirect(url_for("auth.login", m=mid, v=request.args.get("v")) if mid else url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
             return redirect(url_for("auth.profile"))
         return f(*a, **k)
@@ -84,10 +84,16 @@ def kakao_callback():
 @bp.get("/as-member")
 @login_required
 def as_member():
-    """운영자: 팀원 화면으로 보기 켜기/끄기."""
-    if g.me.is_admin:
-        session["as_member"] = not session.get("as_member")
-    return redirect(request.referrer or url_for("views.index"))
+    if not g.me.is_admin:
+        abort(403)
+    mode = request.args.get("mode")
+    if mode not in ("operator", "member"):
+        abort(400)
+    session["as_member"] = mode == "member"
+    previous = urlsplit(request.referrer or "")
+    if previous.netloc == request.host and previous.path.startswith("/") and not previous.path.startswith("//"):
+        return redirect(previous.path + ("?" + previous.query if previous.query else ""))
+    return redirect(url_for("views.index"))
 
 
 @bp.get("/auth/dev/<int:mid>")

@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% from "_icons.html" import wicon %}
 {% block body %}
 {% set admin = g.me.can('schedule') %}
+{% set version = share_version(m, team.name) %}
+{% set share_url = url_for('views.match', mid=m.id, v=version) %}
+{% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
 <section class="card hero {{ 'wx' if w }}">
   <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
@@ -95,11 +98,11 @@
 <section class="card">
   <div class="row between"><h2>미투표 {{ pending|length }}명</h2></div>
   <p class="muted small">{% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
-  {% if g.me.can('schedule') %}<button type="button" class="btn ghost" id="nudge" data-img="{{ url_for('views.match_card', mid=m.id, v=n) }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>{% endif %}
+  {% if g.me.can('schedule') %}<button type="button" class="btn ghost" id="nudge" data-img="{{ share_image }}" data-url="{{ share_url }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>{% endif %}
 </section>
 {% endif %}
 
-{% if admin %}<button class="btn kakao" id="share" data-img="{{ url_for('views.match_card', mid=m.id, v=n) }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>{% endif %}
+{% if admin %}<button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>{% endif %}
 
 {% if admin %}
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}

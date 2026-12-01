@@ -1,5 +1,16 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const screenSwitch = $(".screen-switch");
+  if (screenSwitch) {
+    document.addEventListener("click", event => {
+      if (!screenSwitch.contains(event.target)) screenSwitch.open = false;
+    });
+    screenSwitch.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !screenSwitch.open) return;
+      screenSwitch.open = false;
+      $("summary", screenSwitch).focus();
+    });
+  }
   const store = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
                  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
   // 쿼터 탭 (data-g 그룹별)
@@ -246,7 +257,8 @@
   });
   // 카카오톡 공유: 투표 링크 / 참석 독려
   const share = async (b, title, desc) => {
-    const url = location.href.split("#")[0], link = {mobileWebUrl: url, webUrl: url};
+    const url = b.dataset.url ? new URL(b.dataset.url, location.origin).href : location.href.split("#")[0];
+    const link = {mobileWebUrl: url, webUrl: url};
     if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
       Kakao.Share.sendDefault({objectType: "feed",
         content: {title, description: desc, imageUrl: location.origin + b.dataset.img, imageWidth: 800, imageHeight: 400, link},

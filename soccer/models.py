@@ -1,8 +1,15 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from flask import has_request_context, session
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
+KOREA_TIME = ZoneInfo("Asia/Seoul")
+
+
+def match_now():
+    """Return the current time in the same local format as stored match times."""
+    return datetime.now(KOREA_TIME).replace(tzinfo=None)
 
 POSITIONS = ("GK", "DF", "MF", "FW")
 MAX_MEMBERS = 20
@@ -78,7 +85,7 @@ class Match(db.Model):
         """경기 종료 후 열리고, 당일 23:59:59에 자동 마감. 운영자가 마감/재개하면 그게 우선."""
         if self.status != "done" or self.mvp_state == "closed":
             return False
-        return self.mvp_state == "open" or (now or datetime.now()) <= self.mvp_deadline()
+        return self.mvp_state == "open" or (now or match_now()) <= self.mvp_deadline()
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
     address = db.Column(db.String(200))
