@@ -17,20 +17,29 @@
 
 <h2 class="sec">다가오는 경기</h2>
 {% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}
-<a class="ticket" href="{{ url_for('views.match', mid=x.id) }}">
-  <div class="stub"><b>{{ '%02d'|format(x.date_time.day) }}</b><span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span></div>
+<article class="ticket">
+  <time class="stub" datetime="{{ x.date_time.isoformat() }}">
+    <b>{{ '%02d'|format(x.date_time.day) }}</b>
+    <span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span>
+    <span class="stub-time">{{ x.date_time|ktime }}</span>
+  </time>
   <div class="info">
-    <strong>{{ x.place }}</strong>
-    <span>{{ x.date_time|ktime }}</span>
-    <span class="muted small">{{ x.address or '' }}</span>
+    <strong><a class="ticket-link" href="{{ url_for('views.match', mid=x.id) }}">{{ x.place }}</a></strong>
+    {% if x.address %}<span class="muted small">{{ x.address }}</span>{% endif %}
     {% if x.opponent %}<span class="vsl">vs {{ x.opponent }}</span>{% endif %}
   </div>
   <div class="side">
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
     <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'참석','absent':'불참'}.get(mine.get(x.id), '미투표') }}</span>
     <span class="small"><b>{{ cnt.get(x.id, 0) }}</b>/{{ x.max_attend }}</span>
+    {% if g.me.can('schedule') %}<button type="button" class="ticket-edit" data-open="edit-{{ x.id }}" aria-label="{{ x.date_time|kday }} {{ x.place }} 경기 수정">수정</button>{% endif %}
   </div>
-</a>
+</article>
+{% if g.me.can('schedule') %}
+  {% with m=x, edit_id='edit-' ~ x.id, calendar_month='%04d-%02d'|format(y, mo) %}
+    {% include "_edit_match.html" %}
+  {% endwith %}
+{% endif %}
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
 
 {% if g.me.can('schedule') %}

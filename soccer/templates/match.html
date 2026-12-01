@@ -102,33 +102,7 @@
 {% if admin %}<button class="btn kakao" id="share" data-img="{{ url_for('views.match_card', mid=m.id, v=n) }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>{% endif %}
 
 {% if admin %}
-<dialog id="editm" class="sheet">
-  <form method="post" action="{{ url_for('views.settings', mid=m.id) }}" class="form">
-    <div class="row between"><h2>경기 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
-    <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
-      data-lname="{{ m.place }}" data-laddr="{{ m.address or '' }}" data-llat="{{ m.lat or '' }}" data-llon="{{ m.lon or '' }}">
-      <input class="big" name="place" value="{{ m.place }}" placeholder="구장 검색" aria-label="구장 이름" autocomplete="off" required>
-      <ul class="plist" hidden></ul>
-      <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
-      <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
-    </div>
-    <label for="sop">상대팀</label><input id="sop" name="opponent" value="{{ m.opponent or '' }}" placeholder="예: FC적폐 (없으면 비워두기)" list="opps" maxlength="40" autocomplete="off">
-    <datalist id="opps">{% for o in opps %}<option value="{{ o }}">{% endfor %}</datalist>
-    <div class="two">
-      <div><label for="sd">날짜</label><input id="sd" type="date" name="date" value="{{ m.date_time.strftime('%Y-%m-%d') }}" required></div>
-      <div><label for="st">시작 시간</label><input id="st" type="time" name="time" value="{{ m.date_time.strftime('%H:%M') }}" required></div>
-    </div>
-    <div class="two">
-      <div><label for="sfm">포메이션</label><select id="sfm" name="formation">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-      <div><label for="smx">참석 정원</label><input id="smx" name="max_attend" type="number" value="{{ m.max_attend }}" min="11" max="30"></div>
-    </div>
-    <button class="btn">저장</button>
-  </form>
-  <form method="post" action="{{ url_for('views.delete_match', mid=m.id) }}" class="delm"
-    onsubmit="return confirm('이 경기를 삭제할까요?\n투표·스쿼드·기록이 모두 지워지고 되돌릴 수 없어요.')">
-    <button class="btn ghost danger">경기 삭제</button>
-  </form>
-</dialog>
+{% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
 <div class="votebar {{ 'done' if mine }}">
   {% if mine %}<button type="button" class="vdone {{ mine.vote }}" onclick="this.parentElement.classList.remove('done')">

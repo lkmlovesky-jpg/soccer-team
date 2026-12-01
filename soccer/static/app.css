@@ -128,9 +128,16 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .ticket .stub{background:var(--g);color:#fff;display:grid;place-content:center;text-align:center;gap:2px;border-right:2px dashed rgba(255,255,255,.5)}
 .ticket .stub b{font:34px/1 "Black Han Sans",sans-serif}
 .ticket .stub span{font-size:12px}
+.ticket .stub-time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ticket .info{display:grid;gap:2px;padding:12px;align-content:center}
 .ticket .info strong{font-size:17px}
-.ticket .side{display:grid;justify-items:center;align-content:center;gap:6px;padding:12px;border-left:1px solid var(--line);min-width:70px}
+.ticket{position:relative}
+.ticket-link{color:inherit;text-decoration:none}
+.ticket-link::after{content:"";position:absolute;inset:0}
+.ticket-link:focus-visible::after{outline:2px solid var(--g);outline-offset:-3px;border-radius:inherit}
+.ticket-edit{position:relative;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--g);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.ticket .side{display:grid;grid-template-columns:54px;align-content:center;gap:6px;padding:10px 8px;border-left:1px solid var(--line);text-align:center}
+.ticket .side :is(.dd,.my){display:grid;place-items:center;min-height:24px;padding:2px 4px;white-space:nowrap}
 .my{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 .my.attend{background:var(--g);color:#fff}
 .my.absent{background:var(--line)}

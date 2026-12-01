@@ -255,6 +255,6 @@
   } catch {}
   document.addEventListener("submit", e => {
     if ((e.target.method || "").toLowerCase() !== "post") return;
-    try { sessionStorage.setItem(SK, JSON.stringify({y: scrollY, t: Date.now()})); } catch {}
+    try { sessionStorage.setItem(SK, JSON.stringify({y: document.body.classList.contains("locked") ? lockY : scrollY, t: Date.now()})); } catch {}
   });
 }
