@@ -68,6 +68,17 @@ class Match(db.Model):
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
     date_time = db.Column(db.DateTime, nullable=False)
     place = db.Column(db.String(100), nullable=False)
+    opponent = db.Column(db.String(40))  # 상대팀 이름
+    mvp_state = db.Column(db.String(10))  # MVP 투표: None 자동(경기 당일 밤 마감) / closed 수동 마감 / open 수동 재개
+
+    def mvp_deadline(self):
+        return datetime.combine(self.date_time.date(), datetime.max.time().replace(microsecond=0))
+
+    def mvp_open(self, now=None):
+        """경기 종료 후 열리고, 당일 23:59:59에 자동 마감. 운영자가 마감/재개하면 그게 우선."""
+        if self.status != "done" or self.mvp_state == "closed":
+            return False
+        return self.mvp_state == "open" or (now or datetime.now()) <= self.mvp_deadline()
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
     address = db.Column(db.String(200))

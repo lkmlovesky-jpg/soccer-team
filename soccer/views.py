@@ -1,5 +1,6 @@
 import calendar as cal
 from datetime import date, datetime
+from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 from sqlalchemy import func
 from . import weather
@@ -20,6 +21,28 @@ def _attendees(match):
             a.leave, a.note = int(a.note[5:]), None
     rank = lambda a: 0 if a.note == "early" else 3 if a.note == "late" else 1 if a.leave else 2  # 1쿼터 우선순위
     return sorted(rows, key=lambda a: (rank(a), a.voted_at))
+
+
+def _opponents(team_id):
+    """예전에 입력한 상대팀 이름들 (입력 자동완성용)."""
+    return [x for (x,) in db.session.query(Match.opponent).filter(Match.team_id == team_id, Match.opponent.isnot(None))
+            .group_by(Match.opponent).order_by(func.max(Match.date_time).desc()).limit(20)]
+
+
+def _h2h(m):
+    """m 이전에 같은 상대와 치른 종료 경기의 승/무/패."""
+    if not m.opponent:
+        return None
+    r = {"w": 0, "d": 0, "l": 0}
+    past = Match.query.filter(Match.team_id == m.team_id, Match.id != m.id, Match.status == "done",
+                              Match.date_time < m.date_time,
+                              func.lower(Match.opponent) == m.opponent.strip().lower())
+    for x in past:
+        gs = Goal.query.filter_by(match_id=x.id).all()
+        us = sum(1 for e in gs if e.kind == "goal")
+        them = len(gs) - us
+        r["w" if us > them else "d" if us == them else "l"] += 1
+    return r
 
 
 def _today():
@@ -62,7 +85,8 @@ def home():
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, wx=wx,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
-                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first())
+                           last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first(),
+                           opps=_opponents(g.me.team_id))
 
 
 def _venues(n=8):
@@ -83,7 +107,8 @@ def create_match():
     f = request.form
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)))
+              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
+              opponent=(f.get("opponent") or "").strip()[:40] or None)
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
     else:
@@ -143,6 +168,8 @@ def delete_match(mid):
 def settings(mid):
     m, f = db.get_or_404(Match, mid), request.form
     m.place, m.max_attend = f["place"], int(f["max_attend"])
+    if "opponent" in f:
+        m.opponent = f["opponent"].strip()[:40] or None
     if f.get("date"):
         m.date_time = datetime.fromisoformat(f"{f['date']}T{f.get('time') or m.date_time.strftime('%H:%M')}")
     elif f.get("date_time"):
@@ -190,7 +217,7 @@ def match(mid):
             m.lat, m.lon = ll
             db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
-    return render_template("match.html", m=m, att=att, absent=absent, mine=mine, pending=pending,
+    return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR, formations=FORMATIONS, ogm=m, tab="vote")
 
 
@@ -381,6 +408,13 @@ def publish(mid):
 
 
 # ---------- 화면 3: 기록 + MVP ----------
+def _mvp_winners(mid):
+    """[(member_id, 표수)] 최다 득표자 (동점이면 공동 MVP)."""
+    t = db.session.query(MvpVote.candidate_id, func.count()).filter_by(match_id=mid).group_by(MvpVote.candidate_id).all()
+    top = max((c for _, c in t), default=0)
+    return [(pid, c) for pid, c in t if c == top and top]
+
+
 def _season():
     goals = dict(db.session.query(Goal.scorer_id, func.count()).filter(Goal.kind == "goal")
                  .group_by(Goal.scorer_id).all())
@@ -391,11 +425,10 @@ def _season():
                 .group_by(Attendance.member_id).all())
     mvps = {}
     for m in Match.query.filter_by(status="done"):
-        top = (db.session.query(MvpVote.candidate_id, func.count())
-               .filter_by(match_id=m.id).group_by(MvpVote.candidate_id)
-               .order_by(func.count().desc()).first())
-        if top:
-            mvps[top[0]] = mvps.get(top[0], 0) + 1
+        if m.mvp_open():  # 마감된 투표만 시즌 MVP에 반영
+            continue
+        for pid, _ in _mvp_winners(m.id):  # 공동 MVP는 각각 1회
+            mvps[pid] = mvps.get(pid, 0) + 1
     rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0), a=assists.get(mb.id, 0),
                  mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(is_guest=False, is_active=True)]
     return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"], -r["apps"]))
@@ -415,7 +448,10 @@ def record(mid):
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
-                           my_vote=my_vote, season=_season(), tab="record")
+                           my_vote=my_vote, season=_season(), tab="record", mvp_open=m.mvp_open(),
+                           can_vote=any(a.member_id == g.me.id for a in att),
+                           winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
+                           kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
 @bp.post("/m/<int:mid>/goal")
@@ -451,13 +487,40 @@ def finish(mid):
     return redirect(url_for("views.record", mid=mid) + "#mvp")
 
 
+@bp.post("/m/<int:mid>/mvp/<act>")
+@perm_required("lineup")
+def mvp_ctl(mid, act):
+    """운영자: MVP 투표 마감(close) / 재개(open)."""
+    m = db.get_or_404(Match, mid)
+    if act in ("close", "open") and m.status == "done":
+        m.mvp_state = "closed" if act == "close" else "open"
+        db.session.commit()
+    return redirect(url_for("views.record", mid=mid) + "#mvp")
+
+
+@bp.get("/m/<int:mid>/mvp.png")
+def mvp_card(mid):
+    """카톡 공유용 MVP 결과 카드 (로그인 불필요)."""
+    m = db.get_or_404(Match, mid)
+    t = db.session.get(Team, m.team_id)
+    ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
+    gs = Goal.query.filter_by(match_id=mid).all()
+    us = sum(1 for e in gs if e.kind == "goal")
+    r = make_response(card.render_mvp(m, t.name if t else "", ws, us, len(gs) - us))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
+
+
 @bp.post("/m/<int:mid>/mvp")
 @login_required
 def mvp(mid):
     m = db.get_or_404(Match, mid)
     cid = int(request.form["candidate_id"])
-    if m.status != "done" or cid == g.me.id:
-        abort(400)
+    voter = db.session.get(Attendance, (mid, g.me.id))
+    if not m.mvp_open() or cid == g.me.id or not voter or voter.vote != "attend":
+        flash("MVP 투표가 마감됐어요." if not m.mvp_open() else "이 경기 참석자만 투표할 수 있어요.") if cid != g.me.id else None
+        return redirect(url_for("views.record", mid=mid) + "#mvp")
     v = db.session.get(MvpVote, (mid, g.me.id)) or MvpVote(match_id=mid, voter_id=g.me.id)
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
     db.session.add(v)

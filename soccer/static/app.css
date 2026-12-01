@@ -319,3 +319,9 @@ details.more > .row h2{display:none}
 .btn.danger{color:#d64545;border-color:#f0c4c4}.delm{margin-top:10px}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden;touch-action:none}
 dialog[open]{touch-action:auto;overscroll-behavior:contain;max-height:92dvh;overflow:auto}
+.hero .vs{margin:4px 0 0;font-size:16px;color:#fff}.hero .vs b{font-size:19px}
+.hero .vs span{display:block;font-size:13px;color:rgba(255,255,255,.85);margin-top:2px}
+.vsl{font-size:13px;font-weight:700;color:var(--g)}
+.mvpres{display:grid;justify-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:14px;padding:18px 12px;text-align:center}
+.mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
+#mvp form + form,#mvp .kakao{margin-top:10px}

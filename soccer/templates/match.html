@@ -5,6 +5,8 @@
   <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h1 class="place">{{ m.place }}</h1>
+  {% if m.opponent %}<p class="vs">vs <b>{{ m.opponent }}</b>
+    <span>{% if h2h and (h2h.w + h2h.d + h2h.l) %}상대 전적 {{ h2h.w }}승 {{ h2h.d }}무 {{ h2h.l }}패{% else %}첫 대결{% endif %}</span></p>{% endif %}
   {% if w %}<div class="hw" aria-label="경기 시간 날씨">{{ wicon(w.icon, 40) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b>
     <span>{{ w.text }}</span><small>{{ w.tmin }}~{{ w.tmax }}° · {{ w.rain_txt }}</small></div>
   {% if w.tip %}<p class="htip">{{ w.tip }}</p>{% endif %}
@@ -110,6 +112,8 @@
       <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
       <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </div>
+    <label for="sop">상대팀</label><input id="sop" name="opponent" value="{{ m.opponent or '' }}" placeholder="예: FC적폐 (없으면 비워두기)" list="opps" maxlength="40" autocomplete="off">
+    <datalist id="opps">{% for o in opps %}<option value="{{ o }}">{% endfor %}</datalist>
     <div class="two">
       <div><label for="sd">날짜</label><input id="sd" type="date" name="date" value="{{ m.date_time.strftime('%Y-%m-%d') }}" required></div>
       <div><label for="st">시작 시간</label><input id="st" type="time" name="time" value="{{ m.date_time.strftime('%H:%M') }}" required></div>

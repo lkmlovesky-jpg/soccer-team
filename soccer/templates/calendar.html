@@ -20,7 +20,7 @@
 <a class="ticket" href="{{ url_for('views.match', mid=x.id) }}">
   <div class="stub"><b>{{ '%02d'|format(x.date_time.day) }}</b><span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span></div>
   <div class="info {{ 'hasw' if wx.get(x.id) }}">
-    <strong>{{ x.place }}</strong>
+    <strong>{{ x.place }}</strong>{% if x.opponent %}<span class="vsl">vs {{ x.opponent }}</span>{% endif %}
     <span>{{ x.date_time|ktime }} · {{ x.formation }}</span>
     <span class="muted small">{{ x.address or '' }}</span>
     {% set w = wx.get(x.id) %}{% if w %}<span class="cw" title="{{ w.text }} · {{ w.rain_txt }}">{{ wicon(w.icon, 26) }}<b>{{ w.tnow if w.tnow is defined else w.tmax }}°</b></span>{% endif %}
@@ -50,6 +50,8 @@
       <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </div>
     {% if last %}<p class="muted small">최근 경기 설정을 미리 채웠어요. 날짜만 고르면 돼요.</p>{% endif %}
+    <label for="op">상대팀</label><input id="op" name="opponent" value="{{ last.opponent or '' if last }}" placeholder="예: FC적폐 (없으면 비워두기)" list="opps" maxlength="40" autocomplete="off">
+    <datalist id="opps">{% for o in opps %}<option value="{{ o }}">{% endfor %}</datalist>
     <label for="tm">시작 시간</label><input id="tm" type="time" name="time" value="{{ last.date_time.strftime('%H:%M') if last else '08:00' }}" required>
     <div class="two">
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option {{ 'selected' if last and f == last.formation }}>{{ f }}</option>{% endfor %}</select></div>
