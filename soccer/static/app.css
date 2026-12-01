@@ -6,7 +6,11 @@
    LAYOUT single column cards, fixed bottom tab bar, same on all widths (max 560px) */
 :root{color-scheme:light dark;--bg:light-dark(#f3f6f2,#0c1410);--card:light-dark(#fff,#15201a);--ink:light-dark(#13201a,#e8efe9);--mute:light-dark(#5d6b62,#9aaa9f);--line:light-dark(#dde5df,#24332a);--g:#0b6b37;--g2:light-dark(#e3f1e8,#173523);--y:#ffd400;--r:light-dark(#c8341f,#ff7a63);--kk:#fee500}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root{--action:light-dark(#0b6b37,#79d7a3)}
+:root{
+  --action:light-dark(#0b6b37,#79d7a3);
+  --surface-shadow:light-dark(0 3px 12px #153b2510,0 3px 12px #0003);
+  --pitch-surface:linear-gradient(135deg,#0f7041,#08482c);
+}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{word-break:keep-all}
@@ -16,11 +20,12 @@ h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;let
 h2{font-size:20px}
 .h{font-size:30px;margin:8px 0}
 button,input,select{font:inherit;color:inherit}
-.top{background:var(--g);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background-image:repeating-linear-gradient(90deg,transparent 0 48px,rgba(255,255,255,.05) 48px 96px)}
-.team{font-family:"Black Han Sans",sans-serif;font-size:22px}
-.when{font-size:14px;opacity:.85}
-.wrap{max-width:560px;margin:0 auto;padding:14px 16px;display:grid;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.top{background:linear-gradient(105deg,#092d1d,#105b38);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid #ffffff26}
+.top-bar,.top .when{max-width:528px;margin-inline:auto}
+.team{font-family:"Black Han Sans",sans-serif;font-size:23px}
+.when{font-size:13px;color:#dbece1}
+.wrap{max-width:560px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:var(--surface-shadow)}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}
 .muted{color:var(--mute);margin:0}.small{font-size:13px}
 .label{margin:0;font-size:13px;font-weight:700;color:var(--g)}
@@ -29,8 +34,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:active{transform:translateY(1px)}
 .btn.sm{width:auto;padding:10px 16px;min-height:44px}
 .btn.kakao{background:var(--kk);color:#191600}
-.hero{background:var(--g);color:#fff;border:0;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border:3px solid rgba(255,255,255,.18);border-radius:50%}
+.hero{background:var(--pitch-surface);color:#fff;border:1px solid #ffffff20;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-55px;top:-70px;width:190px;height:190px;border:2px solid #ffffff26;border-radius:50%;pointer-events:none}
 .hero .label{color:var(--y)}
 .hero .dd{font-size:15px;padding:6px 9px}
 .hero h1{font-size:34px}
@@ -103,10 +108,11 @@ em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#1
 .login h1{font-size:40px}
 .ball{width:84px;height:84px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 50%,#13201a 0 14px,transparent 15px),conic-gradient(from 18deg,#fff 0 20%,#13201a 0 22%,#fff 0 40%,#13201a 0 42%,#fff 0 60%,#13201a 0 62%,#fff 0 80%,#13201a 0 82%,#fff 0);border:3px solid #13201a}
 .chip{display:inline-block;margin:4px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:inherit;text-decoration:none}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-.tabs a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700}
-.tabs b{font:16px/1.2 "Black Han Sans",sans-serif}
+.tabs{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 18px #0002;z-index:5}
+.tabs a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:46px;border-radius:11px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700}
+.tabs b{font:700 17px/1.05 "Noto Sans KR",sans-serif}
 .tabs a.on{color:var(--action);background:var(--g2)}
+.tabs a:focus-visible{outline:2px solid var(--action);outline-offset:-2px}
 @media(max-width:380px){.stat{grid-template-columns:1fr 84px 84px}.swap{grid-template-columns:auto 1fr 120px}}
 
 /* ---- v2: 달력, 날씨, 기록, 공개 ---- */
@@ -127,19 +133,26 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .day.today{background:var(--g);color:#fff}
 .day.has::after{content:"";position:absolute;left:50%;bottom:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--y);box-shadow:0 0 0 1px #13201a}
 .day.finished::after{background:transparent;border:1px solid currentColor;box-shadow:none}
+.day.cancelled-day::after{content:"×";background:none;box-shadow:none;width:10px;height:11px;margin-left:-5px;bottom:1px;color:var(--r);font-size:11px;line-height:1}
 .day.holiday:not(.today){color:var(--r)}
 .holiday-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.3}
 .calendar-legend{display:flex;justify-content:center;gap:16px}
-.ticket{display:grid;grid-template-columns:72px 1fr auto;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none}
-.ticket .stub{background:var(--g);color:#fff;display:grid;place-content:center;text-align:center;gap:2px;border-right:2px dashed rgba(255,255,255,.5)}
+.ticket{display:grid;grid-template-columns:72px 1fr auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--surface-shadow);overflow:hidden;color:inherit;text-decoration:none}
+.ticket .stub{background:var(--pitch-surface);color:#fff;display:grid;place-content:center;text-align:center;gap:2px;border-right:2px dashed rgba(255,255,255,.5)}
 .ticket .stub b{font:34px/1 "Black Han Sans",sans-serif}
 .ticket .stub span{font-size:12px}
+.ticket .stub :is(.stub-weekday,.stub-time){font-weight:700}
 .ticket .stub-time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.calendar-ticket .stub{position:relative;padding-block:12px;border-right:1px dashed #ffffff9c;background:repeating-linear-gradient(115deg,transparent 0 10px,#ffffff0b 10px 20px),var(--pitch-surface)}
+.calendar-ticket .stub::before,.calendar-ticket .stub::after{content:"";position:absolute;right:-7px;width:13px;height:13px;border:1px solid var(--line);border-radius:50%;background:var(--bg);pointer-events:none}
+.calendar-ticket .stub::before{top:-7px}
+.calendar-ticket .stub::after{bottom:-7px}
+.calendar-ticket .stub-time{margin-top:3px}
 .ticket .info{display:grid;gap:2px;padding:12px;align-content:center}
 .ticket .info strong{font-size:17px}
 .ticket{position:relative}
 .ticket-link{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;user-select:none}
-.ticket-link::after{content:"";position:absolute;inset:0;border-radius:15px}
+.ticket-link::after{content:"";position:absolute;inset:0;border-radius:17px}
 .ticket-link:focus-visible{outline:none}
 .ticket-link:is(:active,:focus-visible)::after{box-shadow:inset 0 0 0 2px light-dark(var(--g),#69d79b)}
 .ticket .side{display:grid;grid-template-columns:54px;align-content:center;gap:6px;padding:10px 8px;border-left:1px solid var(--line);text-align:center}
@@ -154,7 +167,9 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .record-ticket .info strong,.season tbody td:nth-child(2){font-size:14px;font-weight:700}
 .record-ticket .info .small,.season th,.record-empty{font-size:12px}
 .record-empty{margin:0}
-.record-ticket .stub b{font-size:23px}
+.record-year{margin:6px 0 0;font-size:22px}
+.record-month{margin:0;color:var(--mute);font-size:14px}
+.record-today{color:var(--action);font-weight:700}
 .record-ticket .side strong{font-size:20px;font-variant-numeric:tabular-nums}
 .result-card{gap:14px}
 .result-card p{margin:0}
@@ -263,6 +278,9 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .bch .tk{font-weight:700}.bch .qc{color:var(--mute);font-size:11px}
 .dnd [data-pid]:not([data-pid=""]){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .dragging{opacity:.35}
+.dnd [data-pinned]{cursor:default;touch-action:auto}
+.pl .pin-label{color:var(--y);font-size:10px}
+.squad-pins form+form{margin-top:6px}
 .dragghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-70%) scale(1.15)}
 .dragghost.pl{background:#13843f;border-radius:12px;padding:4px 6px;max-width:none}
 .over{outline:3px solid var(--y);outline-offset:2px;border-radius:10px}
@@ -371,7 +389,9 @@ details.more > .row h2{display:none}
 .hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:var(--weather-width);padding:10px 6px}
 .hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:calc(var(--weather-width) + 10px)}
 .hero.wx h1{font-size:30px}.hero.wx .place{font-size:24px}
-.btn.danger{color:#d64545;border-color:#f0c4c4}.delm{margin-top:10px}
+.btn.danger{color:#d64545;border-color:#f0c4c4}
+.match-edit-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.dd.match-cancelled{background:#ffe1d9;color:#7d2618}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}
 dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}

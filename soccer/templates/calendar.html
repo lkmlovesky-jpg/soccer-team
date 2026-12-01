@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_match_time.html" import match_time %}
 {% block body %}
 {% set calendar_key = '%04d-%02d'|format(y, mo) %}
 <section class="card cal" data-calendar-month="{{ calendar_key }}">
@@ -14,30 +15,28 @@
     {% set cls = 'day' ~ (' out' if d.month != mo else '') ~ (' today' if d == today else '') ~ (' holiday' if holiday else '') %}
     {% set date_label = (d|kday) ~ (' · ' ~ holiday if holiday else '') %}
     {% set day_content %}{{ d.day }}{% if holiday %}<small class="holiday-name" title="{{ holiday }}">{{ holiday }}</small>{% endif %}{% endset %}
-    {%- if d in days %}{% set finished = days[d].status == 'done' %}<a class="{{ cls }} has {{ 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '종료 경기' if finished else '경기 일정' }}" href="{{ url_for('views.record' if d < today or finished else 'views.match', mid=days[d].id, calendar=calendar_key) }}">{{ day_content }}</a>
+    {%- if d in days %}{% set event = days[d] %}{% set finished = event.status == 'done' %}<a class="{{ cls }} has {{ 'cancelled-day' if event.cancelled else 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '취소 경기' if event.cancelled else '종료 경기' if finished else '경기 일정' }}" href="{{ url_for('views.record' if not event.cancelled and (d < today or finished) else 'views.match', mid=event.id, calendar=calendar_key) }}">{{ day_content }}</a>
     {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}" aria-label="{{ date_label }} · 경기 만들기">{{ day_content }}</button>
     {%- else %}<span class="{{ cls }}">{{ day_content }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
-  {% if days %}<div class="calendar-legend muted small"><span>● 일정</span><span>○ 종료</span></div>{% endif %}
+  {% if days %}<div class="calendar-legend muted small"><span>● 일정</span><span>○ 종료</span>{% if days.values()|selectattr('cancelled')|first %}<span>× 취소</span>{% endif %}</div>{% endif %}
 </section>
 
 <h2 class="sec">다가오는 경기</h2>
 {% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}
-<article class="ticket">
-  <time class="stub" datetime="{{ x.date_time.isoformat() }}">
-    <b>{{ '%02d'|format(x.date_time.day) }}</b>
-    <span>{{ '월화수목금토일'[x.date_time.weekday()] }}요일</span>
-    <span class="stub-time">{{ x.date_time.strftime('%H:%M') }}</span>
-  </time>
+<article class="ticket calendar-ticket">
+  {{ match_time(x.date_time) }}
   <div class="info">
     <strong><a class="ticket-link" data-calendar-link href="{{ url_for('views.match', mid=x.id, calendar=calendar_key) }}">{{ x.place }}</a></strong>
     {% if x.address %}<span class="muted small">{{ x.address }}</span>{% endif %}
     {% if x.opponent %}<span class="vsl">vs {{ x.opponent }}</span>{% endif %}
   </div>
   <div class="side">
+    {% if x.cancelled %}<em class="dd match-cancelled">취소</em>{% else %}
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
     <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'참석','absent':'불참'}.get(mine.get(x.id), '미투표') }}</span>
     <span class="small"><b>{{ cnt.get(x.id, 0) }}</b>/{{ x.max_attend }}</span>
+    {% endif %}
   </div>
 </article>
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}

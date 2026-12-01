@@ -23,14 +23,16 @@ def target(name):
     return t
 
 
-def place(group_slots, name, order=None, foot=None):
+def place(group_slots, name, order=None, foot=None, pinned=None):
     """{pid: 그룹} → {pid: 세부 포지션}. order: pid 우선순위(작을수록 앞/왼쪽).
     foot: {pid: "L"/"R"/"B"} 주발. 왼발은 왼쪽 자리, 오른발은 오른쪽 자리부터."""
     free = {g: [s for row in FORMATIONS.get(name, FORMATIONS[DEFAULT]) for s in row if GROUP[s] == g]
             for g in ("GK", "DF", "MF", "FW")}
     foot = foot or {}
     ps = sorted(group_slots, key=lambda p: (order or {}).get(p, 0))
-    out = {}
+    out = dict(pinned or {})
+    for slot in out.values():
+        free[GROUP[slot]].remove(slot)
     for side in ("L", "R", None):
         for pid in ps:
             if pid in out or (side and foot.get(pid) != side):

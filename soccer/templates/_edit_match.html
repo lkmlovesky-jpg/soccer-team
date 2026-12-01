@@ -20,8 +20,16 @@
     </div>
     <button class="btn">저장</button>
   </form>
-  <form method="post" action="{{ url_for('views.delete_match', mid=m.id) }}" class="delm"
-    onsubmit="return confirm('이 경기를 삭제할까요?\n투표·스쿼드·기록이 모두 지워지고 되돌릴 수 없어요.')">
-    <button class="btn ghost danger">경기 삭제</button>
-  </form>
+  <div class="match-edit-actions">
+    {% if m.status != 'done' %}
+    <form method="post" action="{{ url_for('views.match_cancellation', mid=m.id) }}"
+      {% if not m.cancelled %}onsubmit="return confirm('이 경기를 취소할까요? 일정과 기존 투표·기록은 유지돼요.')"{% endif %}>
+      <button class="btn ghost" name="action" value="{{ 'restore' if m.cancelled else 'cancel' }}">{{ '취소 해제' if m.cancelled else '경기 취소' }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('views.delete_match', mid=m.id) }}"
+      onsubmit="return confirm('이 경기를 삭제할까요?\n투표·스쿼드·기록이 모두 지워지고 되돌릴 수 없어요.')">
+      <button class="btn ghost danger">경기 삭제</button>
+    </form>
+  </div>
 </dialog>

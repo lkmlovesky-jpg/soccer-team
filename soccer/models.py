@@ -88,6 +88,7 @@ class Match(db.Model):
         return self.mvp_state == "open" or (now or match_now()) <= self.mvp_deadline()
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
+    cancelled = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     address = db.Column(db.String(200))
     lat = db.Column(db.Float)
     lon = db.Column(db.Float)
@@ -139,6 +140,7 @@ class QuarterAssignment(db.Model):
     quarter = db.Column(db.Integer, nullable=False)  # 1~4
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False)
     position_slot = db.Column(db.String(4), nullable=False)  # 세부 포지션(LCB, RM ...)
+    pinned = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     __table_args__ = (db.UniqueConstraint("match_id", "quarter", "member_id"),
                       db.CheckConstraint("quarter BETWEEN 1 AND 4"))
 

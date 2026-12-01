@@ -55,7 +55,7 @@ def _today():
 @login_required
 def index():
     """첫 화면 = 다가오는 경기 투표. 예정 경기가 없으면 달력."""
-    m = Match.query.filter(Match.team_id == g.me.team_id,
+    m = Match.query.filter(Match.team_id == g.me.team_id, Match.cancelled.is_(False),
                            Match.date_time >= datetime.combine(_today(), datetime.min.time())) \
         .order_by(Match.date_time).first()
     return redirect(url_for("views.match", mid=m.id) if m else url_for("views.home"))
@@ -180,6 +180,10 @@ def settings(mid):
     elif f.get("date_time"):
         m.date_time = datetime.fromisoformat(f["date_time"])
     if f.get("formation") in FORMATIONS and f["formation"] != m.formation:
+        new_slots = {slot for line in FORMATIONS[f["formation"]] for slot in line}
+        if any(r.position_slot not in new_slots for r in QuarterAssignment.query.filter_by(match_id=mid, pinned=True)):
+            flash("새 포메이션에 없는 고정 자리가 있어요. 작전판에서 고정을 해제한 뒤 다시 수정해 주세요.")
+            return redirect(url_for("views.match", mid=mid))
         m.formation = f["formation"]
         if QuarterAssignment.query.filter_by(match_id=mid).first():
             flash("포메이션이 바뀌었어요. 스쿼드를 다시 배정해 주세요.")
@@ -190,6 +194,22 @@ def settings(mid):
         ll = weather.geocode(m.address or m.place)
         m.lat, m.lon = ll if ll else (None, None)
     db.session.commit()
+    return redirect(url_for("views.match", mid=mid))
+
+
+@bp.post("/m/<int:mid>/cancellation")
+@perm_required("schedule")
+def match_cancellation(mid):
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    action = request.form.get("action")
+    if action not in ("cancel", "restore"):
+        abort(400)
+    if match.status == "done":
+        flash("종료된 경기는 기록에서 다시 연 뒤 취소할 수 있어요.")
+    else:
+        match.cancelled = action == "cancel"
+        db.session.commit()
+        flash("경기를 취소했어요." if match.cancelled else "경기 취소를 해제했어요.")
     return redirect(url_for("views.match", mid=mid))
 
 
@@ -229,7 +249,11 @@ def match(mid):
 @bp.post("/m/<int:mid>/vote")
 @login_required
 def vote(mid):
-    m, v = db.get_or_404(Match, mid), request.form["vote"]
+    m = Match.query.filter_by(id=mid).with_for_update().first_or_404()
+    if m.cancelled:
+        flash("취소된 경기에는 투표할 수 없어요.")
+        return redirect(url_for("views.match", mid=mid))
+    v = request.form["vote"]
     mine = db.session.get(Attendance, (mid, g.me.id))
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     if v == "attend" and not (mine and mine.vote == "attend") and n >= m.max_attend:
@@ -327,47 +351,55 @@ def set_note(mid, member_id):
     return redirect(url_for("views.quarters", mid=mid))
 
 
-def _save_assignment(m, res):
+def _save_assignment(m, res, pinned=None, preview=None):
     att = _attendees(m)
     order = {a.member_id: i for i, a in enumerate(att)}
     foot = {a.member_id: a.member.foot for a in att}
     QuarterAssignment.query.filter_by(match_id=m.id).delete()
     for q, slots in res.items():
-        for pid, slot in place(slots, m.formation, order, foot).items():
-            db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid, position_slot=slot))
+        fixed = (pinned or {}).get(q, {})
+        positions = preview if q == 1 and preview else place(slots, m.formation, order, foot, pinned=fixed)
+        for pid, slot in positions.items():
+            db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid,
+                                             position_slot=slot, pinned=pid in fixed))
 
 
 @bp.post("/m/<int:mid>/assign")
 @perm_required("lineup")
 def do_assign(mid):
-    m = db.get_or_404(Match, mid)
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled:
+        abort(409)
     if request.form.get("formation") in FORMATIONS:
         m.formation = request.form["formation"]
     att = _attendees(m)
     q1 = [int(x) for x in request.form.getlist("q1")] or None
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
                       a.leave or 0) for i, a in enumerate(att)]
+    fslots = {s for line in FORMATIONS[m.formation] for s in line}
+    pinned = {}
+    for row in QuarterAssignment.query.filter_by(match_id=mid, pinned=True):
+        if row.position_slot not in fslots:
+            flash("새 포메이션에 없는 고정 자리가 있어요. 고정을 해제한 뒤 다시 배정해 주세요.")
+            return redirect(url_for("views.quarters", mid=mid))
+        pinned.setdefault(row.quarter, {})[row.member_id] = row.position_slot
+    groups = {q: {pid: GROUP[slot] for pid, slot in slots.items()} for q, slots in pinned.items()}
     try:
-        res = assign(players, q1, target(m.formation))
+        res = assign(players, q1, target(m.formation), pinned=groups)
     except AssignError as e:
         flash(str(e))
         return redirect(url_for("views.quarters", mid=mid))
-    _save_assignment(m, res)
     # 미리보기 축구장에서 끌어 놓은 1쿼터 자리 그대로 저장 ("pid:SLOT,...")
     mp = {}
     for part in request.form.get("q1_slots", "").split(","):
         p, _, s = part.partition(":")
         if p.isdigit() and s:
             mp[int(p)] = s
-    fslots = {s for line in FORMATIONS[m.formation] for s in line}
-    if partial_lineup(players):
-        choices = {p.id: p.choices for p in players}
-        if any(GROUP.get(slot) not in choices.get(pid, ()) for pid, slot in mp.items()):
-            mp = {}
-    if mp and set(mp) == set(res[1]) and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots:
-        db.session.flush()
-        for r in QuarterAssignment.query.filter_by(match_id=m.id, quarter=1):
-            r.position_slot = mp[r.member_id]
+    preview = None
+    if (not pinned.get(1) and mp and set(mp) <= set(q1 or res[1])
+            and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots):
+        preview = mp
+    _save_assignment(m, res, pinned, preview)
     if m.status != "done":
         m.status = "assigned"
     m.lineup_published = False
@@ -378,18 +410,66 @@ def do_assign(mid):
 @bp.post("/m/<int:mid>/swap")
 @perm_required("lineup")
 def swap(mid):
-    """수동 수정: 해당 쿼터 슬롯의 선수를 다른 선수로 교체. 그 선수가 이미 뛰고 있으면 자리 맞교환."""
-    q = int(request.form["quarter"])
-    r = QuarterAssignment.query.filter_by(match_id=mid, quarter=q,
-                                          member_id=int(request.form["out_id"])).first_or_404()
-    new_id = int(request.form["in_id"])
-    other = QuarterAssignment.query.filter_by(match_id=mid, quarter=q, member_id=new_id).first()
-    if other:  # 둘 다 뛰는 중 → 포지션만 맞교환
-        r.position_slot, other.position_slot = other.position_slot, r.position_slot
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled:
+        abort(409)
+    q = request.form.get("quarter", type=int)
+    pid = request.form.get("in_id", type=int)
+    slot = request.form.get("slot", "")
+    if q not in range(1, 5) or not pid or (slot and not any(slot in line for line in FORMATIONS[m.formation])):
+        abort(400)
+    rows = QuarterAssignment.query.filter_by(match_id=mid, quarter=q)
+    source = rows.filter_by(member_id=pid).first()
+    dest = rows.filter_by(position_slot=slot).first() if slot else None
+    back = url_for("views.quarters", mid=mid, _anchor=f"q{q}")
+    if (source and source.pinned) or (dest and dest.pinned):
+        flash("고정된 자리는 고정을 해제한 뒤 옮길 수 있어요.")
+        return redirect(back)
+    if not source:
+        a = db.session.get(Attendance, (mid, pid))
+        if not a or a.vote != "attend" or (a.leave and q >= a.leave):
+            flash("이 쿼터에 출전할 수 없는 선수예요.")
+            return redirect(back)
+    if not slot:
+        if source:
+            db.session.delete(source)
+    elif source and dest:
+        source.position_slot, dest.position_slot = dest.position_slot, source.position_slot
+    elif source:
+        source.position_slot = slot
+    elif dest:
+        dest.member_id = pid
     else:
-        r.member_id = new_id
+        db.session.add(QuarterAssignment(match_id=mid, quarter=q, member_id=pid, position_slot=slot))
     db.session.commit()
-    return redirect(url_for("views.quarters", mid=mid) + f"#q{q}")
+    return redirect(back)
+
+
+@bp.post("/m/<int:mid>/quarters/<int:q>/<slot>/pin")
+@perm_required("lineup")
+def pin_quarter(mid, q, slot):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled:
+        abort(409)
+    row = QuarterAssignment.query.filter_by(match_id=mid, quarter=q, position_slot=slot).first_or_404()
+    row.pinned = request.form.get("pinned") == "1"
+    db.session.commit()
+    return redirect(url_for("views.quarters", mid=mid, _anchor=f"q{q}"))
+
+
+@bp.post("/m/<int:mid>/quarters/clear")
+@perm_required("lineup")
+def clear_quarters(mid):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled:
+        abort(409)
+    QuarterAssignment.query.filter_by(match_id=mid).delete()
+    m.lineup_published = False
+    if m.status == "assigned":
+        m.status = "open"
+    db.session.commit()
+    flash("스쿼드 배정을 초기화했어요.")
+    return redirect(url_for("views.quarters", mid=mid))
 
 
 @bp.post("/m/<int:mid>/publish")
@@ -448,7 +528,7 @@ def records():
     ordering = (Match.date_time.asc(), Match.id.asc()) if order == "oldest" else (Match.date_time.desc(), Match.id.desc())
     now = match_now()
     end_of_today = datetime.combine(now.date(), datetime.max.time())
-    matches = Match.query.filter(Match.team_id == team_id,
+    matches = Match.query.filter(Match.team_id == team_id, Match.cancelled.is_(False),
                                 (Match.status == "done") | (Match.date_time <= end_of_today)) \
         .order_by(*ordering).all()
     scores = {}
@@ -500,6 +580,8 @@ def record(mid):
 @bp.post("/m/<int:mid>/goal")
 @perm_required("lineup")
 def add_goal(mid):
+    if db.get_or_404(Match, mid).cancelled:
+        abort(409)
     f = request.form
     kind = f.get("kind", "goal")
     gl = Goal(match_id=mid, quarter=int(f["quarter"]), kind=kind,
@@ -516,6 +598,8 @@ def add_goal(mid):
 @bp.post("/m/<int:mid>/goal/<int:gid>/delete")
 @perm_required("lineup")
 def del_goal(mid, gid):
+    if db.get_or_404(Match, mid).cancelled:
+        abort(409)
     gl = Goal.query.filter_by(id=gid, match_id=mid).first_or_404()
     db.session.delete(gl)
     db.session.commit()
@@ -525,7 +609,9 @@ def del_goal(mid, gid):
 @bp.post("/m/<int:mid>/finish")
 @perm_required("lineup")
 def finish(mid):
-    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled:
+        abort(409)
     m.status = "done"
     db.session.commit()
     return redirect(url_for("views.record", mid=mid) + "#mvp")

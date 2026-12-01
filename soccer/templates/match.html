@@ -5,7 +5,7 @@
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
 {% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
 <section class="card hero {{ 'wx' if w }}">
-  <div class="row between"><p class="label">이번 경기</p><em class="dd">{{ 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
+  <div class="row between"><p class="label">이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h2 class="place">{{ m.place }}</h2>
   {% if m.opponent %}
@@ -26,7 +26,7 @@
   {% elif dday >= 0 %}<p class="htip">날씨 정보를 잠시 못 불러왔어요. 잠시 뒤 새로고침해 주세요{% if admin and werr %} ({{ werr }}){% endif %}</p>{% endif %}
   <p class="muted small">포메이션 {{ m.formation }}</p>
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
-  <p class="hstat">참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}</p>
+  <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
 </section>
 
 {% if m.address or m.lat %}
@@ -47,6 +47,7 @@
 </section>
 {% endif %}
 
+{% if not m.cancelled %}
 {% if m.lineup_published and not g.me.can('lineup') %}
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
@@ -104,11 +105,12 @@
 {% endif %}
 
 {% if admin %}<button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>{% endif %}
+{% endif %}
 
 {% if admin %}
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
-<div class="votebar {{ 'done' if mine }}">
+{% if not m.cancelled %}<div class="votebar {{ 'done' if mine }}">
   {% if mine %}<button type="button" class="vdone {{ mine.vote }}" onclick="this.parentElement.classList.remove('done')">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}으로 투표했어요</span><b>변경</b></button>{% endif %}
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
@@ -116,7 +118,7 @@
     <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
   </form>
   <p class="vstat">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% elif n >= m.max_attend %}정원이 다 찼어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
-</div>
+</div>{% endif %}
 {% endblock %}
 {% block script %}{% if kakao_js_key %}
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>

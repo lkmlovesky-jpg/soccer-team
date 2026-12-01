@@ -108,8 +108,8 @@
   // 스쿼드: 축구장 + 끌어서 자리 바꾸기/교체 (터치 지원: pointer 이벤트)
   const fix = el => { if (el.dataset.slot) el.classList.toggle("off", !!el.dataset.pid && !(el.dataset.pp || "").split(",").includes(el.dataset.g)); };
   const swapEls = (a, b) => {
-    [a.dataset.pid, b.dataset.pid] = [b.dataset.pid, a.dataset.pid];
-    [a.dataset.pp, b.dataset.pp] = [b.dataset.pp, a.dataset.pp];
+    [a.dataset.pid, b.dataset.pid] = [b.dataset.pid || "", a.dataset.pid || ""];
+    [a.dataset.pp, b.dataset.pp] = [b.dataset.pp || "", a.dataset.pp || ""];
     const ta = $(".tk", a), tb = $(".tk", b);
     [ta.textContent, tb.textContent] = [tb.textContent, ta.textContent];
     if (a.dataset.slot && !a.dataset.pid) ta.textContent = "-";
@@ -121,7 +121,7 @@
     const under = e => {
       ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); ghost.hidden = false;
       const t = el && el.closest("[data-slot],.bch,.chips");
-      return t && root.contains(t) && t !== src ? t : null;
+      return t && root.contains(t) && t !== src && !t.hasAttribute("data-pinned") ? t : null;
     };
     const end = () => {
       if (ghost) ghost.remove();
@@ -130,7 +130,7 @@
     };
     root.addEventListener("pointerdown", e => {
       const t = e.target.closest("[data-pid]");
-      if (!t || !t.dataset.pid) return;
+      if (!t || !t.dataset.pid || t.hasAttribute("data-pinned")) return;
       src = t; sx = e.clientX; sy = e.clientY; t.setPointerCapture(e.pointerId);
     });
     root.addEventListener("pointermove", e => {
@@ -162,14 +162,18 @@
     });
   };
   const swf = $("#swapf");
+  let savingSwap = false;
   $$(".squad.dnd:not(.preview)").forEach(sq => dnd(sq, (s, t) => {
-    if (!t) return;
-    const sb = s.matches(".bch"), tb = t.matches(".bch");
-    if (sb && tb) return;
-    const [out, inn] = sb ? [t.dataset.pid, s.dataset.pid] : [tb ? s.dataset.pid : t.dataset.pid, tb ? t.dataset.pid : s.dataset.pid];
-    if (!out || !inn) return;
-    swapEls(s, t); recount();
-    swf.quarter.value = sq.dataset.q; swf.out_id.value = out; swf.in_id.value = inn;
+    if (savingSwap) return;
+    const sb = s.matches(".bch"), tb = t?.matches(".bch");
+    if (sb && (!t || tb)) return;
+    const pid = tb ? t.dataset.pid : s.dataset.pid;
+    const slot = (tb ? s.dataset.slot : t?.dataset.slot) || "";
+    swf.elements.namedItem("quarter").value = sq.dataset.q;
+    swf.elements.namedItem("slot").value = slot;
+    swf.elements.namedItem("in_id").value = pid;
+    if (t && !sb && !tb) { swapEls(s, t); recount(); }
+    savingSwap = true;
     swf.requestSubmit();
   }));
   // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
@@ -216,10 +220,6 @@
       if (!t) { if (!sb) { setQ1(s.dataset.pid, false); sync(); } return; }  // 대기석으로 빼기
       const tb = t.matches(".bch");
       if (sb && tb) return;
-      if (pv.dataset.partial === "yes" && (
-        (!tb && !prefs(s.dataset.pid).includes(t.dataset.g)) ||
-        (!sb && !tb && t.dataset.pid && !prefs(t.dataset.pid).includes(s.dataset.g))
-      )) return;
       if (!sb && !tb) swapEls(s, t);
       else { const [slot, chip] = sb ? [t, s] : [s, t]; setQ1(slot.dataset.pid, false); setQ1(chip.dataset.pid, true); put(slot, chip.dataset.pid); }
       sync();
