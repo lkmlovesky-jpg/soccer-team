@@ -2,18 +2,31 @@
 {% block body %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
 <section class="card result-card">
-  <h1>경기 결과</h1>
-  <p>{{ m.date_time|kday }} · {{ m.date_time.strftime('%H:%M') }} · {{ m.place }}</p>
-  <p>{{ team.name }} vs {{ m.opponent or '상대팀' }}</p>
-  {% if result %}<p><strong>{{ ours }}–{{ theirs }}</strong> <span>{{ result }}</span></p>
-  {% if g.me.can('lineup') and m.team_id == g.me.team_id %}
-  <form method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
-    onsubmit="return confirm('경기를 다시 열까요? 득점과 MVP 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MVP 투표가 일시 중지돼요.')">
-    <button class="btn ghost sm">경기 다시 열기</button>
-  </form>
+  <div class="row between">
+    <h1>경기 결과</h1>
+    {% if result %}<span class="result-badge {{ 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</span>{% endif %}
+  </div>
+  {% if result or (g.me.can('lineup') and goals) %}
+  <div class="result-score">
+    <div><strong>{{ ours }}</strong><span>{{ team.name }}</span></div>
+    <span class="result-separator" aria-hidden="true">–</span>
+    <div><strong>{{ theirs }}</strong><span>{{ m.opponent or '상대팀' }}</span></div>
+  </div>
+  {% else %}
+  <p class="result-pending">{{ team.name }} <span class="muted">vs</span> {{ m.opponent or '상대팀' }}</p>
   {% endif %}
-  {% else %}<p>결과 입력 대기{% if g.me.can('lineup') and goals %} · 현재 {{ ours }}–{{ theirs }}{% endif %}</p>{% endif %}
+  {% if not result %}<p class="muted small result-pending">결과 입력 대기</p>{% endif %}
+  <div class="result-meta muted small">
+    <time datetime="{{ m.date_time.isoformat() }}">{{ m.date_time|kday }} · {{ m.date_time|ktime }}</time>
+    <span>{{ m.place }}</span>
+  </div>
 </section>
+{% if result and g.me.can('lineup') and m.team_id == g.me.team_id %}
+<form class="result-tools" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
+  onsubmit="return confirm('경기를 다시 열까요? 득점과 MVP 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MVP 투표가 일시 중지돼요.')">
+  <button class="btn ghost sm">경기 다시 열기</button>
+</form>
+{% endif %}
 
 <section class="card" id="mvp">
   <h2>오늘의 MVP</h2>

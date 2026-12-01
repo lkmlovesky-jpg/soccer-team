@@ -35,15 +35,15 @@
   {% block body %}{% endblock %}
 </main>
 {% if g.me %}
-<nav class="tabs">
-  <a href="{{ url_for('views.home') }}" class="{{ 'on' if tab=='home' }}"><b>▦</b>일정</a>
+<nav class="tabs" aria-label="하단 메뉴">
+  <a href="{{ url_for('views.home') }}" {% if tab=='home' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▦</b>일정</a>
   {% set tm = m or nav_m %}
   {% if tm %}
-  <a href="{{ url_for('views.match', mid=tm.id, calendar=request.args.get('calendar')) }}" class="{{ 'on' if tab=='vote' }}"><b>✓</b>투표</a>
-  {% if g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" class="{{ 'on' if tab=='quarters' }}"><b>▥</b>스쿼드</a>{% endif %}
+  <a href="{{ url_for('views.match', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
+  {% if g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▥</b>스쿼드</a>{% endif %}
   {% endif %}
-  <a href="{{ url_for('views.records') }}" class="{{ 'on' if tab=='record' }}"><b>⚽</b>기록</a>
-  {% if g.me.can('lineup') %}<a href="{{ url_for('views.team_page') }}" class="{{ 'on' if tab=='team' }}"><b>☰</b>팀</a>{% endif %}
+  <a href="{{ url_for('views.records') }}" {% if tab=='record' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">⚽︎</b>기록</a>
+  {% if g.me.can('lineup') %}<a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">☰</b>팀</a>{% endif %}
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
