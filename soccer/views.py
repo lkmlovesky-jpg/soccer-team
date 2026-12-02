@@ -319,12 +319,23 @@ def vote(mid):
 def add_guest(mid):
     if not g.me.can("schedule"):  # 용병 추가는 운영자만
         abort(403)
-    gm = Member(team_id=g.me.team_id, nickname=request.form["nickname"], is_guest=True,
-                position=request.form["position"], invited_by_id=g.me.id)
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    from_record = request.form.get("source") == "record"
+    if m.cancelled or (from_record and m.status == "done"):
+        abort(409)
+    name = request.form.get("nickname", "").strip()
+    position = request.form.get("position")
+    if not 1 <= len(name) <= 30 or position not in POSITIONS:
+        abort(400)
+    gm = Member(team_id=g.me.team_id, nickname=name, is_guest=True,
+                position=position, invited_by_id=g.me.id)
     db.session.add(gm)
     db.session.flush()
     Attendance.cast(mid, gm.id, "attend")
     db.session.commit()
+    if from_record:
+        flash("용병을 등록했어요. 득점이나 도움 선수로 선택할 수 있어요.")
+        return redirect(url_for("views.record", mid=mid, _anchor="rq1"))
     return redirect(url_for("views.match", mid=mid))
 
 
@@ -597,6 +608,11 @@ def records():
             .group_by(Goal.match_id, Member.id, Member.nickname).order_by(func.count().desc(), Member.nickname)
         for mid, name, count in scoring:
             scorers.setdefault(mid, []).append((name, count))
+        for mid, count in db.session.query(Goal.match_id, func.count()).filter(
+                Goal.match_id.in_(match_ids), Goal.kind == "goal", Goal.scorer_guest.is_(True)).group_by(Goal.match_id):
+            names = scorers.setdefault(mid, [])
+            names.append(("용병", count))
+            names.sort(key=lambda item: (-item[1], item[0]))
     rows, today_rows = [], []
     for m in matches:
         ours, theirs = scores.get(m.id, (0, 0))
@@ -627,7 +643,7 @@ def record(mid):
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
-                           tab="record", mvp_open=m.mvp_open(), historical_roster=participants,
+                           tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
@@ -666,9 +682,12 @@ def add_goal(mid):
     gl = Goal(match_id=mid, quarter=int(f["quarter"]), kind=kind,
               minute=int(f["minute"]) if f.get("minute") else None)
     if kind in ("goal", "own_goal"):
-        gl.scorer_id = int(f["scorer_id"]) if f.get("scorer_id") else None
+        scorer = f.get("scorer_id")
+        gl.scorer_guest = scorer == "guest"
+        gl.scorer_id = f.get("scorer_id", type=int)
     if kind == "goal" and f.get("assist_id"):
-        gl.assist_id = int(f["assist_id"])
+        gl.assist_guest = f["assist_id"] == "guest"
+        gl.assist_id = f.get("assist_id", type=int)
     db.session.add(gl)
     db.session.commit()
     return redirect(url_for("views.record", mid=mid) + f"#rq{gl.quarter}")
