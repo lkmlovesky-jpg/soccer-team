@@ -30,6 +30,7 @@
   <button class="btn ghost sm">경기 다시 열기</button>
 </form>
 {% endif %}
+{% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
 
 <section class="card" id="mvp">
   <h2>오늘의 MVP</h2>
@@ -99,11 +100,23 @@
 </section>
 {% endfor %}
 
-<details class="card record-participants">
+<details class="card record-participants" id="historical-roster" {{ 'open' if historical_roster }}>
   <summary>참가 선수 {{ att|length }}명</summary>
   {% if att %}
   <ul>{% for a in att|sort(attribute='member.nickname') %}<li>{{ a.member.nickname }}</li>{% endfor %}</ul>
   {% else %}<p class="muted small">등록된 참가 선수가 없어요.</p>{% endif %}
+  {% if historical_roster %}
+  {% set present = att|map(attribute='member_id')|list %}
+  <form class="form" method="post" action="{{ url_for('views.historical_attendance', mid=m.id) }}">
+    <fieldset class="poll-options">
+      <legend>실제 참가 팀원 선택</legend>
+      {% for player in historical_roster %}
+      <label class="poll-choice"><input type="checkbox" name="participant" value="{{ player.id }}" {{ 'checked' if player.id in present }}> {{ player.nickname }}</label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn">참가 선수 저장</button>
+  </form>
+  {% endif %}
 </details>
 {% endif %}{% endblock %}
 {% block script %}{% if kakao_js_key %}

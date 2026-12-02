@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_team_tabs.html" import team_tabs %}
+{% block body %}
+{{ team_tabs('dues') }}
+<section class="card">
+  <h1 class="h">회비</h1>
+  <form class="row" method="get">
+    <label for="dues-month">조회 월</label><input id="dues-month" name="month" type="month" value="{{ month.strftime('%Y-%m') }}" required>
+    <button class="btn sm ghost">조회</button>
+  </form>
+  {% if period %}
+  <div class="row between">
+    <b>월 회비 {{ '{:,}'.format(period.amount) }}원</b>
+    <span class="my {{ 'attend' if mine else 'none' }}">내 회비 · {{ '납부' if mine else '미납' }}</span>
+  </div>
+  {% else %}<p class="muted small">이 달에 등록된 회비가 없어요.</p>{% endif %}
+</section>
+{% if g.me.can('dues') %}
+<details class="card more" {{ 'open' if not period }}>
+  <summary>월 회비 금액 설정</summary>
+  <form method="post" class="form">
+    <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
+    <label for="dues-amount">회비 금액 (원)</label><input id="dues-amount" name="amount" type="number" min="1" value="{{ period.amount if period else '' }}" required>
+    <button class="btn" name="action" value="amount">금액 저장</button>
+  </form>
+</details>
+{% if period %}
+<section class="card">
+  {% set eligible = members|map(attribute='id')|list %}
+  <div class="row between"><h2>납부 관리</h2><span class="muted small">납부 {{ paid|select('in',eligible)|list|length }}/{{ members|length }}명</span></div>
+  <ul class="dues-list">
+    {% for member in members %}
+    <li class="row between"><b>{{ member.nickname }}</b><form class="row" method="post">
+      <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
+      <input type="hidden" name="member_id" value="{{ member.id }}">
+      <span class="my {{ 'attend' if member.id in paid else 'none' }}">{{ '납부' if member.id in paid else '미납' }}</span>
+      <button class="btn sm ghost" name="action" value="{{ 'unpaid' if member.id in paid else 'paid' }}" aria-label="{{ member.nickname }} {{ '납부 취소' if member.id in paid else '납부 표시' }}">{{ '납부 취소' if member.id in paid else '납부 표시' }}</button>
+    </form></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

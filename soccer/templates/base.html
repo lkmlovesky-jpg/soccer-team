@@ -10,7 +10,7 @@
 {% if ogm %}{% set schedule_notice = 1 if request.args.get('notice') and ogm.schedule_revision else none %}<meta property="og:type" content="website">
 <meta property="og:title" content="{{ ('[참석 재투표] 다시 투표해 주세요' if ogm.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요') if schedule_notice else ogm.date_time|kdate ~ ' 경기 투표' }}">
 <meta property="og:description" content="{{ ogm.place }}{{ ' · ' ~ ogm.address if ogm.address }}">
-<meta property="og:image" content="{{ url_for('views.match_card', mid=ogm.id, v=share_version(ogm, team.name), notice=schedule_notice, _external=True, _scheme='https') }}">
+<meta property="og:image" content="{{ url_for('views.match_card', mid=ogm.id, v=share_version(ogm, team.name, schedule_notice), notice=schedule_notice, _external=True, _scheme='https') }}">
 <meta property="og:image:width" content="800"><meta property="og:image:height" content="400">{% endif %}
 <title>{% block title %}{{ team.name }}{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,9 +41,11 @@
   {% if tm %}
   <a href="{{ url_for('views.match', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
   {% if g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▥</b>스쿼드</a>{% endif %}
+  {% else %}
+  <a href="{{ url_for('polls.index') }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
   {% endif %}
   <a href="{{ url_for('views.records') }}" {% if tab=='record' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">⚽︎</b>기록</a>
-  {% if g.me.can('lineup') %}<a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">☰</b>팀</a>{% endif %}
+  <a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">☰</b>팀</a>
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='app.js') }}"></script>

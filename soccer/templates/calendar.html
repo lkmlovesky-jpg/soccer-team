@@ -16,10 +16,10 @@
     {% set date_label = (d|kday) ~ (' · ' ~ holiday if holiday else '') %}
     {% set day_content %}{{ d.day }}{% if holiday %}<small class="holiday-name" title="{{ holiday }}">{{ holiday }}</small>{% endif %}{% endset %}
     {%- if d in days %}{% set event = days[d] %}{% set finished = event.status == 'done' %}<a class="{{ cls }} has {{ 'cancelled-day' if event.cancelled else 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '취소 경기' if event.cancelled else '종료 경기' if finished else '경기 일정' }}" href="{{ url_for('views.record' if not event.cancelled and (d < today or finished) else 'views.match', mid=event.id, calendar=calendar_key) }}">{{ day_content }}</a>
-    {%- elif g.me.can('schedule') and d >= today %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}" aria-label="{{ date_label }} · 경기 만들기">{{ day_content }}</button>
+    {%- elif g.me.can('schedule') %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}"{% if d < today %} data-past{% endif %} aria-label="{{ date_label }} · 경기 등록">{{ day_content }}</button>
     {%- else %}<span class="{{ cls }}">{{ day_content }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
-  {% if days %}<div class="calendar-legend muted small"><span>● 일정</span><span>○ 종료</span>{% if days.values()|selectattr('cancelled')|first %}<span>× 취소</span>{% endif %}</div>{% endif %}
+  {% if days %}<div class="calendar-legend muted small"><span><i class="calendar-dot" aria-hidden="true"></i>일정</span><span><i class="calendar-dot finished" aria-hidden="true"></i>종료</span>{% if days.values()|selectattr('cancelled')|first %}<span><i class="calendar-dot cancelled-day" aria-hidden="true">×</i>취소</span>{% endif %}</div>{% endif %}
 </section>
 
 <h2 class="sec">다가오는 경기</h2>
@@ -42,11 +42,12 @@
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
 
 {% if g.me.can('schedule') %}
-<p class="muted small center">달력에서 날짜를 누르면 경기를 만들 수 있어요.</p>
+<p class="muted small center">달력에서 날짜를 눌러 예정 경기나 지난 경기를 등록할 수 있어요.</p>
 <dialog id="newm" class="sheet">
   <form method="post" action="{{ url_for('views.create_match') }}" class="form">
     <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="date" id="nd_date">
+    <p class="muted small" id="new-match-past" hidden>저장하면 기록 화면에서 참가 선수와 득점을 입력할 수 있어요.</p>
     <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
       {% if last %}data-lname="{{ last.place }}" data-laddr="{{ last.address or '' }}" data-llat="{{ last.lat or '' }}" data-llon="{{ last.lon or '' }}"{% endif %}>
       {% if venues %}<div class="vchips" aria-label="자주 쓰는 구장">{% for v in venues %}
@@ -65,7 +66,7 @@
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option {{ 'selected' if last and f == last.formation }}>{{ f }}</option>{% endfor %}</select></div>
       <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="{{ last.max_attend if last else 20 }}" min="11" max="30"></div>
     </div>
-    <button class="btn">경기 만들기</button>
+    <button class="btn" id="new-match-submit">경기 만들기</button>
   </form>
 </dialog>
 {% endif %}

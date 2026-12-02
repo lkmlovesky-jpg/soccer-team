@@ -137,6 +137,10 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .day.holiday:not(.today){color:var(--r)}
 .holiday-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.3}
 .calendar-legend{display:flex;justify-content:center;gap:16px}
+.calendar-legend span{display:inline-flex;align-items:center;gap:5px}
+.calendar-dot{width:6px;height:6px;border-radius:50%;background:var(--y);box-shadow:0 0 0 1px #13201a}
+.calendar-dot.finished{background:transparent;border:1px solid currentColor;box-shadow:none}
+.calendar-dot.cancelled-day{width:auto;height:auto;background:none;box-shadow:none;color:var(--r);font-style:normal}
 .ticket{display:grid;grid-template-columns:72px 1fr auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--surface-shadow);overflow:hidden;color:inherit;text-decoration:none}
 .ticket .stub{background:var(--pitch-surface);color:#fff;display:grid;place-content:center;text-align:center;gap:2px;border-right:2px dashed rgba(255,255,255,.5)}
 .ticket .stub b{font:34px/1 "Black Han Sans",sans-serif}
@@ -278,9 +282,13 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .bch .tk{font-weight:700}.bch .qc{color:var(--mute);font-size:11px}
 .dnd [data-pid]:not([data-pid=""]){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .dragging{opacity:.35}
-.dnd [data-pinned]{cursor:default;touch-action:auto}
+.dnd [data-pinned]{cursor:pointer}
 .pl .pin-label{color:var(--y);font-size:10px}
 .squad-pins form+form{margin-top:6px}
+.squad-pins{border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.squad-pins summary{min-height:44px;padding:10px 0;color:var(--action);font-weight:700}
+.squad-pins[open]{padding-bottom:8px}
+.squad-pins form:first-of-type{margin-top:8px}
 .dragghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-70%) scale(1.15)}
 .dragghost.pl{background:#13843f;border-radius:12px;padding:4px 6px;max-width:none}
 .over{outline:3px solid var(--y);outline-offset:2px;border-radius:10px}
@@ -349,6 +357,7 @@ details.more > .row h2{display:none}
 .vtabs small{font-size:12px;opacity:.8}
 .vpane{display:grid;gap:14px}.vpane[hidden]{display:none}
 .pl.me .pos{box-shadow:0 0 0 3px var(--y)}
+.pl[data-pinned] .pos{outline:3px solid #ff6655;outline-offset:2px}
 .played li.me{background:#fff9d6}
 
 .notes{display:flex;flex-wrap:wrap;gap:6px;grid-column:3}
@@ -392,6 +401,24 @@ details.more > .row h2{display:none}
 .btn.danger{color:#d64545;border-color:#f0c4c4}
 .match-edit-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .reset-attendance{margin-top:10px}
+.team-poll-notice{border-left:4px solid var(--action)}
+.team-poll-notice h2,.poll-description,.poll-current,.poll-result{overflow-wrap:anywhere}
+.poll-description{margin:0;white-space:pre-wrap}
+.poll-current{margin:0;padding:8px 10px;border-radius:8px;background:var(--g2);color:var(--action);font-size:14px}
+.poll-dismiss{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.poll-history{width:fit-content;color:var(--action);font-size:13px;font-weight:700;align-self:start}
+.poll-options{display:grid;gap:8px;margin:0;border:1px solid var(--line);border-radius:10px;padding:10px}
+.poll-choice{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;border-radius:8px;background:var(--bg);overflow-wrap:anywhere}
+.poll-choice input,.poll-settings input{flex:none;accent-color:var(--g)}
+.poll-choice:has(input:checked){background:var(--g2);color:var(--action)}
+.poll-settings,.poll-result{display:grid;gap:6px}
+.poll-create textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink);font:inherit}
+.poll-result progress{width:100%;accent-color:var(--g)}
+.profile-link{justify-self:start;display:inline-flex;align-items:center;min-height:44px;color:var(--action);font-size:12px;font-weight:700}
+.roster .nm2:has(.profile-link){grid-template-columns:minmax(0,max-content) auto;align-items:center;column-gap:6px}
+.roster .nm2:has(.profile-link)>.small{grid-column:1/-1}
+.dues-list{list-style:none;margin:0;padding:0}
+.dues-list li{padding:8px 0;border-bottom:1px solid var(--line)}
 .dd.match-cancelled{background:#ffe1d9;color:#7d2618}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}

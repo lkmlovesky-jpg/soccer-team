@@ -1,5 +1,58 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  $$("[data-poll-key]").forEach(card => {
+    const key = "poll:dismissed:" + card.dataset.pollKey;
+    try { card.hidden = localStorage.getItem(key) === "1"; } catch {}
+    const expire = () => {
+      const remaining = Date.parse(card.dataset.deadline) - Date.now();
+      if (remaining <= 0) card.hidden = true;
+      else if (!card.hidden) setTimeout(expire, Math.min(remaining, 2147483647));
+    };
+    expire();
+    $("[data-poll-dismiss]", card).onclick = () => {
+      card.hidden = true;
+      try { localStorage.setItem(key, "1"); } catch {}
+      $(".poll-history")?.focus();
+    };
+  });
+  $$("[data-team-ballot]").forEach(form => form.addEventListener("submit", event => {
+    if ($('input[name="choice"]:checked', form)) return;
+    event.preventDefault();
+    $("[data-ballot-error]", form).hidden = false;
+    $('input[name="choice"]', form).focus();
+  }));
+  const options = $("[data-poll-options]"), addOption = $("[data-poll-add]");
+  if (options && addOption) {
+    const rows = () => $$("[data-poll-option]", options);
+    const sync = () => {
+      rows().forEach((row, index) => $("input", row).setAttribute("aria-label", "선택지 " + (index + 1)));
+      addOption.disabled = rows().length >= 12;
+    };
+    const removable = row => {
+      const remove = document.createElement("button");
+      remove.className = "btn sm ghost";
+      remove.type = "button";
+      remove.textContent = "삭제";
+      remove.onclick = () => { row.remove(); sync(); addOption.focus(); };
+      row.append(remove);
+    };
+    rows().slice(2).forEach(removable);
+    addOption.onclick = () => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.pollOption = "";
+      const input = document.createElement("input");
+      input.className = "grow";
+      input.name = "option";
+      input.maxLength = 80;
+      row.append(input);
+      removable(row);
+      options.append(row);
+      sync();
+      input.focus();
+    };
+    sync();
+  }
   const screenSwitch = $(".screen-switch");
   if (screenSwitch) {
     document.addEventListener("click", event => {
@@ -88,7 +141,7 @@
             chip.insertBefore(tag, $(".qst", chip));
           }
         });
-        feedback.textContent = "저장됨";
+        feedback.textContent = "";
         row.dispatchEvent(new Event("note-saved", {bubbles: true}));
       } catch {
         paint(saved);
@@ -116,27 +169,35 @@
     if (b.dataset.slot && !b.dataset.pid) tb.textContent = "-";
     fix(a); fix(b);
   };
-  const dnd = (root, onDrop) => {
-    let src = null, ghost = null, sx = 0, sy = 0;
+  const dnd = (root, onDrop, onHold) => {
+    let src = null, ghost = null, sx = 0, sy = 0, pointer = null, holdTimer;
     const under = e => {
       ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); ghost.hidden = false;
       const t = el && el.closest("[data-slot],.bch,.chips");
       return t && root.contains(t) && t !== src && !t.hasAttribute("data-pinned") ? t : null;
     };
     const end = () => {
+      clearTimeout(holdTimer);
       if (ghost) ghost.remove();
       if (src) src.classList.remove("dragging");
       $$(".over", root).forEach(x => x.classList.remove("over")); src = ghost = null;
+      pointer = null;
     };
     root.addEventListener("pointerdown", e => {
       const t = e.target.closest("[data-pid]");
-      if (!t || !t.dataset.pid || t.hasAttribute("data-pinned")) return;
-      src = t; sx = e.clientX; sy = e.clientY; t.setPointerCapture(e.pointerId);
+      if (e.button !== 0 || pointer !== null || !t || !t.dataset.pid) return;
+      src = t; sx = e.clientX; sy = e.clientY; pointer = e.pointerId; t.setPointerCapture(e.pointerId);
+      if (onHold && t.dataset.slot) holdTimer = setTimeout(() => {
+        end();
+        onHold(t);
+      }, 550);
     });
     root.addEventListener("pointermove", e => {
-      if (!src) return;
+      if (!src || e.pointerId !== pointer) return;
       if (!ghost) {
         if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
+        clearTimeout(holdTimer);
+        if (src.hasAttribute("data-pinned")) { end(); return; }
         ghost = src.cloneNode(true); ghost.classList.add("dragghost"); document.body.append(ghost); src.classList.add("dragging");
       }
       ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
@@ -144,9 +205,13 @@
       const t = under(e); if (t) t.classList.add("over");
     });
     root.addEventListener("pointerup", e => {
+      if (e.pointerId !== pointer) return;
       if (src && ghost) { const s = src, t = under(e); end(); if (t) onDrop(s, t.matches(".chips") ? null : t); } else end();
     });
     root.addEventListener("pointercancel", end);
+    if (onHold) root.addEventListener("contextmenu", e => {
+      if (e.target.closest("[data-slot][data-pid]:not([data-pid=''])")) e.preventDefault();
+    });
   };
   // 배정 후: 출전 쿼터 수 다시 세기
   const recount = () => {
@@ -175,6 +240,40 @@
     if (t && !sb && !tb) { swapEls(s, t); recount(); }
     savingSwap = true;
     swf.requestSubmit();
+  }, async slot => {
+    if (savingSwap) return;
+    savingSwap = true;
+    const panel = sq.closest(".qpanel"), feedback = $("[data-pin-feedback]", panel);
+    try {
+      const response = await fetch(sq.dataset.pinUrl.replace("/SLOT/", "/" + slot.dataset.slot + "/"), {
+        method: "POST", headers: {Accept: "application/json"},
+        body: new URLSearchParams({pinned: slot.hasAttribute("data-pinned") ? "0" : "1"})
+      });
+      if (!response.ok) throw Error();
+      const {pinned} = await response.json();
+      slot.toggleAttribute("data-pinned", pinned);
+      $(".pin-label", slot)?.remove();
+      if (pinned) {
+        const label = document.createElement("small");
+        label.className = "pin-label";
+        label.textContent = "고정";
+        slot.append(label);
+      }
+      const count = $$("[data-pinned]", sq).length;
+      const countLabel = $("[data-pin-count]", panel);
+      if (countLabel) countLabel.textContent = count ? " · " + count + "명" : "";
+      const button = $("[data-pin-slot='" + slot.dataset.slot + "'] button", panel);
+      if (button) {
+        button.value = pinned ? "0" : "1";
+        button.textContent = pinned ? "고정 해제" : "고정";
+      }
+      feedback.hidden = true;
+    } catch {
+      feedback.textContent = "고정 상태 저장에 실패했어요. 다시 시도해 주세요.";
+      feedback.hidden = false;
+    } finally {
+      savingSwap = false;
+    }
   }));
   // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
   const pv = $(".squad.preview");
@@ -250,6 +349,9 @@
       const d = new Date(b.dataset.d + "T00:00");
       $("#nd_date").value = b.dataset.d;
       $("#newd").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 경기`;
+      const past = b.hasAttribute("data-past");
+      $("#new-match-past").hidden = !past;
+      $("#new-match-submit").textContent = past ? "등록하고 기록 입력" : "경기 만들기";
       dlg.showModal();
     });
     $("[data-close]", dlg).onclick = () => dlg.close();
@@ -362,7 +464,8 @@
     const link = {mobileWebUrl: url, webUrl: url};
     if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
       Kakao.Share.sendDefault({objectType: "feed",
-        content: {title, description: desc, imageUrl: location.origin + b.dataset.img, imageWidth: 800, imageHeight: 400, link},
+        content: {title, description: desc, imageUrl: location.origin + b.dataset.img,
+          imageWidth: Number(b.dataset.width) || 800, imageHeight: Number(b.dataset.height) || 400, link},
         buttons: [{title: b.dataset.btn || "투표하기", link}]});
     } else {
       try { await navigator.clipboard.writeText(`${title}\n${desc}\n${url}`); b.textContent = "문구를 복사했어요"; }

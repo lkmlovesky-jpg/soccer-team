@@ -8,8 +8,9 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N, partial_lineup
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
+from .models import (db, Attendance, DuesMonth, DuesPayment, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
 from . import card
+from .polls import active_poll_notices
 
 bp = Blueprint("views", __name__)
 
@@ -122,7 +123,7 @@ def create_match():
             m.lat, m.lon = ll
     db.session.add(m)
     db.session.commit()
-    return redirect(url_for("views.match", mid=m.id))
+    return redirect(url_for("views.record" if m.date_time.date() < _today() else "views.match", mid=m.id))
 
 
 @bp.get("/places")
@@ -286,7 +287,9 @@ def match(mid):
             m.lat, m.lon = ll
             db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
+    poll_notices, poll_history = active_poll_notices(g.me)
     return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
+                           poll_notices=poll_notices, poll_history=poll_history,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR, formations=FORMATIONS, ogm=m, tab="vote")
 
 
@@ -501,7 +504,9 @@ def pin_quarter(mid, q, slot):
     row = QuarterAssignment.query.filter_by(match_id=mid, quarter=q, position_slot=slot).first_or_404()
     row.pinned = request.form.get("pinned") == "1"
     db.session.commit()
-    return redirect(url_for("views.quarters", mid=mid, _anchor=f"q{q}"))
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(pinned=row.pinned)
+    return redirect(url_for("views.quarters", mid=mid, pins=q, _anchor=f"q{q}"))
 
 
 @bp.post("/m/<int:mid>/quarters/clear")
@@ -615,13 +620,40 @@ def record(mid):
     tally = dict(db.session.query(MvpVote.candidate_id, func.count())
                  .filter_by(match_id=mid).group_by(MvpVote.candidate_id).all())
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
+    can_manage_participants = (g.me.can("lineup") and m.team_id == g.me.team_id and not m.cancelled
+                               and m.status != "done" and m.date_time.date() < _today())
+    participants = Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) \
+        .order_by(Member.nickname).all() if can_manage_participants else []
     return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
-                           tab="record", mvp_open=m.mvp_open(),
+                           tab="record", mvp_open=m.mvp_open(), historical_roster=participants,
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=[(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)],
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
+
+
+@bp.post("/m/<int:mid>/historical-attendance")
+@perm_required("lineup")
+def historical_attendance(mid):
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if match.cancelled or match.status == "done" or match.date_time.date() >= _today():
+        abort(409)
+    eligible = {m.id for m in Member.query.filter_by(team_id=match.team_id, is_guest=False, is_active=True)}
+    raw = request.form.getlist("participant")
+    selected = {int(pid) for pid in raw if pid.isdecimal()}
+    if len(selected) != len(raw) or not selected <= eligible:
+        abort(400)
+    for entry in Attendance.query.filter_by(match_id=mid).all():
+        if entry.member_id in eligible and entry.member_id not in selected and entry.vote == "attend":
+            db.session.delete(entry)
+    for pid in selected:
+        entry = db.session.get(Attendance, (mid, pid))
+        if entry is None or entry.vote != "attend":
+            Attendance.cast(mid, pid, "attend")
+    db.session.commit()
+    flash("참가 선수를 저장했어요.")
+    return redirect(url_for("views.record", mid=mid, _anchor="rq1"))
 
 
 @bp.post("/m/<int:mid>/goal")
@@ -718,14 +750,87 @@ def mvp(mid):
 
 
 # ---------- 팀원 관리 ----------
+@bp.post("/team/name")
+@perm_required("team")
+def rename_team():
+    name = request.form.get("name", "").strip()
+    if not name or len(name) > 50:
+        flash("팀 이름을 1~50자로 입력해 주세요.")
+        return redirect(url_for("views.team_page"))
+    team = db.get_or_404(Team, g.me.team_id)
+    team.name = name
+    db.session.commit()
+    flash("팀 이름을 저장했어요.")
+    return redirect(url_for("views.team_page"))
+
+
 @bp.get("/team")
 @login_required
 def team_page():
     order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
-    ms = sorted(Member.query.filter_by(is_guest=False, is_active=True),
-                key=lambda x: (order.get(x.role, 9), x.nickname))
-    gone = Member.query.filter_by(is_guest=False, is_active=False).all()
+    ms = sorted(Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=True),
+                key=lambda x: (x.id != g.me.id, order.get(x.role, 9), x.nickname))
+    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False).all()
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+def _dues_month(value):
+    try:
+        return date.fromisoformat(f"{value}-01")
+    except ValueError:
+        return None
+
+
+@bp.get("/team/dues")
+@login_required
+def team_dues():
+    month = _dues_month(request.args.get("month")) or _today().replace(day=1)
+    team_id = g.me.team_id
+    period = db.session.get(DuesMonth, (team_id, month))
+    mine = db.session.get(DuesPayment, (team_id, month, g.me.id)) is not None
+    members, paid = [], set()
+    if g.me.can("dues") and period:
+        members = Member.query.filter_by(team_id=team_id, is_guest=False, is_active=True).order_by(Member.nickname).all()
+        paid = {payment.member_id for payment in DuesPayment.query.filter_by(team_id=team_id, month=month)}
+    return render_template("team_dues.html", month=month, period=period, mine=mine, members=members, paid=paid, tab="team")
+
+
+@bp.post("/team/dues")
+@perm_required("dues")
+def save_dues():
+    month = _dues_month(request.form.get("month"))
+    if not month:
+        abort(400)
+    team_id = g.me.team_id
+    back = url_for("views.team_dues", month=month.strftime("%Y-%m"))
+    db.session.get(Team, team_id, with_for_update=True)
+    period = db.session.get(DuesMonth, (team_id, month))
+    action = request.form.get("action")
+    if action == "amount":
+        amount = request.form.get("amount", type=int)
+        if amount is None or not 1 <= amount <= 2147483647:
+            flash("회비 금액을 원 단위의 양수로 입력해 주세요.")
+            return redirect(back)
+        if period is None:
+            period = DuesMonth(team_id=team_id, month=month)
+            db.session.add(period)
+        period.amount = amount
+        flash("월 회비 금액을 저장했어요.")
+    elif action in ("paid", "unpaid"):
+        if period is None:
+            abort(409)
+        member = Member.query.filter_by(id=request.form.get("member_id", type=int), team_id=team_id,
+                                        is_guest=False, is_active=True).first_or_404()
+        entry = db.session.get(DuesPayment, (team_id, month, member.id))
+        if action == "paid" and entry is None:
+            db.session.add(DuesPayment(team_id=team_id, month=month, member_id=member.id))
+        elif action == "unpaid" and entry is not None:
+            db.session.delete(entry)
+        flash("납부 상태를 저장했어요.")
+    else:
+        abort(400)
+    db.session.commit()
+    return redirect(back)
 
 
 @bp.post("/team/<int:member_id>/status")

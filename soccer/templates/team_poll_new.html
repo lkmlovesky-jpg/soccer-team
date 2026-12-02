@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<a class="record-back" href="{{ url_for('polls.index', manage=1) }}">‹ 팀 투표 관리</a>
+<form class="card form poll-create" method="post">
+  <h1 class="h">투표 만들기</h1>
+  <label for="poll-question">질문</label>
+  <input id="poll-question" name="question" maxlength="100" value="{{ fields.get('question', '') }}" required>
+  <label for="poll-description">설명 <span class="muted small">선택</span></label>
+  <textarea id="poll-description" name="description" maxlength="600" rows="2">{{ fields.get('description', '') }}</textarea>
+  <fieldset class="poll-options" data-poll-options>
+    <legend>선택지</legend>
+    {% for option in options %}
+    <div class="row" data-poll-option><input class="grow" name="option" aria-label="선택지 {{ loop.index }}" maxlength="80" value="{{ option }}" {{ 'required' if loop.index <= 2 }}></div>
+    {% endfor %}
+  </fieldset>
+  <button type="button" class="btn ghost" data-poll-add>선택지 추가</button>
+  <label for="poll-deadline">마감 일시 <span class="muted small">한국 시간</span></label>
+  <input id="poll-deadline" name="deadline" type="datetime-local" value="{{ deadline }}" required>
+  <details class="more">
+    <summary>투표 설정</summary>
+    <div class="poll-settings">
+      <label><input type="checkbox" name="multiple" value="1" {{ 'checked' if fields.get('multiple') }}> 여러 개 선택 허용</label>
+      <label><input type="checkbox" name="live_results" value="1" {{ 'checked' if fields.get('live_results') }}> 진행 중에도 집계 공개</label>
+      <label><input type="checkbox" name="roster_visible" value="1" {{ 'checked' if fields.get('roster_visible') }}> 결과 공개 후 운영자에게 선택한 팀원 명단 표시</label>
+    </div>
+  </details>
+  <button class="btn">투표 만들기</button>
+</form>
+{% endblock %}

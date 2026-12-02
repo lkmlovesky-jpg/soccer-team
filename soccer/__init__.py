@@ -1,6 +1,6 @@
 import os
 from datetime import timedelta
-from flask import Flask
+from flask import Flask, g
 from .card import share_version
 from .models import db, Team, Member, auto_migrate
 
@@ -27,9 +27,10 @@ def create_app(config="config.Config"):
                 first.role = "owner"
         db.session.commit()
 
-    from . import auth, views
+    from . import auth, views, polls
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
+    app.register_blueprint(polls.bp)
 
     @app.template_filter("kdate")
     def kdate(d):
@@ -50,7 +51,8 @@ def create_app(config="config.Config"):
         nav_m = (Match.query.filter(Match.cancelled.is_(False), Match.date_time >= match_now().replace(hour=0, minute=0, second=0, microsecond=0))
                  .order_by(Match.date_time).first()
                  or Match.query.order_by(Match.date_time.desc()).first())
-        return {"nav_m": nav_m, "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": Team.query.first()}
+        team = db.session.get(Team, g.me.team_id) if g.get("me") else Team.query.first()
+        return {"nav_m": nav_m, "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team}
 
     @app.get("/health")
     def health():
