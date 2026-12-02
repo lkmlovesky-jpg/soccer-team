@@ -192,6 +192,8 @@ class Goal(db.Model):
     kind = db.Column(db.String(10), default="goal", nullable=False)
     scorer_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     assist_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    scorer_guest = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
+    assist_guest = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     minute = db.Column(db.Integer)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     scorer = db.relationship("Member", foreign_keys=[scorer_id])

@@ -73,8 +73,8 @@
     {% for e in evs %}
     <li class="{{ e.kind }}">
       <span class="min">{{ e.quarter }}Q</span>
-      <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '득점' }}</b>{% if e.assist %} <span class="muted">도움 {{ e.assist.nickname }}</span>{% endif %}
-        {% elif e.kind == 'own_goal' %}<b>자책골</b> <span class="muted">{{ e.scorer.nickname if e.scorer else '' }}</span>{% else %}<b>실점</b>{% endif %}</span>
+      <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '득점' }}</b>{% if e.assist or e.assist_guest %} <span class="muted">도움 {{ e.assist.nickname if e.assist else '용병' }}</span>{% endif %}
+        {% elif e.kind == 'own_goal' %}<b>자책골</b> <span class="muted">{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '' }}</span>{% else %}<b>실점</b>{% endif %}</span>
       <span class="tag">{{ {'goal':'골','own_goal':'자책','conceded':'실점'}[e.kind] }}</span>
       {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="삭제">×</button></form>{% endif %}
     </li>
@@ -82,7 +82,7 @@
   </ul>
   {% if g.me.can('lineup') and q != 'all' %}
   {% set ids = lineup[q] %}
-  {% set roster = att|selectattr('member_id','in',ids)|list if ids else att %}
+  {% set roster = (att|selectattr('member_id','in',ids)|list + att|rejectattr('member_id','in',ids)|selectattr('member.is_guest')|list) if ids else att %}
   <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}" class="gform">
     <input type="hidden" name="quarter" value="{{ q }}">
     <div class="seg3">
@@ -91,8 +91,8 @@
       {% endfor %}
     </div>
     <div class="two">
-      <select name="scorer_id" class="f-scorer" aria-label="득점자"><option value="">득점자</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
-      <select name="assist_id" class="f-assist" aria-label="도움"><option value="">도움 없음</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}</option>{% endfor %}</select>
+      <select name="scorer_id" class="f-scorer" aria-label="득점자"><option value="">득점자</option><option value="guest">용병 (이름 미등록)</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</option>{% endfor %}</select>
+      <select name="assist_id" class="f-assist" aria-label="도움"><option value="">도움 없음</option><option value="guest">용병 (이름 미등록)</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</option>{% endfor %}</select>
     </div>
     <button class="btn sm">기록 추가</button>
   </form>
@@ -107,15 +107,29 @@
   {% else %}<p class="muted small">등록된 참가 선수가 없어요.</p>{% endif %}
   {% if historical_roster %}
   {% set present = att|map(attribute='member_id')|list %}
-  <form class="form" method="post" action="{{ url_for('views.historical_attendance', mid=m.id) }}">
-    <fieldset class="poll-options">
+  <form class="form" data-participant-picker method="post" action="{{ url_for('views.historical_attendance', mid=m.id) }}">
+    <fieldset class="participant-picker">
       <legend>실제 참가 팀원 선택</legend>
       {% for player in historical_roster %}
-      <label class="poll-choice"><input type="checkbox" name="participant" value="{{ player.id }}" {{ 'checked' if player.id in present }}> {{ player.nickname }}</label>
+      <label class="participant-option"><input type="checkbox" name="participant" value="{{ player.id }}" {{ 'checked' if player.id in present }}><span>{{ player.nickname }}</span></label>
       {% endfor %}
     </fieldset>
+    <p class="muted small" role="status"><b data-participant-count>{{ historical_roster|map(attribute='id')|select('in', present)|list|length }}</b>명 선택</p>
     <button class="btn">참가 선수 저장</button>
   </form>
+  {% endif %}
+  {% if g.me.can('schedule') and m.status != 'done' and m.team_id == g.me.team_id %}
+  <details class="more">
+    <summary>용병 등록</summary>
+    <form class="form" method="post" action="{{ url_for('views.add_guest', mid=m.id) }}">
+      <input type="hidden" name="source" value="record">
+      <label for="record-guest-name">용병 이름</label>
+      <input id="record-guest-name" name="nickname" maxlength="30" required>
+      <label for="record-guest-position">포지션</label>
+      <select id="record-guest-position" name="position">{% for p in positions %}<option {{ 'selected' if p == 'DF' }}>{{ p }}</option>{% endfor %}</select>
+      <button class="btn sm ghost">용병 등록</button>
+    </form>
+  </details>
   {% endif %}
 </details>
 {% endif %}{% endblock %}

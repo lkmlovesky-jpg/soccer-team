@@ -1,5 +1,9 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const participantPicker = $("[data-participant-picker]");
+  if (participantPicker) participantPicker.addEventListener("change", () => {
+    $("[data-participant-count]", participantPicker).textContent = $$('input[name="participant"]:checked', participantPicker).length;
+  });
   $$("[data-poll-key]").forEach(card => {
     const key = "poll:dismissed:" + card.dataset.pollKey;
     try { card.hidden = localStorage.getItem(key) === "1"; } catch {}
