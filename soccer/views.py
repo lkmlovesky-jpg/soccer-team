@@ -168,32 +168,76 @@ def delete_match(mid):
     return redirect(url_for("views.home"))
 
 
+def _reset_attendance(match, *, vote_only):
+    Attendance.query.filter_by(match_id=match.id).delete()
+    QuarterAssignment.query.filter_by(match_id=match.id).delete()
+    match.status, match.lineup_published = "open", False
+    match.schedule_revision += 1
+    match.vote_reset_only = vote_only
+
+
 @bp.post("/m/<int:mid>/settings")
 @perm_required("schedule")
 def settings(mid):
-    m, f = db.get_or_404(Match, mid), request.form
-    m.place, m.max_attend = f["place"], int(f["max_attend"])
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    f = request.form
+    when = m.date_time
+    place_name = f["place"].strip()
+    address, lat, lon = m.address, m.lat, m.lon
+    if f.get("date"):
+        when = datetime.fromisoformat(f"{f['date']}T{f.get('time') or m.date_time.strftime('%H:%M')}")
+    elif f.get("date_time"):
+        when = datetime.fromisoformat(f["date_time"])
+    venue_changed = f.get("different_venue") == "1"
+    lookup_venue = venue_changed and not (f.get("lat") and f.get("lon"))
+    if f.get("lat") and f.get("lon"):
+        address, lat, lon = f.get("address") or None, float(f["lat"]), float(f["lon"])
+        if m.lat is not None and m.lon is not None:
+            venue_changed |= abs(lat - m.lat) >= 0.0001 or abs(lon - m.lon) >= 0.0001
+        else:
+            venue_changed |= (address or "").strip() != (m.address or "").strip()
+    schedule_changed = when.replace(second=0, microsecond=0) != m.date_time.replace(second=0, microsecond=0) or venue_changed
+    if schedule_changed and m.status == "done":
+        flash("종료된 경기의 일정은 기록에서 경기를 다시 연 뒤 변경할 수 있어요.")
+        return redirect(url_for("views.match", mid=mid))
+    if schedule_changed and (f.get("reset_votes") != "1" or f.get("schedule_revision", type=int) != m.schedule_revision):
+        flash("일정을 변경하려면 참석 투표 초기화를 확인한 뒤 다시 저장해 주세요.")
+        return redirect(url_for("views.match", mid=mid))
+    if lookup_venue:
+        address = None
+        coordinates = weather.geocode(place_name)
+        lat, lon = coordinates if coordinates else (None, None)
+    m.place, m.max_attend = place_name, int(f["max_attend"])
+    m.date_time, m.address, m.lat, m.lon = when, address, lat, lon
     if "opponent" in f:
         m.opponent = f["opponent"].strip()[:40] or None
-    if f.get("date"):
-        m.date_time = datetime.fromisoformat(f"{f['date']}T{f.get('time') or m.date_time.strftime('%H:%M')}")
-    elif f.get("date_time"):
-        m.date_time = datetime.fromisoformat(f["date_time"])
     if f.get("formation") in FORMATIONS and f["formation"] != m.formation:
         new_slots = {slot for line in FORMATIONS[f["formation"]] for slot in line}
-        if any(r.position_slot not in new_slots for r in QuarterAssignment.query.filter_by(match_id=mid, pinned=True)):
+        if not schedule_changed and any(r.position_slot not in new_slots for r in QuarterAssignment.query.filter_by(match_id=mid, pinned=True)):
             flash("새 포메이션에 없는 고정 자리가 있어요. 작전판에서 고정을 해제한 뒤 다시 수정해 주세요.")
             return redirect(url_for("views.match", mid=mid))
         m.formation = f["formation"]
-        if QuarterAssignment.query.filter_by(match_id=mid).first():
+        if not schedule_changed and QuarterAssignment.query.filter_by(match_id=mid).first():
             flash("포메이션이 바뀌었어요. 스쿼드를 다시 배정해 주세요.")
-    if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 구장
-        m.address, m.lat, m.lon = f.get("address") or None, float(f["lat"]), float(f["lon"])
-    elif (f.get("address") or None) != m.address:
-        m.address = f.get("address") or None
-        ll = weather.geocode(m.address or m.place)
-        m.lat, m.lon = ll if ll else (None, None)
+    if schedule_changed:
+        _reset_attendance(m, vote_only=False)
+        flash("일정을 변경하고 참석 투표와 스쿼드 배정을 초기화했어요.")
     db.session.commit()
+    return redirect(url_for("views.match", mid=mid))
+
+
+@bp.post("/m/<int:mid>/reset-attendance")
+@perm_required("schedule")
+def reset_attendance(mid):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled or m.status == "done":
+        flash("진행 중인 경기의 참석 투표를 초기화할 수 있어요.")
+    elif request.form.get("schedule_revision", type=int) != m.schedule_revision:
+        flash("투표가 이미 새로 열렸어요. 현재 응답을 확인해 주세요.")
+    else:
+        _reset_attendance(m, vote_only=True)
+        db.session.commit()
+        flash("참석 투표와 스쿼드 배정을 초기화했어요.")
     return redirect(url_for("views.match", mid=mid))
 
 
@@ -219,7 +263,7 @@ def match_card(mid):
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
-    r = make_response(card.render(m, t.name if t else "", n, _today()))
+    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision)))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -252,6 +296,9 @@ def vote(mid):
     m = Match.query.filter_by(id=mid).with_for_update().first_or_404()
     if m.cancelled:
         flash("취소된 경기에는 투표할 수 없어요.")
+        return redirect(url_for("views.match", mid=mid))
+    if request.form.get("schedule_revision", default=0, type=int) != m.schedule_revision:
+        flash("경기 일정이 바뀌었어요. 새 일시와 장소를 확인하고 다시 투표해 주세요.")
         return redirect(url_for("views.match", mid=mid))
     v = request.form["vote"]
     mine = db.session.get(Attendance, (mid, g.me.id))

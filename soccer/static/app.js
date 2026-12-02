@@ -269,6 +269,7 @@
       $("a", pk).hidden = !p.lat;
       $("a", pk).href = `https://map.kakao.com/link/map/${encodeURIComponent(p.name)},${p.lat},${p.lon}`;
       setStar(isFav(p.name)); pk.hidden = false; ul.hidden = true;
+      w.dispatchEvent(new Event("venue-selected", {bubbles: true}));
     };
     $$(".vchip", w).forEach(c => c.onclick = () =>
       choose({name: c.dataset.name, addr: c.dataset.addr, lat: c.dataset.lat, lon: c.dataset.lon}));
@@ -298,6 +299,42 @@
         ul.hidden = false;
       }, 300);
     };
+  });
+  $$("[data-match-settings]").forEach(form => {
+    const room = $(".psearch", form), fields = form.elements;
+    const field = name => fields.namedItem(name);
+    const originalDate = field("date").defaultValue, originalTime = field("time").defaultValue;
+    const manual = field("different_venue");
+    const sync = () => {
+      const selected = field("lat").value && field("lon").value;
+      const oldCoordinates = room.dataset.llat && room.dataset.llon;
+      const venueChanged = selected && (oldCoordinates
+        ? Math.abs(Number(field("lat").value) - Number(room.dataset.llat)) >= 0.0001
+          || Math.abs(Number(field("lon").value) - Number(room.dataset.llon)) >= 0.0001
+        : field("address").value.trim() !== room.dataset.laddr.trim());
+      const venuePrompt = !selected && field("place").value.trim() !== room.dataset.lname.trim();
+      $("[data-venue-confirm]", form).hidden = !venuePrompt;
+      manual.disabled = !venuePrompt;
+      if (!venuePrompt) manual.checked = false;
+      const changed = field("date").value !== originalDate || field("time").value !== originalTime || venueChanged || manual.checked;
+      $("[data-schedule-warning]", form).hidden = !changed;
+      $("[data-match-save]", form).textContent = changed ? "일정 변경 및 투표 초기화" : "저장";
+      return changed;
+    };
+    form.addEventListener("input", sync);
+    form.addEventListener("change", sync);
+    form.addEventListener("venue-selected", sync);
+    form.addEventListener("submit", event => {
+      const changed = sync();
+      field("reset_votes").value = "";
+      if (!changed) return;
+      if (!confirm("일정을 변경하고 참석 투표를 다시 받을까요? 기존 응답과 스쿼드 배정이 초기화돼요.")) {
+        event.preventDefault();
+        return;
+      }
+      field("reset_votes").value = "1";
+    });
+    sync();
   });
   // 공통 팝업: data-open → 해당 dialog 열기, ×·바깥 누르면 닫기
   $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
@@ -334,6 +371,8 @@
   };
   const sh = $("#share"), nd = $("#nudge");
   if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
+  const noticeShare = $("#schedule-share");
+  if (noticeShare) noticeShare.onclick = () => share(noticeShare, noticeShare.dataset.title, noticeShare.dataset.place);
   if (nd) nd.onclick = () => { const [t, ...r] = nd.dataset.text.split("\n"); share(nd, t, r.join("\n")); };
   const vt = $(".vtabs");
   if (vt) {

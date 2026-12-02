@@ -12,7 +12,7 @@ G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255),
 
 def share_version(match, team_name):
     fields = (match.date_time.isoformat(), match.place, match.address,
-              match.opponent, match.formation, match.max_attend, match.cancelled, team_name)
+              match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
 
 
@@ -30,33 +30,39 @@ def _fit(d, text, name, size, width):
     return _f(name, size)
 
 
-def render(m, team, n, today=None):
+def render(m, team, n, today=None, *, notice=False):
     """m: Match, team: 팀 이름, n: 참석 인원."""
     img = Image.new("RGB", (800, 400), G)
     d = ImageDraw.Draw(img)
     for x in range(0, 800, 100):  # 잔디 줄무늬
         d.rectangle([x, 0, x + 49, 400], fill=G2)
     d.ellipse([560, -120, 880, 200], outline=(255, 255, 255, 60), width=4)
-    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
+    if not notice:
+        d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
     head = _f("BlackHanSans-Regular.ttf", 28)
     d.text((40, 32), team, font=head, fill=Y)
     dd = ((m.date_time.date() - (today or datetime.now().date())).days)
-    tag = "경기 취소" if m.cancelled else "D-DAY" if dd == 0 else (f"D-{dd}" if dd > 0 else "종료")
+    tag = (
+        "경기 취소" if m.cancelled else
+        ("참석 재투표" if m.vote_reset_only else "일정 변경") if notice else
+        "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
+    )
     tf = _f("BlackHanSans-Regular.ttf", 26)
     tw = d.textlength(tag, font=tf)
     d.rounded_rectangle([760 - tw - 24, 28, 760, 68], radius=10, fill=Y)
     d.text((760 - tw - 12, 33), tag, font=tf, fill=INK)
     dt = m.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {dt:%H:%M}"
-    d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
-    d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
+    d.text((40, 116 if notice else 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
+    d.text((40, 218 if notice else 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
     detail = f"vs {m.opponent}" if m.opponent else m.address
-    if detail:
-        d.text((42, 252), detail, font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=(220, 236, 226))
-    foot = _f("NanumGothic-Bold.ttf", 28)
-    d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
-    fm = f"{m.formation} · 투표하러 가기 ›"
-    d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
+    if not notice:
+        if detail:
+            d.text((42, 252), detail, font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=(220, 236, 226))
+        foot = _f("NanumGothic-Bold.ttf", 28)
+        d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
+        fm = f"{m.formation} · 투표하러 가기 ›"
+        d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

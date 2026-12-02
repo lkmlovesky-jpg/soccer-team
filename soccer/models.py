@@ -89,6 +89,8 @@ class Match(db.Model):
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
                        default="open", nullable=False)
     cancelled = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
+    schedule_revision = db.Column(db.Integer, default=0, server_default=db.text("0"), nullable=False)
+    vote_reset_only = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     address = db.Column(db.String(200))
     lat = db.Column(db.Float)
     lon = db.Column(db.Float)
