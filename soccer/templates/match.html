@@ -10,8 +10,8 @@
   <div class="row"><span class="dd">{{ '참석 재투표' if m.vote_reset_only else '일정 변경' }}</span><b>{{ '참석 여부를 다시 알려 주세요.' if m.vote_reset_only else '새 일시와 장소를 확인하고 투표해 주세요.' }}</b></div>
   {% if admin %}
   <button type="button" class="btn kakao" id="schedule-share"
-    data-url="{{ url_for('views.match', mid=m.id, v=notice_version, notice=1) }}"
-    data-img="{{ url_for('views.match_card', mid=m.id, v=notice_version, notice=1) }}"
+    data-url="{{ url_for('views.match', mid=m.id, v=notice_version, notice=1, n=n) }}"
+    data-img="{{ url_for('views.match_card', mid=m.id, v=notice_version, notice=1, n=n) }}"
     data-title="{{ '[참석 재투표] 다시 투표해 주세요' if m.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요' }}"
     data-place="{{ '참석 투표를 다시 받습니다.' if m.vote_reset_only else '경기 일정이 변경되어 참석 투표를 다시 받습니다.' }}"
     data-btn="{{ '다시 투표하기' if m.vote_reset_only else '새 일정에 투표하기' }}">{{ '카카오톡으로 재투표 공지하기' if m.vote_reset_only else '카카오톡으로 변경 공지하기' }}</button>

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 2
+NOTICE_CARD_VERSION = 3
 
 
 def share_version(match, team_name, notice=False):
@@ -40,8 +40,7 @@ def render(m, team, n, today=None, *, notice=False):
     for x in range(0, 800, 100):  # 잔디 줄무늬
         d.rectangle([x, 0, x + 49, 400], fill=G2)
     d.ellipse([560, -120, 880, 200], outline=(255, 255, 255, 60), width=4)
-    if not notice:
-        d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
+    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
     head = _f("BlackHanSans-Regular.ttf", 28)
     d.text((40, 32), team, font=head, fill=Y)
     dd = ((m.date_time.date() - (today or datetime.now().date())).days)
@@ -50,23 +49,24 @@ def render(m, team, n, today=None, *, notice=False):
         ("참석 재투표" if m.vote_reset_only else "일정 변경") if notice else
         "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
     )
-    tf = _f("BlackHanSans-Regular.ttf", 26)
+    tf = _f("BlackHanSans-Regular.ttf", 34 if notice else 26)
     tw = d.textlength(tag, font=tf)
-    d.rounded_rectangle([760 - tw - 24, 28, 760, 68], radius=10, fill=Y)
-    d.text((760 - tw - 12, 33), tag, font=tf, fill=INK)
+    pad = 16 if notice else 12
+    d.rounded_rectangle([760 - tw - pad * 2, 24 if notice else 28, 760, 80 if notice else 68],
+                        radius=12 if notice else 10, fill="#ff8975" if notice else Y)
+    d.text((760 - tw - pad, 33), tag, font=tf, fill="#351711" if notice else INK)
     dt = m.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {dt:%H:%M}"
-    d.text((40, 116 if notice else 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
-    d.text((40, 218 if notice else 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
+    d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
+    d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
     detail = f"vs {m.opponent}" if m.opponent else m.address
     if m.opponent or (detail and not notice):
-        d.text((42, 294 if notice else 252), detail,
+        d.text((42, 252), detail,
                font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=(220, 236, 226))
-    if not notice:
-        foot = _f("NanumGothic-Bold.ttf", 28)
-        d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
-        fm = f"{m.formation} · 투표하러 가기 ›"
-        d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
+    foot = _f("NanumGothic-Bold.ttf", 28)
+    d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
+    fm = f"{m.formation} · 투표하러 가기 ›"
+    d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
