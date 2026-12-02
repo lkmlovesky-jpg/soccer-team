@@ -1,6 +1,6 @@
 import os
 from datetime import timedelta
-from flask import Flask, g
+from flask import Flask, g, jsonify, url_for
 from .card import share_version
 from .models import db, Team, Member, auto_migrate
 
@@ -57,5 +57,19 @@ def create_app(config="config.Config"):
     @app.get("/health")
     def health():
         return {"ok": True}
+
+    @app.get("/static/app.webmanifest")
+    def web_manifest():
+        name = Team.query.first().name
+        start_url = url_for("views.index")
+        response = jsonify(
+            name=name, short_name=name, lang="ko", start_url=start_url, scope=start_url,
+            theme_color="#0b6b37", background_color="#f3f6f2",
+            icons=[dict(src=url_for("static", filename=f"icon-{size}.png"), sizes=f"{size}x{size}",
+                        type="image/png", purpose="any maskable") for size in (192, 512)],
+        )
+        response.mimetype = "application/manifest+json"
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
     return app
