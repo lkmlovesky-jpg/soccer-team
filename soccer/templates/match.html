@@ -4,6 +4,19 @@
 {% set version = share_version(m, team.name) %}
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
 {% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
+{% if m.schedule_revision and m.status != 'done' and not m.cancelled %}
+<section class="card schedule-notice">
+  <div class="row"><span class="dd">{{ '참석 재투표' if m.vote_reset_only else '일정 변경' }}</span><b>{{ '참석 여부를 다시 알려 주세요.' if m.vote_reset_only else '새 일시와 장소를 확인하고 투표해 주세요.' }}</b></div>
+  {% if admin %}
+  <button type="button" class="btn kakao" id="schedule-share"
+    data-url="{{ url_for('views.match', mid=m.id, v=version, notice=1) }}"
+    data-img="{{ url_for('views.match_card', mid=m.id, v=version, notice=1) }}"
+    data-title="{{ '[참석 재투표] 다시 투표해 주세요' if m.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요' }}"
+    data-place="{{ '참석 투표를 다시 받습니다.' if m.vote_reset_only else '경기 일정이 변경되어 참석 투표를 다시 받습니다.' }}"
+    data-btn="{{ '다시 투표하기' if m.vote_reset_only else '새 일정에 투표하기' }}">{{ '카카오톡으로 재투표 공지하기' if m.vote_reset_only else '카카오톡으로 변경 공지하기' }}</button>
+  {% endif %}
+</section>
+{% endif %}
 <section class="card hero {{ 'wx' if w }}">
   <div class="row between"><p class="label">이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
@@ -114,6 +127,7 @@
   {% if mine %}<button type="button" class="vdone {{ mine.vote }}" onclick="this.parentElement.classList.remove('done')">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}으로 투표했어요</span><b>변경</b></button>{% endif %}
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
+    <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
     <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}" {{ 'disabled' if n >= m.max_attend and not (mine and mine.vote=='attend') }}>참석</button>
     <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
   </form>

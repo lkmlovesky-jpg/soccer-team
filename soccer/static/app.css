@@ -391,6 +391,7 @@ details.more > .row h2{display:none}
 .hero.wx h1{font-size:30px}.hero.wx .place{font-size:24px}
 .btn.danger{color:#d64545;border-color:#f0c4c4}
 .match-edit-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.reset-attendance{margin-top:10px}
 .dd.match-cancelled{background:#ffe1d9;color:#7d2618}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}

@@ -18,7 +18,7 @@ def login_required(f):
         if not g.me:
             session["next"] = request.path
             mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
-            return redirect(url_for("auth.login", m=mid, v=request.args.get("v")) if mid else url_for("auth.login"))
+            return redirect(url_for("auth.login", m=mid, v=request.args.get("v"), notice=request.args.get("notice")) if mid else url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
             return redirect(url_for("auth.profile"))
         return f(*a, **k)
