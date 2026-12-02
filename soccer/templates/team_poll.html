@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block body %}
+<a class="record-back" href="{{ url_for('polls.index', manage=1 if manage else none) }}">‹ {{ '팀 투표 관리' if manage else '팀 투표 내역' }}</a>
+<section class="card">
+  <h1 class="h">{{ poll.question }}</h1>
+  {% if poll.description %}<p class="poll-description">{{ poll.description }}</p>{% endif %}
+  <p class="muted small">{{ poll.deadline|kdate }} 마감 · {{ '여러 개 선택' if poll.multiple else '한 개 선택' }}{% if not opened %} · 마감됨{% endif %}</p>
+  {% if mine %}<p class="poll-current"><b>내 선택</b> {% for choice in mine %}{{ poll.options[choice] }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if opened %}
+  <form class="form" method="post" action="{{ url_for('polls.vote', poll_id=poll.id) }}" data-team-ballot>
+    <fieldset class="poll-options">
+      <legend>투표 선택</legend>
+      {% for option in poll.options %}
+      <label class="poll-choice"><input type="{{ 'checkbox' if poll.multiple else 'radio' }}" name="choice" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in mine }} {{ 'required' if not poll.multiple }}> {{ option }}</label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted small" data-ballot-error role="status" hidden>선택지를 한 개 이상 골라 주세요.</p>
+    <button class="btn">{{ '선택 변경 저장' if mine else '투표하기' }}</button>
+  </form>
+  {% endif %}
+</section>
+{% if results is not none %}
+<section class="card">
+  <h2>투표 결과</h2>
+  <p class="muted small">{{ total }}명 참여</p>
+  {% for option in poll.options %}{% set voters = results[loop.index0] %}
+  <div class="poll-result">
+    <div class="row between"><b>{{ option }}</b><span>{{ voters|length }}표</span></div>
+    <progress value="{{ voters|length }}" max="{{ [total, 1]|max }}" aria-label="{{ option }} 득표"></progress>
+    {% if g.me.can('schedule') and poll.roster_visible and voters %}<p class="muted small">{{ voters|join(', ') }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% elif opened %}<p class="muted small">결과는 투표가 마감되면 볼 수 있어요.</p>{% endif %}
+{% if opened and g.me.can('schedule') %}
+<section class="card">
+  <button type="button" class="btn kakao" id="share"
+    data-url="{{ url_for('polls.detail', poll_id=poll.id) }}" data-img="{{ url_for('static', filename='icon-512.png') }}"
+    data-width="512" data-height="512" data-title="{{ poll.question }}"
+    data-place="{{ poll.deadline|kdate }}까지 팀 투표에 참여해 주세요.">카카오톡으로 공유하기</button>
+  <form method="post" action="{{ url_for('polls.close', poll_id=poll.id) }}" onsubmit="return confirm('팀 투표를 마감하고 결과를 공개할까요?')">
+    <button class="btn ghost">투표 마감하기</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+{% block script %}{% if kakao_js_key and opened and g.me.can('schedule') %}
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
+<script>Kakao.init({{ kakao_js_key|tojson }})</script>
+{% endif %}{% endblock %}

@@ -11,13 +11,50 @@ def match_now():
     """Return the current time in the same local format as stored match times."""
     return datetime.now(KOREA_TIME).replace(tzinfo=None)
 
+
+class TeamPoll(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False, index=True)
+    question = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.String(600), nullable=False)
+    options = db.Column(db.JSON, nullable=False)
+    deadline = db.Column(db.DateTime, nullable=False)
+    closed = db.Column(db.Boolean, nullable=False, default=False)
+    multiple = db.Column(db.Boolean, nullable=False, default=False)
+    live_results = db.Column(db.Boolean, nullable=False, default=False)
+    roster_visible = db.Column(db.Boolean, nullable=False, default=False)
+
+    def is_open(self, now):
+        return not self.closed and now < self.deadline
+
+
+class TeamBallot(db.Model):
+    poll_id = db.Column(db.Integer, db.ForeignKey("team_poll.id"), primary_key=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
+    choices = db.Column(db.JSON, nullable=False)
+
+
+class DuesMonth(db.Model):
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), primary_key=True)
+    month = db.Column(db.Date, primary_key=True)
+    amount = db.Column(db.Integer, nullable=False)
+    __table_args__ = (db.CheckConstraint("amount > 0"),)
+
+
+class DuesPayment(db.Model):
+    team_id = db.Column(db.Integer, primary_key=True)
+    month = db.Column(db.Date, primary_key=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
+    __table_args__ = (db.ForeignKeyConstraint(["team_id", "month"], ["dues_month.team_id", "dues_month.month"]),)
+
 POSITIONS = ("GK", "DF", "MF", "FW")
 MAX_MEMBERS = 20
 # 역할: 구단주 > 감독 = 총무 (같은 권한) > 팀원
 ROLES = {"owner": "구단주", "coach": "감독", "treasurer": "총무", "member": "팀원"}
 PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수정, 참석 독려
          "lineup": ("owner", "coach", "treasurer"),     # 도착 체크, 배정·공개, 기록, 경기 종료
-         "team": ("owner",)}                            # 역할 지정, 내보내기
+    "team": ("owner",),                            # 역할 지정, 내보내기
+    "dues": ("owner", "treasurer")}                 # 회비 금액 및 납부 관리
 
 
 class Team(db.Model):

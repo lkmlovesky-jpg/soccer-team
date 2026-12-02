@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="row between">
+  <h1 class="h">{{ '팀 투표 관리' if manage else '팀 투표' }}</h1>
+  {% if manage %}<a class="btn sm" href="{{ url_for('polls.create') }}">투표 만들기</a>{% endif %}
+</div>
+{% for label, items, is_open in [('진행 중', active, true), ('마감된 투표', closed, false)] %}
+{% if items %}
+<h2 class="sec">{{ label }}</h2>
+{% for poll in items %}
+<a class="card lineup-link" href="{{ url_for('polls.detail', poll_id=poll.id, manage=1 if manage else none) }}">
+  <b>{{ poll.question }}</b>
+  <span class="muted small">{{ (poll.deadline|kdate) ~ ' 마감' if is_open else '결과 보기' }} ›</span>
+</a>
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% if not active and not closed %}<p class="card muted">아직 팀 투표가 없어요.</p>{% endif %}
+{% endblock %}

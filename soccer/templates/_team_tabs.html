@@ -1,0 +1,6 @@
+{% macro team_tabs(active) %}
+<nav class="record-tabs" aria-label="팀 메뉴">
+  <a href="{{ url_for('views.team_page') }}" {% if active == 'members' %}aria-current="page"{% endif %}>팀원</a>
+  <a href="{{ url_for('views.team_dues') }}" {% if active == 'dues' %}aria-current="page"{% endif %}>회비</a>
+</nav>
+{% endmacro %}

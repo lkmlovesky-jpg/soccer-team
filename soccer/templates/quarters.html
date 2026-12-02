@@ -32,8 +32,24 @@
 <div class="qwrap">
 {% for q in range(1,5) %}
 <section class="card qpanel" data-g="q" id="q{{q}}" {{ 'hidden' if q != 1 }}>
-  <div class="row between"><b>{{ q }}쿼터 · {{ m.formation }}</b>{% if admin %}<span class="muted small hint">끌어서 자리 바꾸기·교체</span>{% endif %}</div>
-  <div class="squad {{ 'dnd' if admin }}" data-q="{{ q }}">
+  <div class="row between"><b>{{ q }}쿼터 · {{ m.formation }}</b>{% if admin %}<span class="muted small hint">끌어서 교체 · 길게 눌러 고정/해제</span>{% endif %}</div>
+  {% if admin %}
+  <details class="more squad-pins" {{ "open" if request.args.get("pins") == q|string }}>
+    {% set pin_count = by_q[q].values()|selectattr('pinned')|list|length %}
+    <summary>포지션 고정<span data-pin-count>{% if pin_count %} · {{ pin_count }}명{% endif %}</span></summary>
+    <p class="muted small">선수를 길게 누르거나 아래 버튼으로 고정할 수 있어요. 고정한 자리는 자동 재배정해도 유지돼요.</p>
+
+    {% for slot, assignment in by_q[q].items() %}
+    <form class="row between" method="post" action="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot=slot) }}" data-pin-slot="{{ slot }}">
+      <span>{{ slot }} · {{ names[assignment.member_id].nickname if assignment.member_id in names else '참석 취소' }}</span>
+      <button class="btn sm ghost" name="pinned" value="{{ '0' if assignment.pinned else '1' }}">{{ '고정 해제' if assignment.pinned else '고정' }}</button>
+    </form>
+    {% else %}<p class="muted small">선수를 배정하면 이곳에서 고정할 수 있어요.</p>
+    {% endfor %}
+  </details>
+  <p class="muted small" role="status" data-pin-feedback hidden></p>
+  {% endif %}
+  <div class="squad {{ 'dnd' if admin }}" data-q="{{ q }}"{% if admin %} data-pin-url="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot='SLOT') }}"{% endif %}>
   <div class="pitch">
     {% for line in formations[m.formation] %}
     <div class="line">{% for s in line %}{% set r = by_q[q].get(s) %}
@@ -48,17 +64,6 @@
     <div class="chips">{% for b in bench %}<span class="bch" data-pid="{{ b.member_id }}" data-pp="{{ ([b.member.position] + b.member.prefs|list)|join(',') }}"><i class="pos {{ b.member.position }}">{{ b.member.position }}</i><b class="tk">{{ b.member.nickname }}</b>{% if b.note %}<em class="ntag {{ b.note }}">{{ NOTES[b.note] }}</em>{% endif %}{% if b.leave %}<em class="ntag leave">{{ b.leave }}쿼 조퇴</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(b.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>{% endfor %}</div>
   </div>
   </div>
-  {% if admin and by_q[q] %}
-  <details class="more squad-pins">
-    <summary>자리 고정{% if by_q[q].values()|selectattr('pinned')|list|length %} · {{ by_q[q].values()|selectattr('pinned')|list|length }}명{% endif %}</summary>
-    {% for slot, assignment in by_q[q].items() %}
-    <form class="row between" method="post" action="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot=slot) }}">
-      <span>{{ slot }} · {{ names[assignment.member_id].nickname if assignment.member_id in names else '참석 취소' }}</span>
-      <button class="btn sm ghost" name="pinned" value="{{ '0' if assignment.pinned else '1' }}">{{ '고정 해제' if assignment.pinned else '고정' }}</button>
-    </form>
-    {% endfor %}
-  </details>
-  {% endif %}
 </section>
 {% endfor %}
 </div>
@@ -84,7 +89,7 @@
   <div class="bench"><b class="small">1쿼터 대기</b><div class="chips"></div></div>
   </div>
   <button class="btn" form="assign" {{ 'disabled' if not n }}>쿼터 자동 배정 (1~4쿼터)</button>
-  <p class="muted small">이 자리 그대로 1쿼터가 저장되고, 2~4쿼터가 채워져요. 1쿼터 선수는 멤버 탭에서 체크해요.</p>
+  <p class="muted small">이 자리 그대로 1쿼터가 저장되고, 2~4쿼터가 채워져요. 1쿼터 선수는 멤버 탭에서 체크해요. 배정 후 쿼터별로 포지션을 고정할 수 있어요.</p>
 </section>
 {% endif %}
 </div>

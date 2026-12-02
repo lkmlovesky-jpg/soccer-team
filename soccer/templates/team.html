@@ -1,5 +1,33 @@
 {% extends "base.html" %}
+{% from "_team_tabs.html" import team_tabs %}
 {% block body %}
+{{ team_tabs('members') }}
+<details class="card more">
+  <summary>역할별 권한</summary>
+  <div class="scroll"><table class="perm">
+    <thead><tr><th></th><th>구단주</th><th>감독</th><th>총무</th><th>팀원</th></tr></thead>
+    <tbody>
+      <tr><td>참석 투표 · MVP 투표</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+      <tr><td>경기 만들기·수정, 참석 독려, 용병 추가·수정</td><td>●</td><td>●</td><td>●</td><td></td></tr>
+      <tr><td>참석 메모, 쿼터 배정·공개, 기록, 경기 종료</td><td>●</td><td>●</td><td>●</td><td></td></tr>
+      <tr><td>팀원 상태(장기불참·부상) 보기·지정</td><td>●</td><td>●</td><td>●</td><td></td></tr>
+      <tr><td>역할 지정, 내보내기</td><td>●</td><td></td><td></td><td></td></tr>
+      <tr><td>회비 금액과 납부 상태 관리</td><td>●</td><td></td><td>●</td><td></td></tr>
+    </tbody>
+  </table></div>
+</details>
+
+{% if g.me.can('schedule') %}<a class="card lineup-link" href="{{ url_for('polls.index', manage=1) }}"><b>팀 투표 관리</b><span class="muted small">투표 만들기 · 마감 · 결과 ›</span></a>{% endif %}
+{% if g.me.can('team') %}
+<details class="card more">
+  <summary>팀 설정</summary>
+  <form class="form" method="post" action="{{ url_for('views.rename_team') }}">
+    <label for="team-name">팀 이름</label>
+    <input id="team-name" name="name" value="{{ team.name }}" maxlength="50" required>
+    <button class="btn">팀 이름 저장</button>
+  </form>
+</details>
+{% endif %}
 <section class="card">
   {% set away = members|selectattr('status')|list %}
   <div class="row between"><h2>팀원 {{ members|length }}명</h2><span class="row muted small">내 역할 <b class="role r-{{ g.me.role }}">{{ g.me.role_name }}</b></span></div>
@@ -8,7 +36,7 @@
     {% for x in members %}
     <li>
       <span class="pos {{ x.position }}">{{ x.position }}</span>
-      <span class="nm2"><b>{{ x.nickname }}</b>{% if x.id == g.me.id %} <span class="muted small">(나)</span>{% endif %}
+      <span class="nm2"><b>{{ x.nickname }}</b>{% if x.id == g.me.id %}<a class="profile-link" href="{{ url_for('auth.profile') }}">프로필</a>{% endif %}
         <span class="muted small">{{ (x.age ~ '세') if x.age }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
       <span class="roster-role"><span class="role r-{{ x.role }}">{{ x.role_name }}</span>{% if g.me.can('lineup') and x.status %}<span class="muted small">{{ STATUSES[x.status] }}</span>{% endif %}</span>
       {% if g.me.can('lineup') %}<button class="member-manage" type="button" data-open="member-{{ x.id }}" aria-label="{{ x.nickname }} 관리">관리</button>{% endif %}
@@ -49,19 +77,6 @@
 {% endif %}
 
 
-<details class="card more">
-  <summary>역할별 권한</summary>
-  <div class="scroll"><table class="perm">
-    <thead><tr><th></th><th>구단주</th><th>감독</th><th>총무</th><th>팀원</th></tr></thead>
-    <tbody>
-      <tr><td>참석 투표 · MVP 투표</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
-      <tr><td>경기 만들기·수정, 참석 독려, 용병 추가·수정</td><td>●</td><td>●</td><td>●</td><td></td></tr>
-      <tr><td>참석 메모, 쿼터 배정·공개, 기록, 경기 종료</td><td>●</td><td>●</td><td>●</td><td></td></tr>
-      <tr><td>팀원 상태(장기불참·부상) 보기·지정</td><td>●</td><td>●</td><td>●</td><td></td></tr>
-      <tr><td>역할 지정, 내보내기</td><td>●</td><td></td><td></td><td></td></tr>
-    </tbody>
-  </table></div>
-</details>
 
 {% if g.me.can('team') and gone %}
 <details class="card more">
@@ -72,5 +87,4 @@
   {% endfor %}</ul>
 </details>
 {% endif %}
-<a class="btn ghost" href="{{ url_for('auth.profile') }}">내 프로필 수정</a>
 {% endblock %}

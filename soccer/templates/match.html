@@ -5,12 +5,13 @@
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
 {% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
 {% if m.schedule_revision and m.status != 'done' and not m.cancelled %}
+{% set notice_version = share_version(m, team.name, true) %}
 <section class="card schedule-notice">
   <div class="row"><span class="dd">{{ '참석 재투표' if m.vote_reset_only else '일정 변경' }}</span><b>{{ '참석 여부를 다시 알려 주세요.' if m.vote_reset_only else '새 일시와 장소를 확인하고 투표해 주세요.' }}</b></div>
   {% if admin %}
   <button type="button" class="btn kakao" id="schedule-share"
-    data-url="{{ url_for('views.match', mid=m.id, v=version, notice=1) }}"
-    data-img="{{ url_for('views.match_card', mid=m.id, v=version, notice=1) }}"
+    data-url="{{ url_for('views.match', mid=m.id, v=notice_version, notice=1) }}"
+    data-img="{{ url_for('views.match_card', mid=m.id, v=notice_version, notice=1) }}"
     data-title="{{ '[참석 재투표] 다시 투표해 주세요' if m.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요' }}"
     data-place="{{ '참석 투표를 다시 받습니다.' if m.vote_reset_only else '경기 일정이 변경되어 참석 투표를 다시 받습니다.' }}"
     data-btn="{{ '다시 투표하기' if m.vote_reset_only else '새 일정에 투표하기' }}">{{ '카카오톡으로 재투표 공지하기' if m.vote_reset_only else '카카오톡으로 변경 공지하기' }}</button>
@@ -41,6 +42,18 @@
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
   <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
 </section>
+
+{% for poll, choices in poll_notices %}
+<section class="card team-poll-notice" data-poll-key="{{ g.me.id }}:{{ poll.id }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00">
+  <div class="row between">
+    <span class="small muted">팀 투표 · {{ poll.deadline|kdate }} 마감</span>
+    <button type="button" class="poll-dismiss" aria-label="이 팀 투표 안내 닫기" data-poll-dismiss>×</button>
+  </div>
+  <h2>{{ poll.question }}</h2>
+  {% if choices %}<p class="poll-current"><b>내 선택</b> {{ choices|join(' · ') }}</p>{% endif %}
+  <a class="btn {{ 'ghost' if choices }}" href="{{ url_for('polls.detail', poll_id=poll.id) }}">{{ '선택 변경' if choices else '투표하기' }}</a>
+</section>
+{% endfor %}
 
 {% if m.address or m.lat %}
 <section class="card addr">
@@ -123,6 +136,7 @@
 {% if admin %}
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
+{% if poll_history %}<a class="poll-history" href="{{ url_for('polls.index') }}">팀 투표 내역 ›</a>{% endif %}
 {% if not m.cancelled %}<div class="votebar {{ 'done' if mine }}">
   {% if mine %}<button type="button" class="vdone {{ mine.vote }}" onclick="this.parentElement.classList.remove('done')">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}으로 투표했어요</span><b>변경</b></button>{% endif %}
