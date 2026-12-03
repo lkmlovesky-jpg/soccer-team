@@ -11,6 +11,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://",
                                      os.getenv("DATABASE_URL", "sqlite:///soccer.db"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # 요청에 연결을 넘기기 전에 확인하고, 끊긴 연결은 풀에서 교체한다.
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
     WEATHER_PROXY = os.getenv("WEATHER_PROXY", "")  # Cloudflare Worker 날씨 주소 (…/weather)
     WEATHER_PROXY_TOKEN = os.getenv("WEATHER_PROXY_TOKEN", "")
