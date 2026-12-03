@@ -833,9 +833,9 @@ def team_dues():
         members = Member.query.filter_by(team_id=team_id, is_guest=False, is_active=True).order_by(Member.nickname).all()
         paid = {payment.member_id for payment in annual}
     history = DuesHistory.query.filter_by(team_id=team_id)
+    totals = dict(history.with_entities(DuesHistory.kind, func.sum(DuesHistory.amount)).group_by(DuesHistory.kind))
     if not manager and view != "expenses":
         history = history.filter_by(member_id=g.me.id)
-    totals = dict(history.with_entities(DuesHistory.kind, func.sum(DuesHistory.amount)).group_by(DuesHistory.kind))
     opening = totals.get("opening", 0) - totals.get("opening_reversal", 0)
     has_opening = manager and _unreversed_dues(team_id, "opening").first() is not None
     monthly = request.args.get("history") == "month"
