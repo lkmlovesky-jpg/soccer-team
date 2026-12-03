@@ -87,7 +87,7 @@ ROLES = {"owner": "구단주", "coach": "감독", "treasurer": "총무", "member
 PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수정, 참석 독려
          "lineup": ("owner", "coach", "treasurer"),     # 도착 체크, 배정·공개, 기록, 경기 종료
     "team": ("owner",),                            # 역할 지정, 내보내기
-    "dues": ("owner", "treasurer")}                 # 회비 금액 및 납부 관리
+    "dues": ("owner", "coach", "treasurer")}        # 회비 금액 및 납부 관리
 
 
 class Team(db.Model):
