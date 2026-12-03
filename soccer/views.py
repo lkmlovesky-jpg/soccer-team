@@ -1,4 +1,5 @@
 import calendar as cal
+from secrets import token_hex
 from datetime import date, datetime
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
@@ -8,7 +9,7 @@ from . import weather
 from .assign import AssignError, Player, assign, MIN_N, partial_lineup
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, DuesMonth, DuesPayment, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
+from .models import (db, Attendance, DuesHistory, DuesMonth, DuesPayment, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
 from . import card
 from .polls import active_poll_notices
 
@@ -808,10 +809,30 @@ def team_dues():
     period = db.session.get(DuesMonth, (team_id, month))
     mine = db.session.get(DuesPayment, (team_id, month, g.me.id)) is not None
     members, paid = [], set()
-    if g.me.can("dues") and period:
+    manager = g.me.can("dues")
+    view = request.args.get("view", "payments")
+    if view not in ("payments", "expenses", "history") or (view == "expenses" and not manager):
+        view = "history"
+    if manager and period:
         members = Member.query.filter_by(team_id=team_id, is_guest=False, is_active=True).order_by(Member.nickname).all()
         paid = {payment.member_id for payment in DuesPayment.query.filter_by(team_id=team_id, month=month)}
-    return render_template("team_dues.html", month=month, period=period, mine=mine, members=members, paid=paid, tab="team")
+    history = DuesHistory.query.filter_by(team_id=team_id)
+    if not manager:
+        history = history.filter_by(member_id=g.me.id)
+    totals = dict(history.with_entities(DuesHistory.kind, func.sum(DuesHistory.amount)).group_by(DuesHistory.kind))
+    monthly = request.args.get("history") == "month"
+    history = history.filter_by(month=month) if monthly else history
+    if view == "expenses":
+        history = history.filter(DuesHistory.kind.in_(("expense", "expense_reversal")))
+    entries = history.order_by(func.coalesce(DuesHistory.occurred_on, DuesHistory.month).desc(), DuesHistory.id.desc()) \
+        .paginate(page=max(1, request.args.get("page", 1, type=int)), per_page=30, error_out=False)
+    reversed_ids = {row.reversal_of for row in DuesHistory.query.filter(
+        DuesHistory.team_id == team_id, DuesHistory.reversal_of.in_([entry.id for entry in entries.items]))} if manager else set()
+    return render_template("team_dues.html", month=month, period=period, mine=mine, members=members, paid=paid,
+                           entries=entries, reversed_ids=reversed_ids, monthly=monthly, today=_today(), view=view,
+                           expense_key=token_hex(16) if view == "expenses" else None,
+                           income=totals.get("payment", 0) - totals.get("payment_reversal", 0),
+                           expenses=totals.get("expense", 0) - totals.get("expense_reversal", 0), tab="team")
 
 
 @bp.post("/team/dues")
@@ -821,10 +842,14 @@ def save_dues():
     if not month:
         abort(400)
     team_id = g.me.team_id
-    back = url_for("views.team_dues", month=month.strftime("%Y-%m"))
     db.session.get(Team, team_id, with_for_update=True)
     period = db.session.get(DuesMonth, (team_id, month))
     action = request.form.get("action")
+    return_view = request.form.get("view")
+    if return_view not in ("payments", "expenses", "history"):
+        return_view = "expenses" if action == "expense" else "payments"
+    back = url_for("views.team_dues", month=month.strftime("%Y-%m"), view=return_view,
+                   history="month" if request.form.get("history") == "month" else None)
     if action == "amount":
         amount = request.form.get("amount", type=int)
         if amount is None or not 1 <= amount <= 2147483647:
@@ -842,14 +867,47 @@ def save_dues():
                                         is_guest=False, is_active=True).first_or_404()
         entry = db.session.get(DuesPayment, (team_id, month, member.id))
         if action == "paid" and entry is None:
-            db.session.add(DuesPayment(team_id=team_id, month=month, member_id=member.id))
+            history = _write_dues("payment", month, period.amount, _today(), member_id=member.id)
+            db.session.add(DuesPayment(team_id=team_id, month=month, member_id=member.id, history_id=history.id))
         elif action == "unpaid" and entry is not None:
+            original = db.session.get(DuesHistory, entry.history_id)
+            _write_dues("payment_reversal", month, original.amount, _today(), member_id=member.id, reversal_of=original.id)
             db.session.delete(entry)
         flash("납부 상태를 저장했어요.")
+    elif action == "expense":
+        amount = request.form.get("expense_amount", type=int)
+        memo = request.form.get("memo", "").strip()
+        key = request.form.get("expense_key", "")
+        try:
+            occurred = date.fromisoformat(request.form.get("occurred_on", ""))
+        except ValueError:
+            abort(400)
+        if (not amount or not 0 < amount <= 2147483647 or not 1 <= len(memo) <= 120 or occurred > _today()
+                or len(key) != 32 or any(c not in "0123456789abcdef" for c in key)):
+            abort(400)
+        if DuesHistory.query.filter_by(team_id=team_id, request_key=key).first():
+            return redirect(back)
+        _write_dues("expense", occurred.replace(day=1), amount, occurred, memo=memo, request_key=key)
+        flash("사용 내역을 등록했어요.")
+    elif action == "reverse_expense":
+        original = DuesHistory.query.filter_by(id=request.form.get("entry_id", type=int), team_id=team_id,
+                                               kind="expense").first_or_404()
+        if not DuesHistory.query.filter_by(team_id=team_id, reversal_of=original.id).first():
+            _write_dues("expense_reversal", original.month, original.amount, _today(),
+                        memo=original.memo, reversal_of=original.id)
+        flash("사용을 취소했어요. 원래 내역과 취소 기록은 모두 남아요.")
     else:
         abort(400)
     db.session.commit()
     return redirect(back)
+
+
+def _write_dues(kind, month, amount, occurred_on, **details):
+    row = DuesHistory(team_id=g.me.team_id, actor_id=g.me.id, kind=kind, month=month, amount=amount,
+                      occurred_on=occurred_on, created_at=match_now(), **details)
+    db.session.add(row)
+    db.session.flush()
+    return row
 
 
 @bp.post("/team/<int:member_id>/status")

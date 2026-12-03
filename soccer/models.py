@@ -45,7 +45,40 @@ class DuesPayment(db.Model):
     team_id = db.Column(db.Integer, primary_key=True)
     month = db.Column(db.Date, primary_key=True)
     member_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
+    history_id = db.Column(db.Integer, db.ForeignKey("dues_history.id"))
     __table_args__ = (db.ForeignKeyConstraint(["team_id", "month"], ["dues_month.team_id", "dues_month.month"]),)
+
+
+class DuesHistory(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False, index=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    actor_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    kind = db.Column(db.String(20), nullable=False)
+    amount = db.Column(db.Integer, nullable=False)
+    month = db.Column(db.Date, nullable=False)
+    occurred_on = db.Column(db.Date)
+    created_at = db.Column(db.DateTime)
+    memo = db.Column(db.String(120))
+    reversal_of = db.Column(db.Integer, db.ForeignKey("dues_history.id"), unique=True)
+    request_key = db.Column(db.String(32), unique=True)
+    member = db.relationship("Member", foreign_keys=[member_id])
+    actor = db.relationship("Member", foreign_keys=[actor_id])
+
+
+def import_dues_history():
+    teams = db.session.query(DuesPayment.team_id).filter(DuesPayment.history_id.is_(None)).distinct().all()
+    for team_id, in teams:
+        db.session.get(Team, team_id, with_for_update=True)
+        for payment in DuesPayment.query.filter_by(team_id=team_id, history_id=None):
+            period = db.session.get(DuesMonth, (team_id, payment.month))
+            if not period:
+                continue
+            row = DuesHistory(team_id=team_id, member_id=payment.member_id, kind="payment",
+                              month=payment.month, amount=period.amount)
+            db.session.add(row)
+            db.session.flush()
+            payment.history_id = row.id
 
 POSITIONS = ("GK", "DF", "MF", "FW")
 MAX_MEMBERS = 20

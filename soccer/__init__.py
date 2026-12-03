@@ -2,7 +2,7 @@ import os
 from datetime import timedelta
 from flask import Flask, g, jsonify, url_for
 from .card import share_version
-from .models import db, Team, Member, auto_migrate
+from .models import db, Team, Member, auto_migrate, import_dues_history
 
 WEEK = "월화수목금토일"
 
@@ -25,6 +25,7 @@ def create_app(config="config.Config"):
             first = Member.query.filter_by(is_guest=False).order_by(Member.id).first()
             if first:
                 first.role = "owner"
+        import_dues_history()
         db.session.commit()
 
     from . import auth, views, polls
