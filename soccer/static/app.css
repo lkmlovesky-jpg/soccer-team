@@ -326,7 +326,9 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .pin{width:40px;height:40px;fill:var(--g)}
 .klabel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap}
 .mapapp{position:absolute;right:8px;bottom:8px;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;min-height:36px}
-.votebar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:4;background:var(--g);border-radius:16px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:grid;gap:4px}
+.vote-dock{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:4;display:grid;gap:6px}
+html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--vote-dock-height,0px))}
+.votebar{background:var(--g);border-radius:16px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:grid;gap:4px}
 .votebar .vote button{min-height:52px;font-size:18px}
 .votebar .vstat{margin:0;text-align:center;color:rgba(255,255,255,.85);font-size:12px}
 .prefrow{display:grid;gap:4px;margin-bottom:6px}
@@ -408,6 +410,11 @@ details.more > .row h2{display:none}
 .match-edit-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .reset-attendance{margin-top:10px}
 .team-poll-notice{border-left:4px solid var(--action)}
+.schedule-notice .dd{background:#ff8975;color:#351711;flex:none;font-size:14px;padding:6px 8px}
+.team-poll-dock{display:flex;align-items:center;gap:6px;padding:0 4px 0 12px;min-height:48px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #0002}
+.team-poll-dock[hidden],.team-poll-dock [hidden]{display:none}
+.team-poll-dock-title{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;font-weight:700}
+.team-poll-dock .btn{flex:none;min-height:44px}
 .team-poll-notice h2,.poll-description,.poll-current,.poll-result{overflow-wrap:anywhere}
 .poll-description{margin:0;white-space:pre-wrap}
 .poll-current{margin:0;padding:8px 10px;border-radius:8px;background:var(--g2);color:var(--action);font-size:14px}
