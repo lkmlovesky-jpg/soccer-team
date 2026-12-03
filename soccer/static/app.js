@@ -19,6 +19,72 @@
       $(".poll-history")?.focus();
     };
   });
+  const pollDock = $("[data-team-poll-dock]");
+  if (pollDock) {
+    const polls = $$("[data-pending-poll]", pollDock).map(({ dataset }) => ({
+      ...dataset, deadline: Date.parse(dataset.deadline), key: "poll:dismissed:" + dataset.key
+    }));
+    const dismissed = new Set();
+    for (const poll of polls) {
+      try { if (localStorage.getItem(poll.key) === "1") dismissed.add(poll.key); } catch {}
+    }
+    const title = $("[data-poll-title]", pollDock);
+    const open = $("[data-poll-open]", pollDock);
+    const hide = $("[data-poll-hide]", pollDock);
+    const undo = $("[data-poll-undo]");
+    const undoButton = $("button", undo);
+    let expiryTimer, undoTimer, recentlyHidden = [];
+    const visible = () => polls.filter(poll => poll.deadline > Date.now() && !dismissed.has(poll.key));
+    const refresh = () => {
+      clearTimeout(expiryTimer);
+      const pending = visible();
+      pollDock.hidden = !pending.length;
+      if (!pending.length) {
+        if (pollDock.contains(document.activeElement)) $(".poll-history")?.focus();
+        return;
+      }
+      const [first] = pending;
+      title.textContent = pending.length === 1 ? "팀 투표 · " + first.question : `미참여 팀 투표 ${pending.length}건`;
+      open.href = pending.length === 1 ? first.url : pollDock.dataset.history;
+      open.textContent = pending.length === 1 ? "투표하기" : "전체 보기";
+      expiryTimer = setTimeout(refresh, Math.min(first.deadline - Date.now(), 2147483647));
+    };
+    const endUndo = () => {
+      if (undo.contains(document.activeElement)) $(".poll-history")?.focus();
+      undo.hidden = true;
+    };
+    hide.hidden = false;
+    hide.onclick = () => {
+      recentlyHidden = visible();
+      for (const poll of recentlyHidden) {
+        dismissed.add(poll.key);
+        try { localStorage.setItem(poll.key, "1"); } catch {}
+      }
+      undo.hidden = false;
+      undoButton.focus({ preventScroll: true });
+      refresh();
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(endUndo, 8000);
+    };
+    undoButton.onclick = () => {
+      clearTimeout(undoTimer);
+      for (const poll of recentlyHidden) {
+        dismissed.delete(poll.key);
+        try { localStorage.removeItem(poll.key); } catch {}
+      }
+      refresh();
+      if (!pollDock.hidden) open.focus({ preventScroll: true });
+      endUndo();
+    };
+    window.addEventListener("pageshow", refresh);
+    refresh();
+  }
+  const voteDock = $(".vote-dock");
+  if (voteDock && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--vote-dock-height", voteDock.offsetHeight + "px");
+    }).observe(voteDock);
+  }
   $$("[data-team-ballot]").forEach(form => form.addEventListener("submit", event => {
     if ($('input[name="choice"]:checked', form)) return;
     event.preventDefault();

@@ -31,10 +31,13 @@ def active_poll_notices(member):
 def index():
     now = match_now()
     polls = team_polls(g.me).order_by(TeamPoll.deadline.desc(), TeamPoll.id.desc()).all()
-    active = sorted((poll for poll in polls if poll.is_open(now)), key=lambda poll: poll.deadline)
+    active = [poll for poll in polls if poll.is_open(now)]
+    voted = {poll_id for (poll_id,) in db.session.query(TeamBallot.poll_id).filter(
+        TeamBallot.member_id == g.me.id, TeamBallot.poll_id.in_([poll.id for poll in active]))} if active else set()
+    active.sort(key=lambda poll: (poll.id in voted, poll.deadline, poll.id))
     closed = [poll for poll in polls if not poll.is_open(now)]
     keep = request.args.get("manage") == "1" and g.me.can("schedule")
-    return render_template("team_polls.html", active=active, closed=closed, manage=keep,
+    return render_template("team_polls.html", active=active, closed=closed, manage=keep, voted=voted,
                            tab="team" if keep else "vote")
 
 

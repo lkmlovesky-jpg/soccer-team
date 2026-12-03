@@ -44,15 +44,17 @@
 </section>
 
 {% for poll, choices in poll_notices %}
+{% if choices %}
 <section class="card team-poll-notice" data-poll-key="{{ g.me.id }}:{{ poll.id }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00">
   <div class="row between">
     <span class="small muted">팀 투표 · {{ poll.deadline|kdate }} 마감</span>
     <button type="button" class="poll-dismiss" aria-label="이 팀 투표 안내 닫기" data-poll-dismiss>×</button>
   </div>
   <h2>{{ poll.question }}</h2>
-  {% if choices %}<p class="poll-current"><b>내 선택</b> {{ choices|join(' · ') }}</p>{% endif %}
-  <a class="btn {{ 'ghost' if choices }}" href="{{ url_for('polls.detail', poll_id=poll.id) }}">{{ '선택 변경' if choices else '투표하기' }}</a>
+  <p class="poll-current"><b>✓ 투표 완료 · 내 선택</b> {{ choices|join(' · ') }}</p>
+  <a class="btn ghost" href="{{ url_for('polls.detail', poll_id=poll.id) }}">선택 변경</a>
 </section>
+{% endif %}
 {% endfor %}
 
 {% if m.address or m.lat %}
@@ -137,6 +139,22 @@
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
 {% if poll_history %}<a class="poll-history" href="{{ url_for('polls.index') }}">팀 투표 내역 ›</a>{% endif %}
+{% set pending = namespace(polls=[]) %}
+{% for poll, choices in poll_notices if not choices %}{% set pending.polls = pending.polls + [poll] %}{% endfor %}
+{% if pending.polls or not m.cancelled %}
+<div class="vote-dock">
+{% if pending.polls %}
+<section class="team-poll-dock" data-team-poll-dock data-history="{{ url_for('polls.index') }}">
+  <p class="team-poll-dock-title" data-poll-title>{% if pending.polls|length == 1 %}팀 투표 · {{ pending.polls[0].question }}{% else %}미참여 팀 투표 {{ pending.polls|length }}건{% endif %}</p>
+  <a class="btn sm" data-poll-open href="{{ url_for('polls.detail', poll_id=pending.polls[0].id) if pending.polls|length == 1 else url_for('polls.index') }}">{{ '투표하기' if pending.polls|length == 1 else '전체 보기' }}</a>
+  <button type="button" class="poll-dismiss" aria-label="미참여 팀 투표 안내 숨기기" data-poll-hide hidden>×</button>
+  {% for poll in pending.polls %}<span hidden data-pending-poll data-key="{{ g.me.id }}:{{ poll.id }}" data-question="{{ poll.question }}" data-url="{{ url_for('polls.detail', poll_id=poll.id) }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00"></span>{% endfor %}
+</section>
+<div class="team-poll-dock" data-poll-undo hidden>
+  <p class="team-poll-dock-title" role="status">팀 투표 안내를 숨겼어요.</p>
+  <button type="button" class="btn sm ghost">실행 취소</button>
+</div>
+{% endif %}
 {% if not m.cancelled %}<div class="votebar {{ 'done' if mine }}">
   {% if mine %}<button type="button" class="vdone {{ mine.vote }}" onclick="this.parentElement.classList.remove('done')">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}으로 투표했어요</span><b>변경</b></button>{% endif %}
@@ -147,6 +165,8 @@
   </form>
   <p class="vstat">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% elif n >= m.max_attend %}정원이 다 찼어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
 </div>{% endif %}
+</div>
+{% endif %}
 {% endblock %}
 {% block script %}{% if kakao_js_key %}
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>

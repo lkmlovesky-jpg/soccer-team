@@ -10,7 +10,7 @@
 {% for poll in items %}
 <a class="card lineup-link" href="{{ url_for('polls.detail', poll_id=poll.id, manage=1 if manage else none) }}">
   <b>{{ poll.question }}</b>
-  <span class="muted small">{{ (poll.deadline|kdate) ~ ' 마감' if is_open else '결과 보기' }} ›</span>
+  <span class="muted small">{% if is_open %}{{ '투표 완료' if poll.id in voted else '미참여' }} · {{ poll.deadline|kdate }} 마감{% else %}결과 보기{% endif %} ›</span>
 </a>
 {% endfor %}
 {% endif %}

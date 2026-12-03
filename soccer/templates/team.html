@@ -18,6 +18,7 @@
 </details>
 
 {% if g.me.can('schedule') %}<a class="card lineup-link" href="{{ url_for('polls.index', manage=1) }}"><b>팀 투표 관리</b><span class="muted small">투표 만들기 · 마감 · 결과 ›</span></a>{% endif %}
+{% if not g.me.can('schedule') and g.me.is_active and not g.me.is_guest %}<a class="card lineup-link" href="{{ url_for('polls.index') }}"><b>팀 투표 내역</b><span class="muted small">진행 중인 투표 · 마감 결과 ›</span></a>{% endif %}
 {% if g.me.can('team') %}
 <details class="card more">
   <summary>팀 설정</summary>
