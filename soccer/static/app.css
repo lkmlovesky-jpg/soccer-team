@@ -425,6 +425,12 @@ details.more > .row h2{display:none}
 .roster .nm2:has(.profile-link)>.small{grid-column:1/-1}
 .dues-list{list-style:none;margin:0;padding:0}
 .dues-list li{padding:8px 0;border-bottom:1px solid var(--line)}
+.dues-list li form:not(.row){margin-top:8px}
+.dues-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.dues-totals div{display:grid;gap:3px;padding:9px 7px;border-radius:8px;background:var(--g2);overflow-wrap:anywhere}
+.dues-totals span{color:var(--mute);font-size:12px}
+.dues-credit{color:var(--action)}
+.dues-debit{color:var(--r)}
 .dd.match-cancelled{background:#ffe1d9;color:#7d2618}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}
