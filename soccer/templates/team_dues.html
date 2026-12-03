@@ -8,38 +8,28 @@
   <div class="dues-totals">
     <div><span>납부 합계</span><b>{{ '{:,}'.format(income) }}원</b></div>
     <div><span>사용 합계</span><b>{{ '{:,}'.format(expenses) }}원</b></div>
-    <div><span>장부 잔액</span><b>{{ '{:,}'.format(income - expenses) }}원</b></div>
+    <div><span>이월 잔액</span><b>{{ '{:,}'.format(opening) }}원</b></div>
+    <div><span>장부 잔액</span><b>{{ '{:,}'.format(opening + income - expenses) }}원</b></div>
   </div>
   {% endif %}
   {% if view == 'payments' %}
   <form class="row" method="get">
     <input type="hidden" name="view" value="payments">
-    <label for="dues-month">조회 월</label><input id="dues-month" name="month" type="month" value="{{ month.strftime('%Y-%m') }}" required>
+    <label for="dues-year">조회 연도</label><input id="dues-year" name="year" type="number" min="1" max="9999" value="{{ year }}" required>
     <button class="btn sm ghost">조회</button>
   </form>
-  {% if period %}
   <div class="row between">
-    <b>월 회비 {{ '{:,}'.format(period.amount) }}원</b>
+    <b>{{ year }}년 연회비 {{ '{:,}'.format(annual_amount) }}원</b>
     <span class="my {{ 'attend' if mine else 'none' }}">내 회비 · {{ '납부' if mine else '미납' }}</span>
   </div>
-  {% else %}<p class="muted small">이 달에 등록된 회비가 없어요.</p>{% endif %}
   {% endif %}
 </section>
 <nav class="record-tabs" aria-label="회비 메뉴">
   <a href="{{ url_for('views.team_dues', view='payments', month=month.strftime('%Y-%m')) }}" {% if view == 'payments' %}aria-current="page"{% endif %}>납부</a>
-  {% if g.me.can('dues') %}<a href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}" {% if view == 'expenses' %}aria-current="page"{% endif %}>사용</a>{% endif %}
+  <a href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}" {% if view == 'expenses' %}aria-current="page"{% endif %}>사용</a>
   <a href="{{ url_for('views.team_dues', view='history', month=month.strftime('%Y-%m')) }}" {% if view == 'history' %}aria-current="page"{% endif %}>{{ '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</a>
 </nav>
 {% if g.me.can('dues') and view == 'payments' %}
-<details class="card more" {{ 'open' if not period }}>
-  <summary>월 회비 금액 설정</summary>
-  <form method="post" class="form">
-    <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
-    <label for="dues-amount">회비 금액 (원)</label><input id="dues-amount" name="amount" type="number" min="1" value="{{ period.amount if period else '' }}" required>
-    <button class="btn" name="action" value="amount">금액 저장</button>
-  </form>
-</details>
-{% if period %}
 <section class="card">
   {% set eligible = members|map(attribute='id')|list %}
   <div class="row between"><h2>납부 관리</h2><span class="muted small">납부 {{ paid|select('in',eligible)|list|length }}/{{ members|length }}명</span></div>
@@ -48,6 +38,7 @@
     <li class="row between"><b>{{ member.nickname }}</b><form class="row" method="post">
       <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
       <input type="hidden" name="member_id" value="{{ member.id }}">
+      <input type="hidden" name="year" value="{{ year }}">
       <span class="my {{ 'attend' if member.id in paid else 'none' }}">{{ '납부' if member.id in paid else '미납' }}</span>
       <button class="btn sm ghost" name="action" value="{{ 'unpaid' if member.id in paid else 'paid' }}" aria-label="{{ member.nickname }} {{ '납부 취소' if member.id in paid else '납부 표시' }}">{{ '납부 취소' if member.id in paid else '납부 표시' }}</button>
     </form></li>
@@ -55,11 +46,10 @@
   </ul>
 </section>
 {% endif %}
-{% endif %}
 {% if view == 'expenses' and g.me.can('dues') %}
-<section class="card">
-  <h2>사용 등록</h2>
+<dialog id="dues-expense" class="sheet" aria-labelledby="dues-expense-title">
   <form method="post" class="form">
+    <div class="row between"><h2 id="dues-expense-title">사용 등록</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
     <input type="hidden" name="expense_key" value="{{ expense_key }}">
     <label for="expense-date">사용 날짜</label>
@@ -70,32 +60,46 @@
     <input id="expense-amount" type="number" name="expense_amount" min="1" required>
     <button class="btn" name="action" value="expense">사용 내역 저장</button>
   </form>
-</section>
+</dialog>
+{% endif %}
+{% if view == 'history' and g.me.can('dues') and not has_opening %}
+<details class="card more">
+  <summary>기존 회비 이월</summary>
+  <form method="post" class="form">
+    <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}"><input type="hidden" name="view" value="history">
+    <p class="muted small">엑셀의 기준일 잔액을 입력하세요. 이 앱 장부에 이미 등록한 금액은 빼고 입력해 주세요.</p>
+    <label for="opening-date">기준일</label><input id="opening-date" type="date" name="occurred_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
+    <label for="opening-amount">이월할 잔액 (원)</label><input id="opening-amount" type="number" name="opening_amount" required>
+    <label for="opening-memo">메모 <span class="muted small">선택</span></label><input id="opening-memo" name="memo" maxlength="120" placeholder="예: 기존 엑셀 장부 잔액">
+    <button class="btn" name="action" value="opening">이월 잔액 등록</button>
+  </form>
+</details>
 {% endif %}
 {% if view != 'payments' %}
 <section class="card">
-  <h2>{{ '사용 내역' if view == 'expenses' else '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</h2>
+  <div class="row between"><h2>{{ '사용 내역' if view == 'expenses' else '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</h2>
+  {% if view == 'expenses' and g.me.can('dues') %}<button type="button" class="btn sm" data-open="dues-expense">사용 등록</button>{% endif %}</div>
   <form class="row" method="get">
     <input type="hidden" name="view" value="{{ view }}">
     <label for="ledger-scope">기간</label><select id="ledger-scope" name="history"><option value="all">전체</option><option value="month" {{ 'selected' if monthly }}>선택한 월</option></select>
     <input type="month" name="month" aria-label="조회 월" value="{{ month.strftime('%Y-%m') }}" required>
     <button class="btn sm ghost">조회</button>
   </form>
-  {% set labels = {'payment':'납부', 'expense':'사용', 'payment_reversal':'납부 취소', 'expense_reversal':'사용 취소'} %}
+  {% set labels = {'payment':'납부', 'expense':'사용', 'payment_reversal':'납부 취소', 'expense_reversal':'사용 취소', 'opening':'기존 회비 이월', 'opening_reversal':'이월 취소'} %}
   <ul class="dues-list">
     {% for entry in entries.items %}
-    {% set positive = entry.kind in ['payment','expense_reversal'] %}
+    {% set delta = entry.amount if entry.kind in ['payment','expense_reversal','opening'] else -entry.amount %}
     <li>
       <div class="row between">
         <b>{{ labels[entry.kind] }}{{ ' · ' ~ entry.member.nickname if entry.member and g.me.can('dues') else ' · ' ~ entry.memo if entry.memo else '' }}</b>
-        <strong class="{{ 'dues-credit' if positive else 'dues-debit' }}">{{ '+' if positive else '−' }}{{ '{:,}'.format(entry.amount) }}원</strong>
+        <strong class="{{ 'dues-credit' if delta >= 0 else 'dues-debit' }}">{{ '+' if delta >= 0 else '−' }}{{ '{:,}'.format(delta|abs) }}원</strong>
       </div>
-      <div class="muted small">{{ entry.occurred_on.isoformat() if entry.occurred_on else '날짜 미기록' }} · {{ entry.month.strftime('%Y-%m') }} 회비{% if entry.actor and g.me.can('dues') %} · {{ entry.actor.nickname }} 등록{% endif %}{% if entry.id in reversed_ids %} · 취소됨{% elif not entry.created_at %} · 기존 납부{% endif %}</div>
-      {% if g.me.can('dues') and entry.kind == 'expense' and entry.id not in reversed_ids %}
-      <form method="post" onsubmit="return confirm('사용 내역을 취소할까요? 처음 등록한 내역은 장부에 남아요.')">
+      <div class="muted small">{{ entry.occurred_on.isoformat() if entry.occurred_on else '날짜 미기록' }}{% if entry.kind in ['payment','payment_reversal'] %} · {{ entry.month.strftime('%Y년 연회비' if entry.annual else '%Y-%m 월회비') }}{% endif %}{% if entry.actor and g.me.can('dues') %} · {{ entry.actor.nickname }} 등록{% endif %}{% if entry.id in reversed_ids %} · 취소됨{% elif not entry.created_at %} · 기존 납부{% endif %}</div>
+      {% if g.me.can('dues') and entry.kind in ['expense','opening'] and entry.id not in reversed_ids %}
+      <form method="post" onsubmit="return confirm('이 내역을 취소할까요? 처음 등록한 내역은 장부에 남아요.')">
         <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}"><input type="hidden" name="entry_id" value="{{ entry.id }}">
         <input type="hidden" name="view" value="{{ view }}"><input type="hidden" name="history" value="{{ 'month' if monthly else 'all' }}">
-        <button class="btn sm ghost" name="action" value="reverse_expense">사용 취소</button>
+        <button class="btn sm ghost" name="action" value="{{ 'reverse_expense' if entry.kind == 'expense' else 'reverse_opening' }}">{{ '사용 취소' if entry.kind == 'expense' else '이월 취소' }}</button>
       </form>
       {% endif %}
     </li>

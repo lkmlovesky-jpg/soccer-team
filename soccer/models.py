@@ -57,6 +57,7 @@ class DuesHistory(db.Model):
     kind = db.Column(db.String(20), nullable=False)
     amount = db.Column(db.Integer, nullable=False)
     month = db.Column(db.Date, nullable=False)
+    annual = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("false"))
     occurred_on = db.Column(db.Date)
     created_at = db.Column(db.DateTime)
     memo = db.Column(db.String(120))
