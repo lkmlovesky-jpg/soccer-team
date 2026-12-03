@@ -4,14 +4,12 @@
 {{ team_tabs('dues') }}
 <section class="card">
   <h1 class="h">회비</h1>
-  {% if g.me.can('dues') %}
   <div class="dues-totals">
     <div><span>납부 합계</span><b>{{ '{:,}'.format(income) }}원</b></div>
     <div><span>사용 합계</span><b>{{ '{:,}'.format(expenses) }}원</b></div>
     <div><span>이월 잔액</span><b>{{ '{:,}'.format(opening) }}원</b></div>
-    <div><span>장부 잔액</span><b>{{ '{:,}'.format(opening + income - expenses) }}원</b></div>
+    <div><span>팀 회비 잔액</span><b>{{ '{:,}'.format(opening + income - expenses) }}원</b></div>
   </div>
-  {% endif %}
   {% if view == 'payments' %}
   <form class="row" method="get">
     <input type="hidden" name="view" value="payments">
@@ -67,7 +65,7 @@
   <summary>기존 회비 이월</summary>
   <form method="post" class="form">
     <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}"><input type="hidden" name="view" value="history">
-    <p class="muted small">엑셀의 기준일 잔액을 입력하세요. 이 앱 장부에 이미 등록한 금액은 빼고 입력해 주세요.</p>
+    <p class="muted small">등록 전에 총무와 구단주가 엑셀의 기준일과 잔액을 함께 확인해 주세요. 앱 장부에 이미 등록한 금액은 빼고 입력해 주세요.</p>
     <label for="opening-date">기준일</label><input id="opening-date" type="date" name="occurred_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
     <label for="opening-amount">이월할 잔액 (원)</label><input id="opening-amount" type="number" name="opening_amount" required>
     <label for="opening-memo">메모 <span class="muted small">선택</span></label><input id="opening-memo" name="memo" maxlength="120" placeholder="예: 기존 엑셀 장부 잔액">
