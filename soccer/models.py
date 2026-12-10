@@ -106,6 +106,7 @@ class Member(db.Model):
     position = db.Column(db.Enum(*POSITIONS, name="position_enum"), nullable=False)
     age = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
+    deleted_at = db.Column(db.DateTime)
     # 용병(게스트): 참석 14명 이하일 때 초대해 인원 보충
     is_guest = db.Column(db.Boolean, default=False, nullable=False)
     invited_by_id = db.Column(db.Integer, db.ForeignKey("member.id"))

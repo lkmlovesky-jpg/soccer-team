@@ -90,7 +90,7 @@
         <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"><button name="action" value="restore" class="btn sm ghost">복귀</button></form>
         {% if x.role == 'member' %}
         <form method="post" action="{{ url_for('views.delete_inactive_member', member_id=x.id) }}"
-          data-confirm="{{ x.nickname }} (#{{ x.id }}) 계정을 영구 삭제할까요? 삭제 후에는 복귀할 수 없어요."
+          data-confirm="{{ x.nickname }} (#{{ x.id }}) 계정을 영구 삭제할까요? 복귀할 수 없으며, 연결된 기록은 삭제된 팀원으로 표시돼요."
           onsubmit="return confirm(this.dataset.confirm)">
           <input type="hidden" name="delete_token" value="{{ session['member_delete_token'] }}">
           <button class="btn sm ghost danger" aria-label="{{ x.nickname }} #{{ x.id }} 영구 삭제">영구 삭제</button>

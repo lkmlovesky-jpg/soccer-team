@@ -792,7 +792,7 @@ def team_page():
     order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
     ms = sorted(Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=True),
                 key=lambda x: (x.id != g.me.id, order.get(x.role, 9), x.nickname))
-    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False).all()
+    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False, deleted_at=None).all()
     if g.me.can("team") and gone and "member_delete_token" not in session:
         session["member_delete_token"] = token_hex(32)
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
@@ -808,7 +808,7 @@ def delete_inactive_member(member_id):
     if member_id == g.me.id:
         abort(403)
     member = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False,
-                                   is_active=False, role="member").with_for_update().first_or_404()
+                                   is_active=False, role="member", deleted_at=None).with_for_update().first_or_404()
     checks = (
         ("경기 참석 투표", Attendance.member_id == member_id),
         ("스쿼드 배정", QuarterAssignment.member_id == member_id),
@@ -822,16 +822,22 @@ def delete_inactive_member(member_id):
     linked = [label for label, condition in checks if db.session.scalar(db.select(db.exists().where(condition)))]
     name = member.nickname
     if linked:
-        flash(f"{name} (#{member_id}) 계정을 삭제할 수 없어요. 연결 기록: {', '.join(linked)}")
-        return redirect(url_for("views.team_page"))
-    db.session.delete(member)
+        member.deleted_at = match_now()
+        member.kakao_id = None
+        member.nickname = f"삭제된 팀원 #{member_id}"
+        member.age = member.foot = member.status = None
+        member.position = "MF"
+        member.position2 = member.position3 = member.invited_by_id = None
+    else:
+        db.session.delete(member)
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         flash("연결 기록이 있어 계정을 삭제할 수 없어요.")
     else:
-        flash(f"{name} (#{member_id}) 계정을 영구 삭제했어요.")
+        suffix = " 연결 기록에는 삭제된 팀원으로 표시돼요." if linked else ""
+        flash(f"{name} (#{member_id}) 계정을 영구 삭제했어요.{suffix}")
     return redirect(url_for("views.team_page"))
 
 
@@ -1002,7 +1008,8 @@ def team_status(member_id):
 @bp.post("/team/<int:member_id>")
 @perm_required("team")
 def team_update(member_id):
-    x = db.get_or_404(Member, member_id)
+    x = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False,
+                               deleted_at=None).with_for_update().first_or_404()
     act = request.form["action"]
     if x.id == g.me.id and act != "owner":
         flash("본인 역할은 구단주를 넘길 때만 바뀌어요")
