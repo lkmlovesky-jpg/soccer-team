@@ -301,11 +301,11 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 #squad-player-picker [data-picker-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #squad-player-picker [data-picker-list] > p{grid-column:1/-1;margin:8px 0 0}
 .squad-picker-option{display:grid;align-content:center;gap:3px;color:var(--ink);width:100%;min-width:0;min-height:54px;padding-inline:6px;border:1px solid var(--line);text-align:left;cursor:pointer}
-.squad-picker-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.squad-picker-top{display:flex;align-items:center;gap:5px;min-width:0}
 .squad-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .squad-picker-option small{color:var(--mute);white-space:nowrap}
-.squad-picker-option .picker-quarters{margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
-.squad-picker-option .picker-quarters i{font-size:10px;padding-inline:2px}
+.squad-picker-option .picker-quarters{flex:none;margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
+.squad-picker-option .picker-quarters i{font-size:10px;padding-inline:1px}
 .squad-picker-option.squad-picker-action{grid-column:1/-1;min-height:44px}
 .squad-picker-option:disabled{opacity:.65;cursor:default}
 .dragging{opacity:.35}
