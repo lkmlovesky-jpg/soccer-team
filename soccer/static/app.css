@@ -322,7 +322,15 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .icob{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none;font-size:11px}
 .icob svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .kmap{position:relative;height:200px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#e8efe9 repeating-linear-gradient(45deg,transparent 0 22px,rgba(11,107,55,.06) 22px 44px)}
-.kmapc{position:absolute;inset:0}
+.kmapc{position:absolute;inset:0;pointer-events:none}
+.kmap.interactive{outline:3px solid var(--y);outline-offset:1px}
+.kmap.interactive .kmapc{pointer-events:auto}
+.kmap .map-toggle{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:flex-start;padding:8px;border:0;background:transparent;color:var(--ink);cursor:pointer;touch-action:pan-y}
+.kmap .map-toggle span{display:grid;place-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px;font-weight:700}
+.kmap .map-toggle:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
+.kmap .map-toggle[hidden]{display:none}
+.kmap.interactive .map-toggle{inset:4px auto auto 4px;min-width:44px;min-height:44px;padding:4px;align-items:center;justify-content:center}
+.kmap.interactive .map-toggle span{background:var(--y);color:#13201a}
 .mapfb{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;font-weight:700}
 .kmap.live .mapfb{display:none}
 .pin{width:40px;height:40px;fill:var(--g)}
@@ -396,6 +404,12 @@ details.more > .row h2{display:none}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
 .votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
+.vote-leave{display:none;color:#fff;padding:0 8px 4px}
+.votebar.done .vote-leave{display:block}
+.vote-leave summary{width:fit-content;min-height:44px;align-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.vote-leave form{flex-wrap:wrap;gap:8px;padding-bottom:6px}
+.vote-leave select{min-height:44px}
+.vote-leave .btn.ghost{color:#fff;border-color:#fff}
 .hw{position:absolute;right:16px;top:52px;z-index:1;display:grid;justify-items:center;gap:1px;min-width:84px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px;text-align:center}
 .hw b{font:30px/1 "Black Han Sans",sans-serif}.hw span{font-size:13px;font-weight:700}.hw small{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
 .htip{margin:6px 0 0;font-size:13px;color:var(--y)}

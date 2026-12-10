@@ -308,6 +308,17 @@ def vote(mid):
         return redirect(url_for("views.match", mid=mid))
     v = request.form["vote"]
     mine = db.session.get(Attendance, (mid, g.me.id))
+    if v == "leave":
+        if not mine or mine.vote != "attend" or m.status == "done":
+            abort(409)
+        leave = request.form.get("leave")
+        if leave not in ("", "2", "3", "4"):
+            abort(400)
+        mine.leave = int(leave) if leave else None
+        if mine.note in ("leave2", "leave3", "leave4"):
+            mine.note = None
+        db.session.commit()
+        return redirect(url_for("views.match", mid=mid))
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     if v == "attend" and not (mine and mine.vote == "attend") and n >= m.max_attend:
         flash(f"정원 {m.max_attend}명이 다 찼어요")
