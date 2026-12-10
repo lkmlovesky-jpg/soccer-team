@@ -34,6 +34,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:active{transform:translateY(1px)}
 .btn.sm{width:auto;padding:10px 16px;min-height:44px}
 .btn.kakao{background:var(--kk);color:#191600}
+[data-open="guest-recruitment"]{margin-bottom:8px}
+.recruitment-actions{flex-wrap:wrap}
 .hero{background:var(--pitch-surface);color:#fff;border:1px solid #ffffff20;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-55px;top:-70px;width:190px;height:190px;border:2px solid #ffffff26;border-radius:50%;pointer-events:none}
 .hero .label{color:var(--y)}

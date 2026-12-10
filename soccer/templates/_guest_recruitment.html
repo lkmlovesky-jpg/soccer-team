@@ -1,0 +1,23 @@
+<dialog id="guest-recruitment" class="sheet" aria-labelledby="guest-recruitment-title"
+  data-team="{{ team.name }}" data-day="{{ m.date_time|kday }}"
+  data-date="{{ m.date_time.strftime('%Y.%m.%d') }}" data-start="{{ m.date_time|ktime }}" data-place="{{ m.place }}">
+  <form class="form" method="dialog">
+    <div class="row between"><h2 id="guest-recruitment-title">용병 모집글</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <p>{{ m.date_time|kdate }} · {{ m.place }}</p>
+    <label>종료 시간 <input name="end" type="time" min="{{ m.date_time|ktime }}" required></label>
+    <label>모집 인원 <input name="count" type="number" min="1" placeholder="선택"></label>
+    <label>포지션 <input name="position" placeholder="선택" maxlength="60"></label>
+    <label>게시용 연락처 <input name="contact" type="tel" autocomplete="off" maxlength="60" required></label>
+    <label>최소 보장 게임 수 <input name="games" value="2~3" maxlength="30" required></label>
+    <label>안내 문구 <textarea name="note" rows="3" maxlength="500">매너 있고 열심히 차시는 분 환영합니다.
+노쇼 방지금 5천 원 있습니다.</textarea></label>
+    <label>제목 미리보기 <input name="previewTitle" readonly></label>
+    <label>본문 미리보기 <textarea name="previewBody" rows="8" readonly></textarea></label>
+    <div class="row recruitment-actions">
+      <button type="submit" class="btn sm" value="previewTitle">제목 복사</button>
+      <button type="submit" class="btn sm" value="previewBody">본문 복사</button>
+      <a class="btn sm ghost" href="https://cafe.daum.net/skfootball/IxUe" target="_blank" rel="noopener noreferrer">카페 열기</a>
+    </div>
+    <p class="small" role="status"></p>
+  </form>
+</dialog>
