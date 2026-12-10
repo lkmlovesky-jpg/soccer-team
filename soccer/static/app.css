@@ -399,17 +399,16 @@ details.more > .row h2{display:none}
 .nsel{min-height:36px;padding:0 8px;font-size:12px;border-radius:999px;width:auto}
 .nsel.on{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
 .nm2 .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vdone{display:none;width:100%;border:0;background:transparent;color:#fff;min-height:48px;padding:0 8px;font:700 16px/1 "Noto Sans KR",sans-serif;cursor:pointer;align-items:center;justify-content:space-between}
-.vdone b{background:rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;font-size:14px}
+.vdone{display:none;gap:4px 8px;flex-wrap:wrap;color:#fff;min-height:48px;padding:0 4px;font-weight:700;align-items:center;justify-content:space-between}
+.vote-result-actions{display:flex;gap:4px;flex-wrap:wrap}
+.vote-result-actions button{background:#ffffff26;border:0;border-radius:999px;min-height:44px;padding:6px 10px;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
 .votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
-.vote-leave{display:none;color:#fff;padding:0 8px 4px}
-.votebar.done .vote-leave{display:block}
-.vote-leave summary{width:fit-content;min-height:44px;align-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.vote-leave form{flex-wrap:wrap;gap:8px;padding-bottom:6px}
-.vote-leave select{min-height:44px}
-.vote-leave .btn.ghost{color:#fff;border-color:#fff}
+.leave-sheet{background:var(--card);color:var(--ink)}
+.leave-options{display:grid;gap:6px}
+.leave-choice{justify-content:space-between;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.leave-choice[aria-current=true]{background:var(--g2);color:var(--action);border-color:var(--action);font-weight:700}
 .hw{position:absolute;right:16px;top:52px;z-index:1;display:grid;justify-items:center;gap:1px;min-width:84px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px;text-align:center}
 .hw b{font:30px/1 "Black Han Sans",sans-serif}.hw span{font-size:13px;font-weight:700}.hw small{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
 .htip{margin:6px 0 0;font-size:13px;color:var(--y)}
