@@ -19,13 +19,19 @@ bp = Blueprint("views", __name__)
 
 
 def _attendees(match):
-    """참석자. 일찍옴 → 조퇴 → 보통 → 늦음, 같은 그룹은 투표순."""
+    """참석자. 선착순 → 조퇴 → 보통 → 지각."""
     rows = Attendance.query.filter_by(match_id=match.id, vote="attend").all()
     for a in rows:  # 예전 형식(note="leave3") → leave 칸으로 옮김
         if (a.note or "").startswith("leave"):
             a.leave, a.note = int(a.note[5:]), None
     rank = lambda a: 0 if a.note == "early" else 3 if a.note == "late" else 1 if a.leave else 2  # 1쿼터 우선순위
-    return sorted(rows, key=lambda a: (rank(a), a.voted_at))
+    return sorted(rows, key=lambda a: (rank(a), (a.first_come_at or a.voted_at) if a.note == "early" else a.voted_at,
+                                       a.member_id))
+
+
+def _first_come_ranks(attendees):
+    selected = [a for a in attendees if a.note == "early"][:11]
+    return {str(a.member_id): index for index, a in enumerate(selected, 1)}
 
 
 def _opponents(team_id):
@@ -176,6 +182,8 @@ def _reset_attendance(match, *, vote_only):
     Attendance.query.filter_by(match_id=match.id).delete()
     QuarterAssignment.query.filter_by(match_id=match.id).delete()
     match.status, match.lineup_published = "open", False
+    match.lineup_draft = None
+    match.quarter_totals = None
     match.schedule_revision += 1
     match.vote_reset_only = vote_only
 
@@ -323,7 +331,10 @@ def vote(mid):
     if v == "attend" and not (mine and mine.vote == "attend") and n >= m.max_attend:
         flash(f"정원 {m.max_attend}명이 다 찼어요")
         return redirect(url_for("views.match", mid=mid))
-    Attendance.cast(mid, g.me.id, v)
+    attendance = Attendance.cast(mid, g.me.id, v)
+    if v == "absent" and attendance.note == "early":
+        attendance.note = None
+        attendance.first_come_at = None
     db.session.commit()
     return redirect(url_for("views.match", mid=mid))
 
@@ -394,10 +405,12 @@ def quarters(mid):
     po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
     roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
     partial = partial_lineup([Player(a.member_id, a.member.position, leave=a.leave or 0) for a in att])
+    pending_totals = session.pop("quarter_totals_" + str(mid), None)
     response = make_response(render_template(
         "quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows,
         played=played, qs=qs, names=names, n=len(att), hidden=hidden, NOTES=NOTES,
-        formations=FORMATIONS, GROUP=GROUP, fmjson=fmjson, tab="quarters",
+        formations=FORMATIONS, GROUP=GROUP, fmjson=fmjson, tab="quarters", first_come=_first_come_ranks(att),
+        quarter_totals=pending_totals if pending_totals is not None else (m.quarter_totals or {}),
     ))
     response.cache_control.no_store = True
     return response
@@ -406,8 +419,10 @@ def quarters(mid):
 @bp.post("/m/<int:mid>/note/<int:member_id>")
 @perm_required("lineup")
 def set_note(mid, member_id):
-    """일찍옴/늦음/조퇴 표시 (같은 걸 다시 누르면 해제)."""
-    a = db.get_or_404(Attendance, (mid, member_id))
+    """선착순·지각·조퇴 상태를 경기별로 저장한다."""
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    a = Attendance.query.filter_by(match_id=match.id, member_id=member_id, vote="attend").first_or_404()
+    previous = a.note
     if a.note in ("leave2", "leave3", "leave4"):
         a.leave, a.note = a.leave or int(a.note[-1]), None
     f = request.form
@@ -424,9 +439,23 @@ def set_note(mid, member_id):
         a.note = None if x == a.note else x
     else:  # 조퇴 쿼터 (leave2~4, 그 외는 해제)
         a.leave = int(x[5:]) if x in ("leave2", "leave3", "leave4") else None
+    if a.note != previous:
+        if a.note == "early":
+            existing = Attendance.query.filter_by(match_id=mid, vote="attend", note="early") \
+                .filter(Attendance.member_id != member_id).count()
+            if existing >= 11:
+                db.session.rollback()
+                if request.accept_mimetypes.best == "application/json":
+                    return jsonify(error="선착순 11명이 모두 찼어요."), 409
+                flash("선착순 11명이 모두 찼어요.")
+                return redirect(url_for("views.quarters", mid=mid))
+            a.first_come_at = datetime.utcnow()
+        else:
+            a.first_come_at = None
+    ranks = _first_come_ranks(_attendees(match))
     db.session.commit()
     if request.accept_mimetypes.best == "application/json":
-        return jsonify(note=a.note, leave=a.leave)
+        return jsonify(note=a.note, leave=a.leave, first_come=ranks)
     return redirect(url_for("views.quarters", mid=mid))
 
 
@@ -453,8 +482,20 @@ def do_assign(mid):
         m.formation = request.form["formation"]
     att = _attendees(m)
     q1 = [int(x) for x in request.form.getlist("q1")] or None
+    recent = db.select(Match.id).where(Match.team_id == m.team_id, Match.status == "done",
+                                       Match.cancelled.is_(False), Match.date_time < m.date_time) \
+        .order_by(Match.date_time.desc(), Match.id.desc()).limit(10)
+    attended = dict(db.session.query(Attendance.member_id, func.count()).filter(
+        Attendance.match_id.in_(recent), Attendance.vote == "attend").group_by(Attendance.member_id))
+    totals = {}
+    for a in att:
+        value = request.form.get(f"quarter_total_{a.member_id}", "")
+        if value:
+            if value not in ("2", "3"):
+                abort(400)
+            totals[a.member_id] = int(value)
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
-                      a.leave or 0) for i, a in enumerate(att)]
+                      a.leave or 0, attended.get(a.member_id, 0), a.member.nickname) for i, a in enumerate(att)]
     fslots = {s for line in FORMATIONS[m.formation] for s in line}
     pinned = {}
     for row in QuarterAssignment.query.filter_by(match_id=mid, pinned=True):
@@ -464,8 +505,9 @@ def do_assign(mid):
         pinned.setdefault(row.quarter, {})[row.member_id] = row.position_slot
     groups = {q: {pid: GROUP[slot] for pid, slot in slots.items()} for q, slots in pinned.items()}
     try:
-        res = assign(players, q1, target(m.formation), pinned=groups)
+        res = assign(players, q1, target(m.formation), pinned=groups, totals=totals)
     except AssignError as e:
+        session["quarter_totals_" + str(mid)] = {str(pid): count for pid, count in totals.items()}
         flash(str(e))
         return redirect(url_for("views.quarters", mid=mid))
     # 미리보기 축구장에서 끌어 놓은 1쿼터 자리 그대로 저장 ("pid:SLOT,...")
@@ -475,15 +517,43 @@ def do_assign(mid):
         if p.isdigit() and s:
             mp[int(p)] = s
     preview = None
-    if (not pinned.get(1) and mp and set(mp) <= set(q1 or res[1])
+    if (not pinned.get(1) and mp and set(mp) <= set(q1 or res[1]) and (not totals or mp.keys() == res[1].keys())
             and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots):
         preview = mp
     _save_assignment(m, res, pinned, preview)
+    m.lineup_cleared = False
+    m.lineup_draft = None
+    m.quarter_totals = {str(pid): count for pid, count in totals.items()} or None
     if m.status != "done":
         m.status = "assigned"
     m.lineup_published = False
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
+
+
+@bp.post("/m/<int:mid>/lineup-draft")
+@perm_required("lineup")
+def save_lineup_draft(mid):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if m.cancelled or m.status == "done" or QuarterAssignment.query.filter_by(match_id=mid).first():
+        abort(409)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get("revision") != m.schedule_revision:
+        abort(409)
+    formation, players, slots = data.get("formation"), data.get("players"), data.get("slots")
+    if (not isinstance(formation, str) or formation not in FORMATIONS
+            or not isinstance(players, list) or not isinstance(slots, dict)
+            or not all(type(pid) is int for pid in players)
+            or not all(isinstance(slot, str) and type(pid) is int for slot, pid in slots.items())):
+        abort(400)
+    eligible = {row.member_id for row in Attendance.query.filter_by(match_id=mid, vote="attend")}
+    positions = {slot for line in FORMATIONS[formation] for slot in line}
+    if (len(players) > 11 or set(players) - eligible or slots.keys() - positions
+            or set(slots.values()) - set(players) or len(set(slots.values())) != len(slots)):
+        abort(400)
+    m.lineup_draft = {"formation": formation, "players": players, "slots": slots}
+    db.session.commit()
+    return "", 204
 
 
 @bp.post("/m/<int:mid>/swap")
@@ -546,11 +616,14 @@ def clear_quarters(mid):
         abort(409)
     QuarterAssignment.query.filter_by(match_id=mid).delete()
     m.lineup_published = False
+    m.lineup_cleared = True
+    m.lineup_draft = None
+    m.quarter_totals = None
     if m.status == "assigned":
         m.status = "open"
     db.session.commit()
     flash("스쿼드 배정을 초기화했어요.")
-    return redirect(url_for("views.quarters", mid=mid))
+    return redirect(url_for("views.quarters", mid=mid, _anchor="q1"))
 
 
 @bp.post("/m/<int:mid>/publish")

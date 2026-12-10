@@ -4,6 +4,8 @@
 1쿼터는 현장 도착순 or 수동 지정, 2쿼터~ 는 누적 출전 적은 순 + 포지션 목표치.
 """
 from dataclasses import dataclass
+from functools import lru_cache
+from itertools import combinations
 
 QUARTERS, PER_Q = 4, 11
 MIN_N, MAX_N = 15, 20
@@ -21,6 +23,8 @@ class Player:
     order: int = 0  # 도착 순번(작을수록 먼저)
     prefs: tuple = ()  # 선호 포지션 2·3순위
     leave: int = 0  # 조퇴: 이 쿼터부터 못 뜀 (2/3/4, 0=끝까지)
+    attendance: int = 0
+    name: str = ""
 
     def plays_in(self, q):
         return not self.leave or q < self.leave
@@ -71,7 +75,7 @@ def _pick(cands, n, played, target, base=()):
         tier = [p for p in pool if played[p.id] == low]
         def need(p):  # 선호 포지션 중 가장 부족한 자리 (순위가 높을수록 우선)
             return max(((target[c] - cnt[c]) * 10 - r, c) for r, c in enumerate(p.choices))
-        best = max(tier, key=lambda p: (-(p.leave or 9), need(p)[0], -p.order))  # 일찍 가는 조퇴자 먼저
+        best = max(tier, key=lambda p: (-(p.leave or 9), need(p)[0], p.attendance, -p.order))
         chosen.append(best)
         cnt[need(best)[1]] += 1
         pool.remove(best)
@@ -84,7 +88,54 @@ def partial_lineup(players):
     )
 
 
-def assign(players, q1_ids=None, target=None, *, pinned=None):
+def _assign_with_totals(players, q1_ids, target, pinned, totals):
+    quarters = tuple(range(1, QUARTERS + 1))
+    first = set(q1_ids) if q1_ids is not None else None
+    available = {p.id: tuple(q for q in quarters if p.plays_in(q)) for p in players}
+    by_id = {p.id: p for p in players}
+    for q, fixed in pinned.items():
+        if any(pid not in by_id or q not in available[pid] for pid in fixed):
+            raise AssignError(f"{q}쿼터에 출전할 수 없는 선수가 고정돼 있어요.")
+        if any(list(fixed.values()).count(group) > capacity for group, capacity in target.items()):
+            raise AssignError(f"{q}쿼터 고정 인원이 포메이션 자리를 초과해요.")
+    choices = {}
+    for p in players:
+        allowed = available[p.id]
+        fixed = {q for q, slots in pinned.items() if p.id in slots}
+        counts = (totals[p.id],) if p.id in totals else tuple(range(min(3, len(allowed)), min(2, len(allowed)) - 1, -1))
+        choices[p.id] = [combo for count in counts for combo in combinations(allowed, count)
+                         if fixed.issubset(combo) and (first is None or (p.id in first) == (1 in combo))]
+        if not choices[p.id]:
+            name = p.name or f"선수 #{p.id}"
+            raise AssignError(f"{name} 선수의 출전 횟수가 조퇴, 1쿼터 선택 또는 고정 배정과 충돌해요.")
+    ordered = sorted(players, key=lambda p: (len(choices[p.id]), -p.attendance, p.order))
+
+    @lru_cache(maxsize=None)
+    def solve(index, remaining):
+        if index == len(ordered):
+            return () if not any(remaining) else None
+        if max(remaining) > len(ordered) - index:
+            return None
+        for combo in choices[ordered[index].id]:
+            if all(remaining[q - 1] for q in combo):
+                tail = solve(index + 1, tuple(count - (q in combo) for q, count in enumerate(remaining, 1)))
+                if tail is not None:
+                    return (combo, *tail)
+        return None
+
+    schedule = solve(0, (PER_Q,) * QUARTERS)
+    if schedule is None:
+        raise AssignError("지정한 출전 횟수로는 4쿼터를 채울 수 없어요. 출전 횟수, 1쿼터 선택 또는 고정 자리를 확인해 주세요.")
+    result = {}
+    for q in quarters:
+        fixed = pinned.get(q, {})
+        remaining = {group: limit - list(fixed.values()).count(group) for group, limit in target.items()}
+        selected = [p for p, combo in zip(ordered, schedule) if q in combo and p.id not in fixed]
+        result[q] = {**fixed, **_slots(selected, remaining)}
+    return result
+
+
+def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
     """반환: {quarter: {player_id: 그룹 슬롯}}.  q1_ids: 1쿼터 수동 지정(11명).
     target: 포메이션 그룹 인원 (기본 4-4-2)."""
     target = target or TARGET
@@ -114,6 +165,13 @@ def assign(players, q1_ids=None, target=None, *, pinned=None):
         if not any("GK" in p.choices for p in q1) and gks:
             q1[-1] = gks[0]  # GK 필수 포함: 마지막 도착자와 교체
 
+    if totals:
+        if not totals.keys() <= by_id.keys() or any(count not in (2, 3) for count in totals.values()):
+            raise AssignError("참석 선수의 출전 횟수는 2쿼터 또는 3쿼터로 지정해 주세요.")
+        if partial:
+            raise AssignError("쿼터당 11명을 채우기 어려운 경기에서는 출전 횟수를 자동으로 두고 배정해 주세요.")
+        return _assign_with_totals(players, q1_ids, target, pinned, totals)
+
     result = {}
     for q in range(1, QUARTERS + 1):
         fixed = pinned.get(q, {})
@@ -125,14 +183,15 @@ def assign(players, q1_ids=None, target=None, *, pinned=None):
                 remaining[position] -= 1
             preferred = {p.id for p in q1} if q == 1 else set()
             sel = sorted((p for p in players if p.id not in fixed and p.plays_in(q)),
-                         key=lambda p: (p.id not in preferred, played[p.id], p.leave or 9, p.order))
+                         key=lambda p: (p.id not in preferred, played[p.id], p.leave or 9,
+                                        -p.attendance if q > 1 else 0, p.order))
             result[q] = {**fixed, **_slots(sel, remaining, keep_vacant=partial, preserve_order=True)}
         elif q == 1:
             sel = q1
             result[q] = _slots(sel, target, keep_vacant=partial)
         elif partial:
             sel = sorted((p for p in players if p.plays_in(q)),
-                         key=lambda p: (played[p.id], p.leave or 9, p.order))
+                         key=lambda p: (played[p.id], p.leave or 9, -p.attendance, p.order))
             result[q] = _slots(sel, target, keep_vacant=True)
         else:
             avail = lambda p: sum(p.plays_in(x) for x in range(q, QUARTERS + 1))  # 남은 출전 가능 쿼터

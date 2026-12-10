@@ -172,13 +172,14 @@
     }));
   }
   // 1쿼터 체크 인원 표시
-  const q1 = $$(".q1"), cn = $$("#q1n").map(n => [n, $$(".q1", n.closest(".sqroot") || document)]);
+  const q1 = $$("input.q1"), cn = $$("#q1n").map(n => [n, $$("input.q1", n.closest(".sqroot") || document)]);
   q1.forEach(input => { input.checked = input.defaultChecked; });
   if ($(".sqroot")) window.addEventListener("pageshow", event => {
     if (event.persisted) location.reload();
   });
   const cnt = () => cn.forEach(([n, q]) => n.textContent = q.filter(x => x.checked).length);
   let savingNotes = 0;
+  let noteQueue = Promise.resolve();
   $$("[data-note-url]").forEach(row => {
     const buttons = $$(".nt", row), leave = $(".nsel", row), feedback = $(".note-feedback", row);
     let saved = {
@@ -201,16 +202,27 @@
       savingNotes++;
       feedback.textContent = "저장 중…";
       try {
-        const response = await fetch(row.dataset.noteUrl, {
+        const request = noteQueue.then(() => fetch(row.dataset.noteUrl, {
           method: "POST", headers: {Accept: "application/json"},
           body: new URLSearchParams({[field]: value})
-        });
-        if (!response.ok) throw Error();
-        saved = await response.json();
+        }).then(async response => {
+          const data = await response.json();
+          if (!response.ok) throw Error(data.error || "");
+          return data;
+        }));
+        noteQueue = request.catch(() => {});
+        saved = await request;
         paint(saved);
+        if (saved.first_come) $$("[data-note-player]").forEach(memberRow => {
+          const button = $(".nt.early", memberRow);
+          const number = saved.first_come[memberRow.dataset.notePlayer];
+          const name = $(".nm", memberRow.closest("li")).firstChild.textContent.trim();
+          button.textContent = number || button.dataset.label;
+          button.setAttribute("aria-label", name + " " + button.dataset.label + (number ? " " + number + "번" : ""));
+        });
         $$(".squad:not(.preview) .bch").filter(chip => chip.dataset.pid === row.dataset.notePlayer).forEach(chip => {
           $$(".ntag", chip).forEach(tag => tag.remove());
-          for (const [kind, label] of [[saved.note, saved.note && buttons.find(button => button.value === saved.note)?.textContent], ["leave", saved.leave && (saved.leave - 1) + "쿼터 후 조퇴"]]) {
+          for (const [kind, label] of [[saved.note, saved.note && buttons.find(button => button.value === saved.note)?.dataset.label], ["leave", saved.leave && (saved.leave - 1) + "쿼터 후 조퇴"]]) {
             if (!label) continue;
             const tag = document.createElement("em");
             tag.className = "ntag " + kind;
@@ -220,9 +232,9 @@
         });
         feedback.textContent = "";
         row.dispatchEvent(new Event("note-saved", {bubbles: true}));
-      } catch {
+      } catch (error) {
         paint(saved);
-        feedback.textContent = "저장 확인 실패 · 다시 시도해 주세요";
+        feedback.textContent = error.message === "선착순 11명이 모두 찼어요." ? error.message : "저장 확인 실패 · 다시 시도해 주세요";
       } finally {
         savingNotes--;
         [...buttons, leave].forEach(control => control.disabled = false);
@@ -382,8 +394,11 @@
   // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
   const pv = $(".squad.preview");
   if (pv) {
-    const root = pv.closest(".sqroot") || document, q1 = $$(".q1", root);
+    const root = pv.closest(".sqroot") || document, q1 = $$("input.q1", root);
     const fm = JSON.parse($("#fmdata", root).textContent), sel = $("#fm", root), pitch = $(".pitch", pv), chips = $(".chips", pv);
+    const draft = JSON.parse($("#lineup-draft", root).textContent);
+    const draftFeedback = $("#lineup-draft-feedback", root);
+    let draftSaving = false, nextDraft = null;
     const info = Object.fromEntries(q1.map(x => [x.value, x]));
     const prefs = pid => [info[pid].dataset.pos, ...(info[pid].dataset.prefs || "").split(",").filter(Boolean)];
     const put = (el, pid) => {
@@ -418,14 +433,44 @@
       cnt();
     };
     const setQ1 = (pid, v) => { if (pid) info[pid].checked = v; };
+    const saveDraft = async () => {
+      nextDraft = {
+        formation: sel.value, revision: Number(pv.dataset.revision),
+        players: q1.filter(input => input.checked).map(input => Number(input.value)),
+        slots: Object.fromEntries($$("[data-slot]", pv).filter(slot => slot.dataset.pid)
+          .map(slot => [slot.dataset.slot, Number(slot.dataset.pid)]))
+      };
+      if (draftSaving) return;
+      draftSaving = true;
+      draftFeedback.hidden = false;
+      draftFeedback.textContent = "작전판 저장 중…";
+      try {
+        while (nextDraft) {
+          const current = nextDraft;
+          nextDraft = null;
+          const response = await fetch(pv.dataset.draftUrl, {
+            method: "POST", keepalive: true,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(current)
+          });
+          if (!response.ok) throw Error();
+        }
+        draftFeedback.hidden = true;
+      } catch {
+        draftFeedback.textContent = "미리보기 저장을 확인하지 못했어요. 다시 옮겨서 저장해 주세요.";
+      } finally {
+        draftSaving = false;
+      }
+    };
     dnd(pv, (s, t) => {
       const sb = s.matches(".bch");
-      if (!t) { if (!sb) { setQ1(s.dataset.pid, false); sync(); } return; }  // 대기석으로 빼기
+      if (!t) { if (!sb) { setQ1(s.dataset.pid, false); sync(); saveDraft(); } return; }
       const tb = t.matches(".bch");
       if (sb && tb) return;
       if (!sb && !tb) swapEls(s, t);
       else { const [slot, chip] = sb ? [t, s] : [s, t]; setQ1(slot.dataset.pid, false); setQ1(chip.dataset.pid, true); put(slot, chip.dataset.pid); }
       sync();
+      saveDraft();
     });
     q1.forEach(x => x.onchange = sync);
     root.addEventListener("note-saved", () => {
@@ -434,8 +479,17 @@
       pv.dataset.partial = partial;
       build(); sync();
     });
-    if (sel) sel.addEventListener("change", () => { build(); sync(); });
-    build(); sync();
+    if (sel) sel.addEventListener("change", () => { build(); sync(); saveDraft(); });
+    if (draft && fm[draft.formation]) {
+      sel.value = draft.formation;
+      q1.forEach(input => { input.checked = draft.players.includes(Number(input.value)); });
+    }
+    build();
+    if (draft && fm[draft.formation]) $$("[data-slot]", pv).forEach(slot => {
+      const pid = draft.slots[slot.dataset.slot];
+      if (info[pid]?.checked) put(slot, String(pid));
+    });
+    sync();
   } else q1.forEach(x => x.onchange = cnt);
   $("#recommend-q1")?.addEventListener("click", () => {
     const feedback = $("#q1-feedback");
@@ -450,7 +504,8 @@
       if ($(".nt.late.on", row)) return 3;
       return $(".nsel", row).value ? 1 : 2;
     };
-    const ordered = [...q1].sort((a, b) => rank(a) - rank(b) || a.dataset.votedAt.localeCompare(b.dataset.votedAt));
+    const number = input => Number($(".nt.early", input.closest("li")).textContent) || Infinity;
+    const ordered = [...q1].sort((a, b) => rank(a) - rank(b) || number(a) - number(b) || a.dataset.votedAt.localeCompare(b.dataset.votedAt));
     const ids = new Set(ordered.slice(0, 11).map(input => input.value));
     q1.forEach(input => { input.checked = ids.has(input.value); });
     q1[0]?.dispatchEvent(new Event("change"));
