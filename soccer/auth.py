@@ -15,7 +15,9 @@ def login_required(f):
     @wraps(f)
     def w(*a, **k):
         g.me = db.session.get(Member, session.get("member_id") or 0)
-        if not g.me:
+        if not g.me or g.me.deleted_at:
+            session.pop("member_id", None)
+            g.me = None
             session["next"] = request.path
             mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
             return redirect(url_for("auth.login", m=mid, v=request.args.get("v"), notice=request.args.get("notice"),
