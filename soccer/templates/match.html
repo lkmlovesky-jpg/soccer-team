@@ -86,7 +86,10 @@
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
   {% if n < MIN_N %}
   <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
-  {% else %}<p class="ok small">3쿼터 {{ [44 - 2*n, 0]|max }}명 · 2쿼터 {{ [3*n - 44, n]|min }}명 출전 예정</p>{% endif %}
+  {% else %}
+  {% set three_quarters = [44 - 2*n - (2 if full_keeper else 0), 0]|max %}
+  <p class="ok small">{% if full_keeper %}GK 4쿼터 1명 · {% endif %}3쿼터 {{ three_quarters }}명 · 2쿼터 {{ n - three_quarters - (1 if full_keeper else 0) }}명 출전 예정</p>
+  {% endif %}
   {% endif %}
   {% set gs = att|selectattr('member.is_guest')|list %}
   <p class="glabel small"><b>팀원 {{ n - gs|length }}명</b></p>

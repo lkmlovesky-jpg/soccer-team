@@ -7,7 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from holidays import country_holidays
 from . import weather
-from .assign import AssignError, Player, assign, MIN_N, partial_lineup
+from .assign import AssignError, Player, assign, MIN_N, partial_lineup, starting_keeper
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
@@ -286,7 +286,11 @@ def match_card(mid):
 @login_required
 def match(mid):
     m = db.get_or_404(Match, mid)
-    att = _attendees(m)
+    position_order = {position: index for index, position in enumerate(POSITIONS)}
+    attendees = _attendees(m)
+    keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0)
+                              for i, a in enumerate(attendees)])
+    att = sorted(attendees, key=lambda a: (position_order[a.member.position], a.member.nickname.casefold()))
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
     voted = {a.member_id for a in att} | {a.member_id for a in absent}
     pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
@@ -301,7 +305,8 @@ def match(mid):
     poll_notices, poll_history = active_poll_notices(g.me)
     return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            poll_notices=poll_notices, poll_history=poll_history,
-                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR, formations=FORMATIONS, ogm=m, tab="vote")
+                           n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR,
+                           formations=FORMATIONS, ogm=m, tab="vote", full_keeper=bool(keeper and not keeper.leave))
 
 
 @bp.post("/m/<int:mid>/vote")
@@ -404,13 +409,16 @@ def quarters(mid):
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
     po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
     roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
-    partial = partial_lineup([Player(a.member_id, a.member.position, leave=a.leave or 0) for a in att])
+    players = [Player(a.member_id, a.member.position, i, leave=a.leave or 0) for i, a in enumerate(att)]
+    partial = partial_lineup(players)
+    keeper = starting_keeper(players)
     pending_totals = session.pop("quarter_totals_" + str(mid), None)
     response = make_response(render_template(
         "quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows,
         played=played, qs=qs, names=names, n=len(att), hidden=hidden, NOTES=NOTES,
         formations=FORMATIONS, GROUP=GROUP, fmjson=fmjson, tab="quarters", first_come=_first_come_ranks(att),
         quarter_totals=pending_totals if pending_totals is not None else (m.quarter_totals or {}),
+        full_keeper_id=keeper.id if keeper and not keeper.leave else None,
     ))
     response.cache_control.no_store = True
     return response
@@ -517,7 +525,10 @@ def do_assign(mid):
         if p.isdigit() and s:
             mp[int(p)] = s
     preview = None
-    if (q1 and not pinned.get(1) and mp and set(mp) <= set(q1) and (not totals or mp.keys() == res[1].keys())
+    keeper = starting_keeper(players)
+    if (q1 and not pinned.get(1) and mp and set(mp) <= set(q1)
+            and (not keeper or mp.get(keeper.id) == "GK" and mp.keys() == res[1].keys())
+            and (not totals or mp.keys() == res[1].keys())
             and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots):
         preview = mp
     _save_assignment(m, res, pinned, preview)

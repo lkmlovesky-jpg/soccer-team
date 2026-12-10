@@ -147,11 +147,13 @@
     {% for a in roster %}
     {% set count = quarter_totals.get(a.member_id|string) %}
     <label class="row between">{{ a.member.nickname }}
+      {% if a.member_id == full_keeper_id %}<span class="muted small">GK · 4쿼터 출전</span>{% else %}
       <select name="quarter_total_{{ a.member_id }}">
         <option value="">자동</option>
         <option value="2" {{ 'selected' if count == 2 }}>2쿼터 출전</option>
         <option value="3" {{ 'selected' if count == 3 }}>3쿼터 출전</option>
       </select>
+      {% endif %}
     </label>
     {% endfor %}
   </details>
