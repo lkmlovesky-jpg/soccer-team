@@ -132,7 +132,13 @@
 </section>
 {% endif %}
 
-{% if admin %}<button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>{% endif %}
+{% if admin %}
+{% if dday >= 0 and m.status != 'done' %}
+<button type="button" class="btn ghost" data-open="guest-recruitment">용병 모집글 만들기</button>
+{% include "_guest_recruitment.html" %}
+{% endif %}
+<button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+{% endif %}
 {% endif %}
 
 {% if admin %}

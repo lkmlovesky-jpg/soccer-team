@@ -530,6 +530,46 @@
     const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
     d.addEventListener("click", e => { if (e.target === d) d.close(); });
   });
+  const recruitment = $("#guest-recruitment");
+  if (recruitment) {
+    const form = $("form", recruitment);
+    const {team, day, date, start, place} = recruitment.dataset;
+    const field = name => form.elements.namedItem(name);
+    const status = $('[role="status"]', form);
+    const preview = () => {
+      const end = field("end").value;
+      field("end").setCustomValidity(end && end <= start ? "종료 시간은 시작 시간보다 늦어야 해요." : "");
+      const time = start + (end ? "–" + end : "–[종료 시간]");
+      const count = field("count").value;
+      const position = field("position").value.trim();
+      const details = [count && "모집 " + count + "명", position && "포지션 " + position].filter(Boolean).join(" · ");
+      field("previewTitle").value = day + " " + time + " " + place + " 용병 구함";
+      field("previewBody").value = [
+        "1. 팀명 : " + team,
+        "2. 날짜 및 시간 : " + date + " " + day.slice(day.lastIndexOf("(")) + " " + time,
+        "3. 운동장 : " + place,
+        "4. 연락처 : " + (field("contact").value.trim() || "[게시용 연락처]"),
+        "5. 최소 보장 게임수 : " + field("games").value.trim(),
+        "6. 드리는 말씀 : " + [details, field("note").value.trim()].filter(Boolean).join("\n")
+      ].join("\n\n");
+      status.textContent = "";
+    };
+    form.addEventListener("input", preview);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const value = event.submitter?.value;
+      const source = field(value === "previewBody" ? "previewBody" : "previewTitle");
+      try {
+        await navigator.clipboard.writeText(source.value);
+        status.textContent = value === "previewBody" ? "본문을 복사했어요." : "제목을 복사했어요.";
+      } catch {
+        source.focus();
+        source.select();
+        status.textContent = "선택된 문구를 직접 복사해 주세요.";
+      }
+    });
+    preview();
+  }
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }
