@@ -216,9 +216,10 @@
         if (saved.first_come) $$("[data-note-player]").forEach(memberRow => {
           const button = $(".nt.early", memberRow);
           const number = saved.first_come[memberRow.dataset.notePlayer];
-          const name = $(".nm", memberRow.closest("li")).firstChild.textContent.trim();
-          button.textContent = number || button.dataset.label;
-          button.setAttribute("aria-label", name + " " + button.dataset.label + (number ? " " + number + "번" : ""));
+          const badge = $(".arrival-number", button);
+          badge.textContent = number || "";
+          badge.hidden = !number;
+          button.setAttribute("aria-label", memberRow.dataset.noteName + " 선착순" + (number ? " " + number + "번" : ""));
         });
         $$(".squad:not(.preview) .bch").filter(chip => chip.dataset.pid === row.dataset.notePlayer).forEach(chip => {
           $$(".ntag", chip).forEach(tag => tag.remove());
@@ -263,7 +264,10 @@
     fix(a); fix(b);
   };
   const dnd = (root, onDrop, onHold) => {
-    let src = null, ghost = null, sx = 0, sy = 0, pointer = null, holdTimer;
+    let src = null, ghost = null, sx = 0, sy = 0, pointer = null, holdTimer, suppressClickUntil = 0;
+    root.addEventListener("click", event => {
+      if (event.detail && performance.now() < suppressClickUntil) event.stopImmediatePropagation();
+    }, true);
     const under = e => {
       ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); ghost.hidden = false;
       const t = el && el.closest("[data-slot],.bch,.chips");
@@ -278,9 +282,10 @@
     };
     root.addEventListener("pointerdown", e => {
       const t = e.target.closest("[data-pid]");
-      if (e.button !== 0 || pointer !== null || !t || !t.dataset.pid) return;
+      if (e.pointerType !== "mouse" || e.button !== 0 || pointer !== null || !t || !t.dataset.pid) return;
       src = t; sx = e.clientX; sy = e.clientY; pointer = e.pointerId; t.setPointerCapture(e.pointerId);
       if (onHold && t.dataset.slot) holdTimer = setTimeout(() => {
+        suppressClickUntil = performance.now() + 500;
         end();
         onHold(t);
       }, 550);
@@ -299,7 +304,12 @@
     });
     root.addEventListener("pointerup", e => {
       if (e.pointerId !== pointer) return;
-      if (src && ghost) { const s = src, t = under(e); end(); if (t) onDrop(s, t.matches(".chips") ? null : t); } else end();
+      if (src && ghost) {
+        suppressClickUntil = performance.now() + 250;
+        const s = src, t = under(e);
+        end();
+        if (t) onDrop(s, t.matches(".chips") ? null : t);
+      } else end();
     });
     root.addEventListener("pointercancel", end);
     if (onHold) root.addEventListener("contextmenu", e => {
@@ -321,7 +331,65 @@
   };
   const swf = $("#swapf");
   let savingSwap = false;
-  $$(".squad.dnd:not(.preview)").forEach(sq => dnd(sq, async (s, t) => {
+  const picker = $("#squad-player-picker");
+  const attachPicker = (sq, onDrop, onPin) => {
+    sq.addEventListener("click", event => {
+      const slot = event.target.closest("button[data-slot]");
+      if (!picker || !slot || !sq.contains(slot) || savingSwap) return;
+      $("#squad-picker-title", picker).textContent = sq.dataset.q + "쿼터 · " + slot.dataset.slot;
+      const name = $(".tk", slot).textContent;
+      const pinned = slot.hasAttribute("data-pinned");
+      $("[data-picker-current]", picker).textContent = slot.dataset.pid
+        ? "현재 선수 · " + name + (pinned ? " · 고정됨" : "") : "비어 있는 포지션";
+      const list = $("[data-picker-list]", picker);
+      list.replaceChildren();
+      const heading = title => {
+        const label = document.createElement("p");
+        label.textContent = title;
+        list.append(label);
+      };
+      const button = (label, detail, action, disabled = false) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "poll-choice squad-picker-option";
+        option.disabled = disabled;
+        option.append(label);
+        if (detail) {
+          const hint = document.createElement("small");
+          hint.textContent = detail;
+          option.append(hint);
+        }
+        option.onclick = () => { picker.close(); action(); };
+        list.append(option);
+      };
+      const rank = player => {
+        const index = player.dataset.pp.split(",").indexOf(slot.dataset.g);
+        return index === -1 ? Infinity : index;
+      };
+      if (!pinned) {
+        const bench = $$(".bch", sq).sort((a, b) =>
+          Number(a.hasAttribute("data-unavailable")) - Number(b.hasAttribute("data-unavailable")) || rank(a) - rank(b));
+        heading(bench.length ? "대기 선수" : "대기 선수가 없어요.");
+        for (const player of bench) {
+          const unavailable = player.hasAttribute("data-unavailable");
+          const preference = rank(player);
+          const info = unavailable ? "조퇴" : preference === 0 ? "주포지션"
+            : Number.isFinite(preference) ? (preference + 1) + "순위 포지션" : $(".pos", player).textContent;
+          button($(".tk", player).textContent, info, () => onDrop(player, slot), unavailable);
+        }
+        if (slot.dataset.pid) {
+          const others = $$("button[data-slot]", sq).filter(other => other !== slot && other.dataset.pid && !other.hasAttribute("data-pinned"));
+          if (others.length) heading("출전 선수와 자리 교환");
+          for (const other of others) button($(".tk", other).textContent, other.dataset.slot, () => onDrop(other, slot));
+          button("대기석으로 이동", "", () => onDrop(slot, null));
+        }
+      }
+      if (onPin && slot.dataset.pid) button(pinned ? "포지션 고정 해제" : "포지션 고정", "", () => onPin(slot));
+      picker.showModal();
+    });
+  };
+  $$(".squad.dnd:not(.preview)").forEach(sq => {
+    const swap = async (s, t) => {
     if (savingSwap) return;
     const sb = s.matches(".bch"), tb = t?.matches(".bch");
     if (sb && (!t || tb)) return;
@@ -356,7 +424,8 @@
     } finally {
       savingSwap = false;
     }
-  }, async slot => {
+    };
+    const pin = async slot => {
     if (savingSwap) return;
     savingSwap = true;
     const panel = sq.closest(".qpanel"), feedback = $("[data-pin-feedback]", panel);
@@ -390,7 +459,10 @@
     } finally {
       savingSwap = false;
     }
-  }));
+    };
+    dnd(sq, swap, pin);
+    attachPicker(sq, swap, pin);
+  });
   // 배정 전: 1쿼터 체크하면 축구장에 바로 표시, 끌어서 자리 조정
   const pv = $(".squad.preview");
   if (pv) {
@@ -398,6 +470,8 @@
     const fm = JSON.parse($("#fmdata", root).textContent), sel = $("#fm", root), pitch = $(".pitch", pv), chips = $(".chips", pv);
     const draft = JSON.parse($("#lineup-draft", root).textContent);
     const draftFeedback = $("#lineup-draft-feedback", root);
+    const q1Mode = $('input[name="q1_mode"]', root);
+    if (draft && draft.manual !== false) q1Mode.value = "manual";
     let draftSaving = false, nextDraft = null;
     const info = Object.fromEntries(q1.map(x => [x.value, x]));
     const prefs = pid => [info[pid].dataset.pos, ...(info[pid].dataset.prefs || "").split(",").filter(Boolean)];
@@ -407,7 +481,7 @@
     };
     const build = () => {
       pitch.innerHTML = fm[sel.value].map(line => `<div class="line">${line.map(([s, g]) =>
-        `<span class="pl" data-slot="${s}" data-g="${g}" data-pid=""><i class="pos ${g}">${s}</i><b class="tk">-</b></span>`).join("")}</div>`).join("");
+        `<button type="button" class="pl" data-slot="${s}" data-g="${g}" data-pid=""><i class="pos ${g}">${s}</i><b class="tk">-</b></button>`).join("")}</div>`).join("");
       $("#pvfm", root).textContent = sel.value;
     };
     const sync = () => {
@@ -435,7 +509,7 @@
     const setQ1 = (pid, v) => { if (pid) info[pid].checked = v; };
     const saveDraft = async () => {
       nextDraft = {
-        formation: sel.value, revision: Number(pv.dataset.revision),
+        formation: sel.value, revision: Number(pv.dataset.revision), manual: q1Mode.value === "manual",
         players: q1.filter(input => input.checked).map(input => Number(input.value)),
         slots: Object.fromEntries($$("[data-slot]", pv).filter(slot => slot.dataset.pid)
           .map(slot => [slot.dataset.slot, Number(slot.dataset.pid)]))
@@ -462,16 +536,19 @@
         draftSaving = false;
       }
     };
-    dnd(pv, (s, t) => {
+    const movePreview = (s, t) => {
       const sb = s.matches(".bch");
-      if (!t) { if (!sb) { setQ1(s.dataset.pid, false); sync(); saveDraft(); } return; }
+      if (!t) { if (!sb) { q1Mode.value = "manual"; setQ1(s.dataset.pid, false); sync(); saveDraft(); } return; }
       const tb = t.matches(".bch");
       if (sb && tb) return;
+      q1Mode.value = "manual";
       if (!sb && !tb) swapEls(s, t);
       else { const [slot, chip] = sb ? [t, s] : [s, t]; setQ1(slot.dataset.pid, false); setQ1(chip.dataset.pid, true); put(slot, chip.dataset.pid); }
       sync();
       saveDraft();
-    });
+    };
+    dnd(pv, movePreview);
+    attachPicker(pv, movePreview);
     q1.forEach(x => x.onchange = sync);
     root.addEventListener("note-saved", () => {
       const partial = q1.length < 15 || $$(".nsel", root).filter(input => !input.value).length < 11 ? "yes" : "no";
@@ -491,26 +568,6 @@
     });
     sync();
   } else q1.forEach(x => x.onchange = cnt);
-  $("#recommend-q1")?.addEventListener("click", () => {
-    const feedback = $("#q1-feedback");
-    feedback.hidden = false;
-    if (savingNotes || savingSwap) {
-      feedback.textContent = "변경을 저장한 뒤 다시 눌러 주세요.";
-      return;
-    }
-    const rank = input => {
-      const row = input.closest("li");
-      if ($(".nt.early.on", row)) return 0;
-      if ($(".nt.late.on", row)) return 3;
-      return $(".nsel", row).value ? 1 : 2;
-    };
-    const number = input => Number($(".nt.early", input.closest("li")).textContent) || Infinity;
-    const ordered = [...q1].sort((a, b) => rank(a) - rank(b) || number(a) - number(b) || a.dataset.votedAt.localeCompare(b.dataset.votedAt));
-    const ids = new Set(ordered.slice(0, 11).map(input => input.value));
-    q1.forEach(input => { input.checked = ids.has(input.value); });
-    q1[0]?.dispatchEvent(new Event("change"));
-    feedback.textContent = "1쿼터 추천 " + ids.size + "명을 선택했어요.";
-  });
   // 기록 폼: 종류별 입력칸
   $$(".gform").forEach(f => {
     const sync = () => {

@@ -481,7 +481,7 @@ def do_assign(mid):
     if request.form.get("formation") in FORMATIONS:
         m.formation = request.form["formation"]
     att = _attendees(m)
-    q1 = [int(x) for x in request.form.getlist("q1")] or None
+    q1 = None if request.form.get("q1_mode") == "auto" else ([int(x) for x in request.form.getlist("q1")] or None)
     recent = db.select(Match.id).where(Match.team_id == m.team_id, Match.status == "done",
                                        Match.cancelled.is_(False), Match.date_time < m.date_time) \
         .order_by(Match.date_time.desc(), Match.id.desc()).limit(10)
@@ -517,7 +517,7 @@ def do_assign(mid):
         if p.isdigit() and s:
             mp[int(p)] = s
     preview = None
-    if (not pinned.get(1) and mp and set(mp) <= set(q1 or res[1]) and (not totals or mp.keys() == res[1].keys())
+    if (q1 and not pinned.get(1) and mp and set(mp) <= set(q1) and (not totals or mp.keys() == res[1].keys())
             and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots):
         preview = mp
     _save_assignment(m, res, pinned, preview)
@@ -551,7 +551,8 @@ def save_lineup_draft(mid):
     if (len(players) > 11 or set(players) - eligible or slots.keys() - positions
             or set(slots.values()) - set(players) or len(set(slots.values())) != len(slots)):
         abort(400)
-    m.lineup_draft = {"formation": formation, "players": players, "slots": slots}
+    m.lineup_draft = {"formation": formation, "players": players, "slots": slots,
+                      "manual": data.get("manual", True) is True}
     db.session.commit()
     return "", 204
 
