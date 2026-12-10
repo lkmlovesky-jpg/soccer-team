@@ -177,7 +177,10 @@
   let savingNotes = 0;
   $$("[data-note-url]").forEach(row => {
     const buttons = $$(".nt", row), leave = $(".nsel", row), feedback = $(".note-feedback", row);
-    let saved = {note: buttons.find(button => button.classList.contains("on"))?.value, leave: leave.value};
+    let saved = {
+      note: buttons.find(button => button.classList.contains("on"))?.value,
+      leave: Array.from(leave.options).find(option => option.defaultSelected)?.value ?? ""
+    };
     const paint = ({note, leave: quarter}) => {
       buttons.forEach(button => {
         const active = button.value === note;
@@ -223,6 +226,10 @@
     };
     buttons.forEach(button => button.onclick = () => save("arrival", saved.note === button.value ? "" : button.value));
     leave.onchange = () => save("leave", leave.value);
+    paint(saved);
+    window.addEventListener("pageshow", () => {
+      if (!leave.disabled) paint(saved);
+    });
   });
   $("#assign")?.addEventListener("submit", event => {
     if (savingNotes) event.preventDefault();

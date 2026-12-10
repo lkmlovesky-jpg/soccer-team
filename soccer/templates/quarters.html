@@ -115,8 +115,8 @@
       {% set fa = url_for('views.set_note', mid=m.id, member_id=a.member_id) %}
       <span class="notes" data-note-url="{{ fa }}" data-note-player="{{ a.member_id }}">
         {% for k in ('early', 'late') %}<button type="button" value="{{ k }}" class="nt {{ k }} {{ 'on' if a.note == k }}" aria-pressed="{{ 'true' if a.note == k else 'false' }}">{{ NOTES[k] }}</button>{% endfor %}
-        <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴">
-          <option value="">조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="{{ q }}" {{ 'selected' if a.leave == q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
+        <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴" autocomplete="off">
+          <option value="" {{ 'selected' if not a.leave }}>조퇴 없음</option>{% for q in (2, 3, 4) %}<option value="{{ q }}" {{ 'selected' if a.leave == q }}>{{ q }}쿼터 조퇴</option>{% endfor %}
         </select>
         <span class="note-feedback" role="status"></span>
       </span>
