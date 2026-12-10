@@ -1,15 +1,17 @@
 import calendar as cal
-from secrets import token_hex
+from secrets import compare_digest, token_hex
 from datetime import date, datetime
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from holidays import country_holidays
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N, partial_lineup
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
-from .models import (db, Attendance, DuesHistory, FavPlace, Goal, Match, Member, MvpVote, QuarterAssignment, Team, POSITIONS, ROLES, NOTES, STATUSES, match_now)
+from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
+                     QuarterAssignment, Team, TeamBallot, POSITIONS, ROLES, NOTES, STATUSES, match_now)
 from . import card
 from .polls import active_poll_notices
 
@@ -791,7 +793,46 @@ def team_page():
     ms = sorted(Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=True),
                 key=lambda x: (x.id != g.me.id, order.get(x.role, 9), x.nickname))
     gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False).all()
+    if g.me.can("team") and gone and "member_delete_token" not in session:
+        session["member_delete_token"] = token_hex(32)
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+@bp.post("/team/<int:member_id>/delete")
+@perm_required("team")
+def delete_inactive_member(member_id):
+    token = session.get("member_delete_token")
+    submitted = request.form.get("delete_token", "")
+    if not token or not submitted.isascii() or not compare_digest(token, submitted):
+        abort(403)
+    if member_id == g.me.id:
+        abort(403)
+    member = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False,
+                                   is_active=False, role="member").with_for_update().first_or_404()
+    checks = (
+        ("경기 참석 투표", Attendance.member_id == member_id),
+        ("스쿼드 배정", QuarterAssignment.member_id == member_id),
+        ("득점·도움", (Goal.scorer_id == member_id) | (Goal.assist_id == member_id)),
+        ("MVP 투표", (MvpVote.voter_id == member_id) | (MvpVote.candidate_id == member_id)),
+        ("팀 투표", TeamBallot.member_id == member_id),
+        ("회비", (DuesHistory.member_id == member_id) | (DuesHistory.actor_id == member_id)),
+        ("기존 회비", DuesPayment.member_id == member_id),
+        ("초대한 용병", Member.invited_by_id == member_id),
+    )
+    linked = [label for label, condition in checks if db.session.scalar(db.select(db.exists().where(condition)))]
+    name = member.nickname
+    if linked:
+        flash(f"{name} (#{member_id}) 계정을 삭제할 수 없어요. 연결 기록: {', '.join(linked)}")
+        return redirect(url_for("views.team_page"))
+    db.session.delete(member)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("연결 기록이 있어 계정을 삭제할 수 없어요.")
+    else:
+        flash(f"{name} (#{member_id}) 계정을 영구 삭제했어요.")
+    return redirect(url_for("views.team_page"))
 
 
 def _dues_month(value):

@@ -85,7 +85,18 @@
   <summary>나간 팀원 {{ gone|length }}명</summary>
   <ul class="roster">{% for x in gone %}
     <li><span class="pos {{ x.position }}">{{ x.position }}</span><span class="nm">{{ x.nickname }}{% if x.age %} <span class="muted small">{{ x.age }}세</span>{% endif %}{% if x.foot %} <span class="muted small">· {{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] }}</span>{% endif %}</span>
-      <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"><button name="action" value="restore" class="arr">복귀</button></form></li>
+      <div class="row member-recovery-actions">
+        <span class="muted small">#{{ x.id }}</span>
+        <form method="post" action="{{ url_for('views.team_update', member_id=x.id) }}"><button name="action" value="restore" class="btn sm ghost">복귀</button></form>
+        {% if x.role == 'member' %}
+        <form method="post" action="{{ url_for('views.delete_inactive_member', member_id=x.id) }}"
+          data-confirm="{{ x.nickname }} (#{{ x.id }}) 계정을 영구 삭제할까요? 삭제 후에는 복귀할 수 없어요."
+          onsubmit="return confirm(this.dataset.confirm)">
+          <input type="hidden" name="delete_token" value="{{ session['member_delete_token'] }}">
+          <button class="btn sm ghost danger" aria-label="{{ x.nickname }} #{{ x.id }} 영구 삭제">영구 삭제</button>
+        </form>
+        {% endif %}
+      </div></li>
   {% endfor %}</ul>
 </details>
 {% endif %}
