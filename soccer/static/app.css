@@ -200,7 +200,10 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .result-tools{justify-self:end}
 .result-tools button{font-size:13px}
 .record-participants summary{cursor:pointer;font-weight:700}
-.record-participants ul{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;list-style:none}
+.record-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.record-roster li{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.record-roster-player{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 5px;min-width:0}
+.record-roster-player strong{overflow-wrap:anywhere;min-width:0}
 .participant-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0;padding:8px 0 0;border:0}
 .participant-picker legend{padding:0;font-weight:700}
 .participant-picker .participant-option{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:16px;cursor:pointer;overflow-wrap:anywhere}
