@@ -88,7 +88,7 @@ def partial_lineup(players):
     )
 
 
-def _assign_with_totals(players, q1_ids, target, pinned, totals):
+def _assign_with_totals(players, q1_ids, target, pinned, totals, *, preferred_q1):
     quarters = tuple(range(1, QUARTERS + 1))
     first = set(q1_ids) if q1_ids is not None else None
     available = {p.id: tuple(q for q in quarters if p.plays_in(q)) for p in players}
@@ -108,22 +108,31 @@ def _assign_with_totals(players, q1_ids, target, pinned, totals):
         if not choices[p.id]:
             name = p.name or f"선수 #{p.id}"
             raise AssignError(f"{name} 선수의 출전 횟수가 조퇴, 1쿼터 선택 또는 고정 배정과 충돌해요.")
-    ordered = sorted(players, key=lambda p: (len(choices[p.id]), -p.attendance, p.order))
+        if first is None:
+            choices[p.id].sort(key=lambda combo: (p.id in preferred_q1) != (1 in combo))
+    ordered = sorted(players, key=lambda p: (len(choices[p.id]), p.id not in preferred_q1, -p.attendance, p.order))
 
     @lru_cache(maxsize=None)
-    def solve(index, remaining):
+    def solve(index, remaining, lock_preferred):
         if index == len(ordered):
             return () if not any(remaining) else None
         if max(remaining) > len(ordered) - index:
             return None
-        for combo in choices[ordered[index].id]:
+        pid = ordered[index].id
+        for combo in choices[pid]:
+            if lock_preferred and (pid in preferred_q1) != (1 in combo):
+                continue
             if all(remaining[q - 1] for q in combo):
-                tail = solve(index + 1, tuple(count - (q in combo) for q, count in enumerate(remaining, 1)))
+                tail = solve(index + 1, tuple(count - (q in combo) for q, count in enumerate(remaining, 1)),
+                             lock_preferred)
                 if tail is not None:
                     return (combo, *tail)
         return None
 
-    schedule = solve(0, (PER_Q,) * QUARTERS)
+    capacities = (PER_Q,) * QUARTERS
+    schedule = solve(0, capacities, True) if first is None else None
+    if schedule is None:
+        schedule = solve(0, capacities, False)
     if schedule is None:
         raise AssignError("지정한 출전 횟수로는 4쿼터를 채울 수 없어요. 출전 횟수, 1쿼터 선택 또는 고정 자리를 확인해 주세요.")
     result = {}
@@ -170,7 +179,7 @@ def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
             raise AssignError("참석 선수의 출전 횟수는 2쿼터 또는 3쿼터로 지정해 주세요.")
         if partial:
             raise AssignError("쿼터당 11명을 채우기 어려운 경기에서는 출전 횟수를 자동으로 두고 배정해 주세요.")
-        return _assign_with_totals(players, q1_ids, target, pinned, totals)
+        return _assign_with_totals(players, q1_ids, target, pinned, totals, preferred_q1={p.id for p in q1})
 
     result = {}
     for q in range(1, QUARTERS + 1):
