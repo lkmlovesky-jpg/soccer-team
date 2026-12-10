@@ -82,7 +82,7 @@
   </ul>
   {% if g.me.can('lineup') and q != 'all' %}
   {% set ids = lineup[q] %}
-  {% set roster = (att|selectattr('member_id','in',ids)|list + att|rejectattr('member_id','in',ids)|selectattr('member.is_guest')|list) if ids else att %}
+  {% set roster = att|selectattr('member_id','in',ids)|list + att|rejectattr('member_id','in',ids)|list %}
   <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}" class="gform">
     <input type="hidden" name="quarter" value="{{ q }}">
     <div class="seg3">

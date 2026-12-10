@@ -13,8 +13,11 @@ def check(players, res):
     n = len(players)
     assert all(len(q) == 11 for q in res.values())
     cnt = summary(res)
-    assert len(cnt) == n and all(c in (2, 3) for c in cnt.values())
-    assert sum(1 for c in cnt.values() if c == 3) == 44 - 2 * n
+    keeper = next((p.id for p in sorted(players, key=lambda p: p.order) if p.position == "GK" and not p.leave), None)
+    if keeper is not None:
+        assert cnt[keeper] == 4 and all(q[keeper] == "GK" for q in res.values())
+    assert len(cnt) == n and all(c in (2, 3) for pid, c in cnt.items() if pid != keeper)
+    assert sum(1 for c in cnt.values() if c == 3) == 44 - 2 * n - (2 if keeper is not None else 0)
     for q in res.values():
         assert list(q.values()).count("GK") == 1
 
@@ -56,6 +59,7 @@ def test_partial_lineup_keeps_unavailable_positions_empty():
 
 def test_fourteen_players_use_only_actual_attendees():
     players = roster(14)
+    players[1].position = "DF"
     res = assign(players, q1_ids=[0, 2, 8])
     assert set(res[1]) == {0, 2, 8}
     assert set(summary(res)) == {p.id for p in players}
@@ -75,13 +79,20 @@ def test_too_many():
         assign(roster(21))
 
 
-def test_single_gk_field_player_covers():
-    # GK 1명뿐이면 그 GK는 최대 3쿼터, 나머지 쿼터는 필드 선수가 GK 슬롯
+def test_single_gk_plays_every_quarter():
     pos = ["GK"] + ["DF"] * 6 + ["MF"] * 6 + ["FW"] * 3
     ps = [Player(i, p, i) for i, p in enumerate(pos)]
     res = assign(ps)
-    assert summary(res)[0] <= 3
+    assert summary(res)[0] == 4
     check(ps, res)
+
+
+def test_goalkeeper_with_early_departure():
+    players = roster(16)
+    players[0].leave = 3
+    result = assign(players)
+    assert all(slots[1] == "GK" for slots in result.values())
+    assert 0 not in result[3] and 0 not in result[4]
 
 
 @pytest.mark.parametrize("fm", ["4-3-3", "4-2-3-1", "4-2-1-3", "3-5-2", "4-1-4-1"])
@@ -132,7 +143,8 @@ def test_leave_skips_q4():
     ps = [Player(i, ["GK", "DF", "DF", "MF", "MF", "FW"][i % 6], i, leave=4 if i in (3, 7) else 0) for i in range(16)]
     res = assign(ps)
     assert 3 not in res[4] and 7 not in res[4]
-    assert all(2 <= c <= 3 for c in summary(res).values())
+    assert summary(res)[0] == 4
+    assert all(2 <= c <= 3 for pid, c in summary(res).items() if pid != 0)
 
 
 @pytest.mark.parametrize("n", range(16, 21))
@@ -141,4 +153,5 @@ def test_leave_early(n):
     res = assign(ps)
     assert 1 not in res[2] | res[3] | res[4] and 4 not in res[3] | res[4] and 6 not in res[4]
     c = summary(res)
-    assert c[1] == 1 and c[4] == 2 and all(2 <= c[p.id] <= 3 for p in ps if p.id != 1)
+    assert c[0] == 4 and c[1] == 1 and c[4] == 2
+    assert all(2 <= c[p.id] <= 3 for p in ps if p.id not in (0, 1))

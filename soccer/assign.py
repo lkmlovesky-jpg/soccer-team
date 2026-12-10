@@ -1,6 +1,6 @@
 """쿼터 배정 (DB 무관 순수 함수).
 
-규칙: 4쿼터 x 11명, 전원 2~3쿼터 출전 (3쿼터 k = 44 - 2N명).
+규칙: 4쿼터 x 11명, 선발 GK는 출전 가능한 쿼터를 맡고 나머지는 2~3쿼터 배정.
 1쿼터는 현장 도착순 or 수동 지정, 2쿼터~ 는 누적 출전 적은 순 + 포지션 목표치.
 """
 from dataclasses import dataclass
@@ -88,6 +88,11 @@ def partial_lineup(players):
     )
 
 
+def starting_keeper(players):
+    return min((p for p in players if p.position == "GK"),
+               key=lambda p: (-(p.leave or QUARTERS + 1), p.order), default=None)
+
+
 def _assign_with_totals(players, q1_ids, target, pinned, totals, *, preferred_q1):
     quarters = tuple(range(1, QUARTERS + 1))
     first = set(q1_ids) if q1_ids is not None else None
@@ -154,7 +159,7 @@ def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
     if n > MAX_N:
         raise AssignError(f"참석 {n}명: 최대 {MAX_N}명까지 가능해요")
     partial = partial_lineup(players)
-    pinned = pinned or {}
+    pinned = {q: dict(slots) for q, slots in (pinned or {}).items()}
     mn = {p.id: min(2, sum(p.plays_in(q) for q in range(1, QUARTERS + 1))) for p in players}  # 최소 출전
     by_id = {p.id: p for p in players}
     played = {p.id: 0 for p in players}
@@ -174,11 +179,38 @@ def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
         if not any("GK" in p.choices for p in q1) and gks:
             q1[-1] = gks[0]  # GK 필수 포함: 마지막 도착자와 교체
 
+    keeper = starting_keeper(players) if target.get("GK") == 1 else None
+    if keeper:
+        for q in range(1, QUARTERS + 1):
+            if not keeper.plays_in(q):
+                continue
+            fixed = pinned.setdefault(q, {})
+            if any(group == "GK" and pid != keeper.id or pid == keeper.id and group != "GK"
+                   for pid, group in fixed.items()):
+                raise AssignError(f"{q}쿼터의 골키퍼 자리 또는 골키퍼 선수의 고정을 해제해 주세요.")
+            fixed[keeper.id] = "GK"
+        if keeper not in q1:
+            replace = next((p for p in reversed(q1) if p.id not in pinned[1]), None)
+            if len(q1) >= PER_Q:
+                if replace is None:
+                    raise AssignError("1쿼터에 골키퍼가 들어갈 자리가 없어요. 고정 자리를 확인해 주세요.")
+                q1.remove(replace)
+            q1.append(keeper)
+            if q1_ids is not None:
+                q1_ids = [p.id for p in q1]
+
+    totals = totals or {}
     if totals:
         if not totals.keys() <= by_id.keys() or any(count not in (2, 3) for count in totals.values()):
             raise AssignError("참석 선수의 출전 횟수는 2쿼터 또는 3쿼터로 지정해 주세요.")
         if partial:
             raise AssignError("쿼터당 11명을 채우기 어려운 경기에서는 출전 횟수를 자동으로 두고 배정해 주세요.")
+    if keeper and not keeper.leave:
+        if keeper.id in totals:
+            raise AssignError("선발 골키퍼는 4쿼터 출전으로 배정돼요. 출전 횟수를 자동으로 바꿔 주세요.")
+        if not partial:
+            totals = {**totals, keeper.id: QUARTERS}
+    if totals:
         return _assign_with_totals(players, q1_ids, target, pinned, totals, preferred_q1={p.id for p in q1})
 
     result = {}
@@ -191,7 +223,8 @@ def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
                     raise AssignError(f"{q}쿼터에 출전할 수 없는 선수가 고정돼 있어요. 고정을 해제한 뒤 다시 배정해 주세요.")
                 remaining[position] -= 1
             preferred = {p.id for p in q1} if q == 1 else set()
-            sel = sorted((p for p in players if p.id not in fixed and p.plays_in(q)),
+            candidates = q1 if q == 1 and partial and q1_ids is not None else players
+            sel = sorted((p for p in candidates if p.id not in fixed and p.plays_in(q)),
                          key=lambda p: (p.id not in preferred, played[p.id], p.leave or 9,
                                         -p.attendance if q > 1 else 0, p.order))
             result[q] = {**fixed, **_slots(sel, remaining, keep_vacant=partial, preserve_order=True)}

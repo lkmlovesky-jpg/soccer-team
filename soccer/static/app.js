@@ -363,6 +363,7 @@
         option.type = "button";
         option.className = "poll-choice squad-picker-option";
         option.disabled = disabled;
+        if (disabled) option.title = "조퇴로 이 쿼터에 출전할 수 없어요.";
         const top = document.createElement("span");
         top.className = "squad-picker-top";
         const name = document.createElement("span");
@@ -372,7 +373,7 @@
         if (detail) {
           const hint = document.createElement("small");
           hint.textContent = detail;
-          option.append(hint);
+          top.append(hint);
         } else {
           option.classList.add("squad-picker-action");
         }
@@ -407,10 +408,8 @@
         heading(bench.length ? "대기 선수" : "대기 선수가 없어요.");
         for (const player of bench) {
           const unavailable = player.hasAttribute("data-unavailable");
-          const preference = rank(player);
-          const info = unavailable ? "조퇴" : preference === 0 ? "주포지션"
-            : Number.isFinite(preference) ? (preference + 1) + "순위" : $(".pos", player).textContent;
-          button($(".tk", player).textContent, info, () => onDrop(player, slot), unavailable, player);
+          const position = $(".pos", player).textContent;
+          button($(".tk", player).textContent, position, () => onDrop(player, slot), unavailable, player);
         }
         if (slot.dataset.pid) {
           const others = $$("button[data-slot]", sq).filter(other => other !== slot && other.dataset.pid && !other.hasAttribute("data-pinned"));
