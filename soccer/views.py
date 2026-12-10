@@ -394,9 +394,13 @@ def quarters(mid):
     po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
     roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
     partial = partial_lineup([Player(a.member_id, a.member.position, leave=a.leave or 0) for a in att])
-    return render_template("quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows, played=played, qs=qs,
-                           names=names, n=len(att), hidden=hidden, NOTES=NOTES, formations=FORMATIONS,
-                           GROUP=GROUP, fmjson=fmjson, tab="quarters")
+    response = make_response(render_template(
+        "quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows,
+        played=played, qs=qs, names=names, n=len(att), hidden=hidden, NOTES=NOTES,
+        formations=FORMATIONS, GROUP=GROUP, fmjson=fmjson, tab="quarters",
+    ))
+    response.cache_control.no_store = True
+    return response
 
 
 @bp.post("/m/<int:mid>/note/<int:member_id>")
