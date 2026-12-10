@@ -100,10 +100,20 @@
 </section>
 {% endfor %}
 
-<details class="card record-participants" id="historical-roster" {{ 'open' if historical_roster }}>
+<details class="card record-participants" id="historical-roster" open>
   <summary>참가 선수 {{ att|length }}명</summary>
   {% if att %}
-  <ul>{% for a in att|sort(attribute='member.nickname') %}<li>{{ a.member.nickname }}</li>{% endfor %}</ul>
+  <ul class="record-roster">
+    {% for a in att|sort(attribute='member.nickname') %}
+    <li>
+      <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
+      <div class="record-roster-player">
+        <strong>{{ a.member.nickname }}</strong>
+        {% if a.member.is_guest %}<span class="muted small">용병</span>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
   {% else %}<p class="muted small">등록된 참가 선수가 없어요.</p>{% endif %}
   {% if historical_roster %}
   {% set present = att|map(attribute='member_id')|list %}
