@@ -372,11 +372,10 @@
         if (detail) {
           const hint = document.createElement("small");
           hint.textContent = detail;
-          top.append(hint);
+          option.append(hint);
         } else {
           option.classList.add("squad-picker-action");
         }
-        option.append(top);
         if (player && !sq.classList.contains("preview")) {
           const quarters = appearances.get(player.dataset.pid) || [];
           const tags = document.createElement("span");
@@ -392,8 +391,9 @@
               tags.append(tag);
             }
           }
-          option.append(tags);
+          top.append(tags);
         }
+        option.prepend(top);
         option.onclick = () => { picker.close(); action(); };
         list.append(option);
       };
