@@ -48,6 +48,7 @@
     {% endfor %}
   </details>
   <p class="muted small" role="status" data-pin-feedback hidden></p>
+  <p class="muted small" role="status" data-swap-feedback hidden></p>
   {% endif %}
   <div class="squad {{ 'dnd' if admin }}" data-q="{{ q }}"{% if admin %} data-pin-url="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot='SLOT') }}"{% endif %}>
   <div class="pitch">
@@ -99,16 +100,21 @@
 {% if admin %}
 <section class="card">
   <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small">1쿼터 체크 <b id="q1n">0</b>/11</span></div>
-  <p class="muted small">왼쪽 체크 = 1쿼터 선수. 일찍옴은 1쿼터 우선, 늦음은 1쿼터 뒤로 배정돼요. 조퇴를 설정하면 선택한 쿼터까지만 자동 배정돼요.</p>
+  <p class="muted small">도착 상태를 표시한 뒤 추천을 적용하거나, 왼쪽 체크로 1쿼터 선수를 직접 선택하세요.</p>
   <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
   <input type="hidden" name="q1_slots" id="q1slots">
+  {% if n %}
+  <button type="button" class="btn sm ghost" id="recommend-q1">1쿼터 추천 적용</button>
+  <p class="muted small">일찍 옴 → 조퇴 → 일반 → 늦음 순으로 추천해요. 쿼터 자동 배정을 누르면 저장됩니다.</p>
+  <p class="muted small" id="q1-feedback" role="status" hidden></p>
+  {% endif %}
   <ul class="arrive">
     {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
     {% set top11 = (att|map(attribute='member_id')|list)[:11] %}
     {% for a in roster %}
     <li>
       <input type="checkbox" name="q1" value="{{ a.member_id }}" class="q1" autocomplete="off" aria-label="{{ a.member.nickname }} 1쿼터"
-        data-pos="{{ a.member.position }}" data-prefs="{{ a.member.prefs|join(',') }}" data-foot="{{ a.member.foot or '' }}" data-name="{{ a.member.nickname }}"
+        data-pos="{{ a.member.position }}" data-prefs="{{ a.member.prefs|join(',') }}" data-foot="{{ a.member.foot or '' }}" data-name="{{ a.member.nickname }}" data-voted-at="{{ a.voted_at.isoformat() }}"
         {{ 'checked' if (q1 and a.member_id in q1) or (not q1 and a.member_id in top11) }}>
       <span class="pos {{ a.member.position }}">{{ a.member.position }}</span>
       <span class="nm">{{ a.member.nickname }}{% if a.member.is_guest %}<em>용병</em>{% endif %}<span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span></span>

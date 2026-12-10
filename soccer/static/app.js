@@ -174,6 +174,9 @@
   // 1쿼터 체크 인원 표시
   const q1 = $$(".q1"), cn = $$("#q1n").map(n => [n, $$(".q1", n.closest(".sqroot") || document)]);
   q1.forEach(input => { input.checked = input.defaultChecked; });
+  if ($(".sqroot")) window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+  });
   const cnt = () => cn.forEach(([n, q]) => n.textContent = q.filter(x => x.checked).length);
   let savingNotes = 0;
   $$("[data-note-url]").forEach(row => {
@@ -306,18 +309,41 @@
   };
   const swf = $("#swapf");
   let savingSwap = false;
-  $$(".squad.dnd:not(.preview)").forEach(sq => dnd(sq, (s, t) => {
+  $$(".squad.dnd:not(.preview)").forEach(sq => dnd(sq, async (s, t) => {
     if (savingSwap) return;
     const sb = s.matches(".bch"), tb = t?.matches(".bch");
     if (sb && (!t || tb)) return;
     const pid = tb ? t.dataset.pid : s.dataset.pid;
     const slot = (tb ? s.dataset.slot : t?.dataset.slot) || "";
-    swf.elements.namedItem("quarter").value = sq.dataset.q;
-    swf.elements.namedItem("slot").value = slot;
-    swf.elements.namedItem("in_id").value = pid;
-    if (t && !sb && !tb) { swapEls(s, t); recount(); }
+    const panel = sq.closest(".qpanel");
+    const feedback = $("[data-swap-feedback]", panel);
     savingSwap = true;
-    swf.requestSubmit();
+    feedback.hidden = false;
+    feedback.textContent = "선수 교체 저장 중…";
+    try {
+      const response = await fetch(swf.action, {
+        method: "POST", keepalive: true,
+        body: new URLSearchParams({quarter: sq.dataset.q, slot, in_id: pid})
+      });
+      if (!response.ok || !response.redirected) throw Error();
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const message = $(".alert", page);
+      const savedPanel = page.getElementById(panel.id);
+      if (!savedPanel) {
+        if (message) throw Error(message.textContent);
+        location.assign(response.url);
+        return;
+      }
+      sq.replaceChildren(...$(".squad", savedPanel).childNodes);
+      $(".squad-pins", panel).replaceChildren(...$(".squad-pins", savedPanel).childNodes);
+      recount();
+      feedback.textContent = message ? message.textContent : "";
+      feedback.hidden = !message;
+    } catch (error) {
+      feedback.textContent = error.message || "저장을 확인하지 못했어요. 새로고침 후 현재 배정을 확인해 주세요.";
+    } finally {
+      savingSwap = false;
+    }
   }, async slot => {
     if (savingSwap) return;
     savingSwap = true;
@@ -411,6 +437,25 @@
     if (sel) sel.addEventListener("change", () => { build(); sync(); });
     build(); sync();
   } else q1.forEach(x => x.onchange = cnt);
+  $("#recommend-q1")?.addEventListener("click", () => {
+    const feedback = $("#q1-feedback");
+    feedback.hidden = false;
+    if (savingNotes || savingSwap) {
+      feedback.textContent = "변경을 저장한 뒤 다시 눌러 주세요.";
+      return;
+    }
+    const rank = input => {
+      const row = input.closest("li");
+      if ($(".nt.early.on", row)) return 0;
+      if ($(".nt.late.on", row)) return 3;
+      return $(".nsel", row).value ? 1 : 2;
+    };
+    const ordered = [...q1].sort((a, b) => rank(a) - rank(b) || a.dataset.votedAt.localeCompare(b.dataset.votedAt));
+    const ids = new Set(ordered.slice(0, 11).map(input => input.value));
+    q1.forEach(input => { input.checked = ids.has(input.value); });
+    q1[0]?.dispatchEvent(new Event("change"));
+    feedback.textContent = "1쿼터 추천 " + ids.size + "명을 선택했어요.";
+  });
   // 기록 폼: 종류별 입력칸
   $$(".gform").forEach(f => {
     const sync = () => {
