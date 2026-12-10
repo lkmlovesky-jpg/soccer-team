@@ -378,6 +378,7 @@ details.more > .row h2{display:none}
 .ntag{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
 .ntag.late{background:#e8913a}.ntag.leave{background:#d64545}
 .roster li:has(.member-manage){grid-template-columns:auto 1fr auto auto}
+.member-recovery-actions{grid-column:2/-1;flex-wrap:wrap}
 .roster-role{display:grid;justify-items:end;gap:2px}
 .member-manage{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);color:var(--action);font:700 14px/1 "Noto Sans KR",sans-serif;cursor:pointer}
 .sheet .form+.form{margin-top:16px}
