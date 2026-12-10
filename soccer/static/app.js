@@ -173,6 +173,7 @@
   }
   // 1쿼터 체크 인원 표시
   const q1 = $$(".q1"), cn = $$("#q1n").map(n => [n, $$(".q1", n.closest(".sqroot") || document)]);
+  q1.forEach(input => { input.checked = input.defaultChecked; });
   const cnt = () => cn.forEach(([n, q]) => n.textContent = q.filter(x => x.checked).length);
   let savingNotes = 0;
   $$("[data-note-url]").forEach(row => {
@@ -206,7 +207,7 @@
         paint(saved);
         $$(".squad:not(.preview) .bch").filter(chip => chip.dataset.pid === row.dataset.notePlayer).forEach(chip => {
           $$(".ntag", chip).forEach(tag => tag.remove());
-          for (const [kind, label] of [[saved.note, saved.note && buttons.find(button => button.value === saved.note)?.textContent], ["leave", saved.leave && saved.leave + "쿼 조퇴"]]) {
+          for (const [kind, label] of [[saved.note, saved.note && buttons.find(button => button.value === saved.note)?.textContent], ["leave", saved.leave && (saved.leave - 1) + "쿼터 후 조퇴"]]) {
             if (!label) continue;
             const tag = document.createElement("em");
             tag.className = "ntag " + kind;
