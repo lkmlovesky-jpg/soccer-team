@@ -343,21 +343,56 @@
         ? "현재 선수 · " + name + (pinned ? " · 고정됨" : "") : "비어 있는 포지션";
       const list = $("[data-picker-list]", picker);
       list.replaceChildren();
+      const appearances = new Map();
+      if (!sq.classList.contains("preview")) {
+        $$(".squad:not(.preview) [data-slot][data-pid]").forEach(position => {
+          const pid = position.dataset.pid;
+          if (!pid) return;
+          const quarters = appearances.get(pid) || [];
+          quarters.push(Number(position.closest(".squad").dataset.q));
+          appearances.set(pid, quarters);
+        });
+      }
       const heading = title => {
         const label = document.createElement("p");
         label.textContent = title;
         list.append(label);
       };
-      const button = (label, detail, action, disabled = false) => {
+      const button = (label, detail, action, disabled = false, player = null) => {
         const option = document.createElement("button");
         option.type = "button";
         option.className = "poll-choice squad-picker-option";
         option.disabled = disabled;
-        option.append(label);
+        const top = document.createElement("span");
+        top.className = "squad-picker-top";
+        const name = document.createElement("span");
+        name.className = "squad-picker-name";
+        name.textContent = label;
+        top.append(name);
         if (detail) {
           const hint = document.createElement("small");
           hint.textContent = detail;
-          option.append(hint);
+          top.append(hint);
+        } else {
+          option.classList.add("squad-picker-action");
+        }
+        option.append(top);
+        if (player && !sq.classList.contains("preview")) {
+          const quarters = appearances.get(player.dataset.pid) || [];
+          const tags = document.createElement("span");
+          tags.className = "qst picker-quarters";
+          tags.setAttribute("aria-label", quarters.length
+            ? quarters.join(", ") + "쿼터 배정" : "배정 없음");
+          if (!quarters.length) {
+            tags.textContent = "배정 없음";
+          } else {
+            for (const quarter of quarters.sort((a, b) => a - b)) {
+              const tag = document.createElement("i");
+              tag.textContent = quarter + "쿼";
+              tags.append(tag);
+            }
+          }
+          option.append(tags);
         }
         option.onclick = () => { picker.close(); action(); };
         list.append(option);
@@ -374,13 +409,13 @@
           const unavailable = player.hasAttribute("data-unavailable");
           const preference = rank(player);
           const info = unavailable ? "조퇴" : preference === 0 ? "주포지션"
-            : Number.isFinite(preference) ? (preference + 1) + "순위 포지션" : $(".pos", player).textContent;
-          button($(".tk", player).textContent, info, () => onDrop(player, slot), unavailable);
+            : Number.isFinite(preference) ? (preference + 1) + "순위" : $(".pos", player).textContent;
+          button($(".tk", player).textContent, info, () => onDrop(player, slot), unavailable, player);
         }
         if (slot.dataset.pid) {
           const others = $$("button[data-slot]", sq).filter(other => other !== slot && other.dataset.pid && !other.hasAttribute("data-pinned"));
           if (others.length) heading("출전 선수와 자리 교환");
-          for (const other of others) button($(".tk", other).textContent, other.dataset.slot, () => onDrop(other, slot));
+          for (const other of others) button($(".tk", other).textContent, other.dataset.slot, () => onDrop(other, slot), false, other);
           button("대기석으로 이동", "", () => onDrop(slot, null));
         }
       }

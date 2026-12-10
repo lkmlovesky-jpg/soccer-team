@@ -74,6 +74,10 @@ em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#1
 .pitch-frame::before,.pitch-frame::after{content:"";position:absolute;left:50%;translate:-50% 0;width:clamp(28px,20%,76px);height:10px;border:2px solid #fff;box-sizing:border-box;background:repeating-linear-gradient(90deg,transparent 0 5px,#ffffff6b 5px 6px),#26664c;pointer-events:none}
 .pitch-frame::before{top:0;border-bottom:0;border-radius:4px 4px 0 0}
 .pitch-frame::after{bottom:0;border-top:0;border-radius:0 0 4px 4px}
+.penalty-areas{position:absolute;inset:12px 3px;pointer-events:none}
+.penalty-areas::before,.penalty-areas::after{content:"";position:absolute;left:50%;translate:-50% 0;width:54%;height:17%;border:2px solid #ffffffa6;box-sizing:border-box}
+.penalty-areas::before{top:0;border-top:0}
+.penalty-areas::after{bottom:0;border-bottom:0}
 .pitch{background:#13843f;background-image:repeating-linear-gradient(180deg,#13843f 0 44px,#108039 44px 88px);border:3px solid #fff;border-radius:12px;padding:14px 6px;display:grid;gap:14px;position:relative}
 .pitch::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.6)}
 .pitch::after{content:"";position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border:2px solid rgba(255,255,255,.6);border-radius:50%}
@@ -294,8 +298,15 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .dnd [data-pid]:not([data-pid=""]){cursor:grab;user-select:none;-webkit-user-select:none}
 .pitch button.pl{border:0;background:transparent;min-height:44px;padding:0 2px;cursor:pointer}
 .pitch button.pl:focus-visible{outline:2px solid var(--y);outline-offset:2px;border-radius:4px}
-#squad-player-picker [data-picker-list] > p{margin:8px 0 0}
-.squad-picker-option{justify-content:space-between;color:var(--ink);width:100%;border:1px solid var(--line);text-align:left;cursor:pointer}
+#squad-player-picker [data-picker-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#squad-player-picker [data-picker-list] > p{grid-column:1/-1;margin:8px 0 0}
+.squad-picker-option{display:grid;align-content:center;gap:3px;color:var(--ink);width:100%;min-width:0;min-height:54px;padding-inline:6px;border:1px solid var(--line);text-align:left;cursor:pointer}
+.squad-picker-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.squad-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.squad-picker-option small{color:var(--mute);white-space:nowrap}
+.squad-picker-option .picker-quarters{margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
+.squad-picker-option .picker-quarters i{font-size:10px;padding-inline:2px}
+.squad-picker-option.squad-picker-action{grid-column:1/-1;min-height:44px}
 .squad-picker-option:disabled{opacity:.65;cursor:default}
 .dragging{opacity:.35}
 .dnd [data-pinned]{cursor:pointer}
