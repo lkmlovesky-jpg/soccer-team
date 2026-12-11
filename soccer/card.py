@@ -10,7 +10,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 10
+MVP_CARD_VERSION = 11
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -92,9 +92,9 @@ def mvp_height(quarters, participants):
             + 68 + 28 * max(1, (len(participants) + 3) // 4))
 
 
-def _share_event_lines(events):
+def _share_event_lines(events, *, goals_only=False):
     for kind, scorer, assist in events:
-        if kind == "실점":
+        if kind == "실점" or (goals_only and kind != "득점"):
             continue
         text = f"{kind} {scorer}".strip()
         if assist:
@@ -147,18 +147,20 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
         mvp_label += f" · {winners[0][1]}표"
     names = ", ".join(n for n, _ in winners) or "투표 없음"
     if preview:
-        d.line((400, 211, 400, height - 30), fill=(67, 98, 81), width=2)
-        d.rounded_rectangle((40, 211, 378, 378), radius=20, fill="#1a3529", outline="#698153", width=2)
-        d.rounded_rectangle((128, 228, 290, 263), radius=17, fill=Y)
-        d.arc((144, 236, 154, 247), 90, 275, fill=INK, width=2)
-        d.arc((158, 236, 168, 247), -95, 90, fill=INK, width=2)
-        d.rounded_rectangle((150, 234, 162, 246), radius=4, fill=INK)
-        d.line((156, 245, 156, 251), fill=INK, width=2)
-        d.line((151, 252, 161, 252), fill=INK, width=2)
-        d.text((224, 237), "공동 MVP" if len(winners) > 1 else "오늘의 MVP", font=body, anchor="mt", fill=INK)
-        cell(209, 278, names, 296, _fit(d, names, display, 64, 296), anchor="mt", fill=Y)
+        center = 400 if summary_only else 209
+        d.rounded_rectangle((center - 169, 211, center + 169, 378), radius=20, fill="#1a3529", outline="#698153", width=2)
+        d.rounded_rectangle((center - 81, 228, center + 81, 263), radius=17, fill=Y)
+        d.arc((center - 65, 236, center - 55, 247), 90, 275, fill=INK, width=2)
+        d.arc((center - 51, 236, center - 41, 247), -95, 90, fill=INK, width=2)
+        d.rounded_rectangle((center - 59, 234, center - 47, 246), radius=4, fill=INK)
+        d.line((center - 53, 245, center - 53, 251), fill=INK, width=2)
+        d.line((center - 58, 252, center - 48, 252), fill=INK, width=2)
+        d.text((center + 15, 237), "공동 MVP" if len(winners) > 1 else "오늘의 MVP", font=body, anchor="mt", fill=INK)
+        cell(center, 278, names, 296, _fit(d, names, display, 64, 296), anchor="mt", fill=Y)
         if winners:
-            d.text((209, 345), f"{winners[0][1]}표", font=label, anchor="mt", fill=W)
+            d.text((center, 345), f"{winners[0][1]}표", font=label, anchor="mt", fill=W)
+    if preview and not summary_only:
+        d.line((400, 211, 400, height - 30), fill=(67, 98, 81), width=2)
         d.text((430, 217), "쿼터별 기록", font=label, anchor="lt", fill=Y)
         y = 252
         for quarter, events in enumerate(quarters, 1):
@@ -166,11 +168,11 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
             d.text((430, y), f"{quarter}쿼터", font=body, anchor="lt", fill=muted)
             d.text((760, y), f"{scored} : {conceded}", font=body, anchor="rt", fill=W)
             y += 24
-            for line in _share_event_lines(events) if not summary_only else ():
+            for line in _share_event_lines(events):
                 d.text((446, y), line, font=body, anchor="lt", fill=W)
                 y += 22
             y += 6
-    else:
+    elif not preview:
         d.text((400, 225), mvp_label, font=label, anchor="mt", fill=W)
         cell(400, 268, names, 720, _fit(d, names, display, 76, 720), anchor="mt", fill=Y)
         d.line((40, 373, 760, 373), fill=(67, 98, 81), width=2)
@@ -198,7 +200,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
 
 
 def quarter_share_height(quarters):
-    return 114 + sum(40 + 30 * len(list(_share_event_lines(events))) for events in quarters)
+    return 114 + sum(40 + 30 * len(list(_share_event_lines(events, goals_only=True))) for events in quarters)
 
 
 def render_quarter_share(m, team, quarters):
@@ -213,12 +215,12 @@ def render_quarter_share(m, team, quarters):
     d.text((40, 76), matchup, font=_fit(d, matchup, "NanumGothic-Bold.ttf", 22, 720), anchor="lt", fill=muted)
     y = 108
     for quarter, events in enumerate(quarters, 1):
-        scored, conceded = quarter_score(events)
+        scored, _ = quarter_score(events)
         d.rounded_rectangle((40, y, 760, y + 34), radius=8, fill=(32, 49, 41))
         d.text((54, y + 5), f"{quarter}쿼터", font=label, anchor="lt", fill=Y)
-        d.text((746, y + 5), f"{scored} : {conceded}", font=label, anchor="rt", fill=W)
+        d.text((746, y + 5), f"{scored}득점", font=label, anchor="rt", fill=W)
         y += 40
-        for line in _share_event_lines(events):
+        for line in _share_event_lines(events, goals_only=True):
             d.text((54, y), line, font=label, anchor="lt", fill=W)
             y += 30
     buf = io.BytesIO()

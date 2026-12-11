@@ -894,8 +894,9 @@
   const photoButtons = $$("[data-share-photo]");
   photoButtons.forEach(button => {
     const {img, height, url, title, place, btn, sharePhoto} = button.dataset;
-    const status = $("#mvp-share-status");
-    const downloads = $("#mvp-share-downloads");
+    const preview = button.closest(".result-share-preview");
+    const status = preview ? $("[data-share-preview-status]", preview) : $("#mvp-share-status");
+    const downloads = preview ? $("[data-share-preview-downloads]", preview) : $("#mvp-share-downloads");
     const imageUrl = new URL(img, location.origin).href;
     const loadPhoto = async () => {
       const response = await fetch(imageUrl);

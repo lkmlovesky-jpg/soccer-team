@@ -32,17 +32,6 @@
     <button class="btn">저장</button>
   </form>
   </details>
-  <details id="team-share-settings">
-    <summary>경기 공유 설정</summary>
-    <form class="form" method="post" action="{{ url_for('views.save_team_share_settings') }}">
-      <label for="quarter-share">쿼터별 상세 기록 공유 방식</label>
-      <select id="quarter-share" name="quarter_share">
-        <option value="combined" {{ 'selected' if not team.separate_quarter_share }}>경기 결과에 함께 표시</option>
-        <option value="separate" {{ 'selected' if team.separate_quarter_share }}>별도 이미지로 공유</option>
-      </select>
-      <button class="btn">공유 방식 저장</button>
-    </form>
-  </details>
 {% if g.me.can('team') %}
   <details>
   <summary>팀 설정</summary>

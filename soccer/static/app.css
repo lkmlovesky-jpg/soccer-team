@@ -34,6 +34,11 @@ button,input,select{font:inherit;color:inherit}
 .btn:active{transform:translateY(1px)}
 .btn.sm{width:auto;padding:10px 16px;min-height:44px}
 .btn.kakao{background:var(--kk);color:#191600}
+.result-share-preview:not([open]){display:none}
+.result-share-preview[open]{display:grid;gap:12px}
+.result-share-preview img{display:block;width:100%;max-height:50svh;object-fit:contain;border-radius:10px;background:var(--g2)}
+.result-share-preview [data-share-preview-status]{margin:0}
+.result-share-preview [data-share-preview-status]:empty{display:none}
 [data-open="guest-recruitment"]{margin-bottom:8px}
 .recruitment-actions{flex-wrap:wrap}
 .hero{background:var(--pitch-surface);color:#fff;border:1px solid #ffffff20;position:relative;overflow:hidden}

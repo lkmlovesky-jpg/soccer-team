@@ -96,7 +96,6 @@ class Team(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
     target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
-    separate_quarter_share = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 

@@ -43,28 +43,34 @@
     <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
   </div>
   {% if mvp_preview %}
-  {% set result_image = url_for('views.mvp_card', mid=m.id, preview=1, summary=1 if separate_quarter_share else none, v=mvp_version) %}
+  {% set result_image = url_for('views.mvp_card', mid=m.id, preview=1, summary=1, v=mvp_version) %}
   {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
   {% set quarters_image = url_for('views.mvp_card', mid=m.id, quarters=1, v=mvp_version) %}
-  <button type="button" class="btn kakao" data-share-photo="match-result.png" data-img="{{ result_image }}"
+  <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
+  <dialog class="sheet result-share-preview" id="result-share-preview" aria-labelledby="result-share-title">
+    <div class="row between"><h2 id="result-share-title">경기 결과 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <a href="{{ result_image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
+      <img src="{{ result_image }}" loading="lazy" alt="경기 결과 공유 이미지">
+    </a>
+    <button type="button" class="btn kakao" data-share-photo="match-result.png" data-img="{{ result_image }}"
     data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ mvp_result_height }}"
     data-title="🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}"
-    data-place="1쿼터 {{ mvp_quarter_scores[0] }} · 2쿼터 {{ mvp_quarter_scores[1] }}&#10;3쿼터 {{ mvp_quarter_scores[2] }} · 4쿼터 {{ mvp_quarter_scores[3] }}" data-btn="기록 보기">카카오톡으로 경기 결과 공유</button>
+    data-place="{{ team.name }} {{ ours }} : {{ theirs }} {{ m.opponent or '상대 팀' }}" data-btn="기록 보기">카카오톡으로 보내기</button>
+    <p data-share-preview-status role="status" class="muted small"></p>
+    <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ result_image }}" download="match-result.png">경기 결과 이미지 저장</a></div>
+  </dialog>
   <button type="button" class="btn kakao" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
     data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
     data-place="주 포지션별 전체 명단" data-btn="명단 보기">카카오톡으로 참가 명단 공유</button>
-  {% if separate_quarter_share %}
   <button type="button" class="btn kakao" data-share-photo="match-quarters.png" data-img="{{ quarters_image }}"
     data-url="{{ quarters_image }}" data-height="{{ mvp_quarter_height }}" data-title="쿼터별 상세 기록"
     data-place="쿼터별 득점과 도움" data-btn="상세 기록 보기">카카오톡으로 쿼터별 상세 기록 공유</button>
-  {% endif %}
+  <a class="btn ghost sm" href="{{ quarters_image }}" download="match-quarters.png">쿼터별 상세 기록 이미지 다운로드</a>
   <span id="mvp-share-status" role="status" class="muted small"></span>
   <div id="mvp-share-downloads" hidden>
-    <a class="btn ghost sm" href="{{ result_image }}" download="match-result.png" hidden>경기 결과 이미지 저장</a>
     <a class="btn ghost sm" href="{{ roster_image }}" download="match-roster.png" hidden>참가 명단 이미지 저장</a>
-    {% if separate_quarter_share %}<a class="btn ghost sm" href="{{ quarters_image }}" download="match-quarters.png" hidden>쿼터별 상세 기록 이미지 저장</a>{% endif %}
   </div>
-  <a class="btn ghost sm" href="{{ url_for('views.mvp_card', mid=m.id, v=mvp_version) }}">쿼터별 기록 이미지</a>{% endif %}
+  {% endif %}
   {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}
   {% else %}
   <p class="muted small">{% if not can_vote %}<b>이 경기 참석자만 투표할 수 있어요.</b> {% endif %}참석자 1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표 · {% if m.mvp_state == 'open' %}운영자가 마감할 때까지{% else %}{{ m.date_time.month }}/{{ m.date_time.day }} 밤 12시 마감{% endif %}</p>
