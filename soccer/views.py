@@ -67,10 +67,15 @@ def _today():
 @login_required
 def index():
     """첫 화면 = 다가오는 경기 투표. 예정 경기가 없으면 달력."""
-    m = Match.query.filter(Match.team_id == g.me.team_id, Match.cancelled.is_(False),
-                           Match.date_time >= datetime.combine(_today(), datetime.min.time())) \
-        .order_by(Match.date_time).first()
-    return redirect(url_for("views.match", mid=m.id) if m else url_for("views.home"))
+    today = _today()
+    matches = Match.query.filter(Match.team_id == g.me.team_id, Match.cancelled.is_(False))
+    upcoming = matches.filter(Match.status != "done", Match.date_time >= datetime.combine(today, datetime.min.time())) \
+        .order_by(Match.date_time, Match.id).first()
+    if upcoming:
+        return redirect(url_for("views.match", mid=upcoming.id))
+    finished = matches.filter(Match.status == "done", func.date(Match.date_time) == today) \
+        .order_by(Match.date_time.desc(), Match.id.desc()).first()
+    return redirect(url_for("views.record", mid=finished.id) if finished else url_for("views.home"))
 
 
 @bp.get("/calendar")
@@ -314,9 +319,12 @@ def match(mid):
 @bp.post("/m/<int:mid>/vote")
 @login_required
 def vote(mid):
-    m = Match.query.filter_by(id=mid).with_for_update().first_or_404()
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
     if m.cancelled:
         flash("취소된 경기에는 투표할 수 없어요.")
+        return redirect(url_for("views.match", mid=mid))
+    if m.status == "done":
+        flash("종료된 경기예요. 참석 투표가 마감됐어요.")
         return redirect(url_for("views.match", mid=mid))
     if request.form.get("schedule_revision", default=0, type=int) != m.schedule_revision:
         flash("경기 일정이 바뀌었어요. 새 일시와 장소를 확인하고 다시 투표해 주세요.")

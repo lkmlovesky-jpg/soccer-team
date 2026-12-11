@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% from "_icons.html" import wicon %}
 {% block body %}
 {% set admin = g.me.can('schedule') %}
+{% set attendance_open = not m.cancelled and m.status != 'done' %}
 {% set version = share_version(m, team.name) %}
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
 {% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
@@ -19,7 +20,7 @@
 </section>
 {% endif %}
 <section class="card hero {{ 'wx' if w }}">
-  <div class="row between"><p class="label">이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '종료') }}</em></div>
+  <div class="row between"><p class="label">이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '지난 경기') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h2 class="place">{{ m.place }}</h2>
   {% if m.opponent %}
@@ -81,8 +82,8 @@
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
 <section class="card">
-  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>{% if admin %}<span class="muted small">적정 {{ MIN_N }}명 이상</span>{% endif %}</div>
-  {% if admin %}
+  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>{% if admin and attendance_open %}<span class="muted small">적정 {{ MIN_N }}명 이상</span>{% endif %}</div>
+  {% if admin and attendance_open %}
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
   {% if n < MIN_N %}
   <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
@@ -99,13 +100,13 @@
   {% if gs %}
   <p class="glabel small"><b>용병 {{ gs|length }}명</b></p>
   <ul class="people guests">
-    {% for a in gs %}{% set can = admin %}
+    {% for a in gs %}{% set can = admin and attendance_open %}
     <li><span class="pos {{ a.member.position }}">{{ a.member.position }}</span><span class="gn">{{ a.member.nickname }}</span>
       {% if can %}<button type="button" class="gx" data-open="g{{ a.member.id }}" aria-label="{{ a.member.nickname }} 수정">✎</button>
       <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}"><button class="gx del" name="act" value="remove" aria-label="{{ a.member.nickname }} 빼기">×</button></form>{% endif %}
     </li>{% endfor %}
   </ul>
-  {% for a in gs if admin %}
+  {% for a in gs if admin and attendance_open %}
   <dialog id="g{{ a.member.id }}" class="sheet">
     <form method="post" action="{{ url_for('views.edit_guest', mid=m.id, gid=a.member.id) }}" class="form">
       <div class="row between"><h2>용병 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
@@ -118,7 +119,7 @@
   </dialog>{% endfor %}
   {% endif %}
   {% if absent %}<p class="muted small">불참 {{ absent|length }}명 · {% for a in absent %}{{ a.member.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
-  {% if admin %}
+  {% if admin and attendance_open %}
   <details class="more"><summary>용병 추가</summary>
     <form method="post" action="{{ url_for('views.add_guest', mid=m.id) }}" class="guest">
       <input name="nickname" placeholder="용병 이름" required>
@@ -128,7 +129,7 @@
   {% endif %}
 </section>
 
-{% if admin %}
+{% if admin and attendance_open %}
 <details class="card more match-operator-tools">
 <summary>운영자 도구</summary>
 {% if pending %}
@@ -168,7 +169,7 @@
   <button type="button" class="btn sm ghost">실행 취소</button>
 </div>
 {% endif %}
-{% if not m.cancelled %}<div class="votebar {{ 'done' if mine }}">
+{% if attendance_open %}<div class="votebar {{ 'done' if mine }}">
   {% set can_set_leave = mine and mine.vote == 'attend' and m.status != 'done' %}
   {% if can_set_leave %}
   {% set leave = mine.leave or (mine.note[-1]|int if mine.note in ('leave2', 'leave3', 'leave4') else none) %}
@@ -205,7 +206,12 @@
     <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
   </form>
   <p class="vstat">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% elif n >= m.max_attend %}정원이 다 찼어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
-</div>{% endif %}
+</div>{% elif m.status == 'done' and not m.cancelled %}
+<div class="card row between">
+  <span>내 응답 · <b>{{ {'attend': '참석', 'absent': '불참'}.get(mine.vote if mine else '', '미응답') }}</b></span>
+  <a class="btn sm" href="{{ url_for('views.record', mid=m.id) }}">경기 기록 보기</a>
+</div>
+{% endif %}
 </div>
 {% endif %}
 {% endblock %}

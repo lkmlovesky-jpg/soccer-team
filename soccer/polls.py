@@ -82,15 +82,22 @@ def detail(poll_id):
     ballots = TeamBallot.query.filter_by(poll_id=poll_id)
     mine = db.session.get(TeamBallot, (poll_id, g.me.id))
     results = None
+    roster = None
     if poll.live_results or not opened:
-        results = [[] for _ in poll.options]
-        rows = db.session.query(TeamBallot.choices, Member.nickname).join(Member, TeamBallot.member_id == Member.id) \
-            .filter(TeamBallot.poll_id == poll_id).order_by(Member.nickname).all()
+        results = [0 for _ in poll.options]
+        if not opened and poll.roster_visible and g.me.can("schedule"):
+            roster = [[] for _ in poll.options]
+            rows = ballots.with_entities(TeamBallot.choices, Member.nickname) \
+                .join(Member, TeamBallot.member_id == Member.id).order_by(Member.nickname)
+        else:
+            rows = ((choices, None) for (choices,) in ballots.with_entities(TeamBallot.choices))
         for choices, name in rows:
             for choice in choices:
-                results[choice].append(name)
+                results[choice] += 1
+                if roster is not None:
+                    roster[choice].append(name)
     manage = request.args.get("manage") == "1" and g.me.can("schedule")
-    return render_template("team_poll.html", poll=poll, opened=opened, results=results, total=ballots.count(),
+    return render_template("team_poll.html", poll=poll, opened=opened, results=results, roster=roster, total=ballots.count(),
                            mine=mine.choices if mine else [], manage=manage, tab="team" if manage else "vote")
 
 
