@@ -10,7 +10,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 7
+MVP_CARD_VERSION = 8
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -102,13 +102,15 @@ def _share_event_lines(events):
         yield from wrap(text, width=17)
 
 
-def mvp_share_height(quarters):
+def mvp_share_height(quarters, *, include_details=True):
+    if not include_details:
+        return MVP_SHARE_HEIGHT
     return max(MVP_SHARE_HEIGHT, 266 + sum(30 + 22 * len(list(_share_event_lines(events))) for events in quarters))
 
 
-def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False):
+def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False, summary_only=False):
     """MVP 결과 카드. winners: [(이름, 표수)]"""
-    height = mvp_share_height(quarters) if preview else mvp_height(quarters, participants)
+    height = mvp_share_height(quarters, include_details=not summary_only) if preview else mvp_height(quarters, participants)
     img = Image.new("RGB", (800, height), INK)
     d = ImageDraw.Draw(img)
     display = "BlackHanSans-Regular.ttf"
@@ -155,7 +157,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
             d.text((430, y), f"{quarter}쿼터", font=body, anchor="lt", fill=muted)
             d.text((760, y), f"{scored} : {conceded}", font=body, anchor="rt", fill=W)
             y += 24
-            for line in _share_event_lines(events):
+            for line in _share_event_lines(events) if not summary_only else ():
                 d.text((446, y), line, font=body, anchor="lt", fill=W)
                 y += 22
             y += 6
@@ -181,6 +183,35 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
         d.text((40, roster_y), f"참가 선수 {len(participants)}명", font=label, fill=Y)
         for i, name in enumerate(participants or ["등록된 참가 선수 없음"]):
             cell(40 + 180 * (i % 4), roster_y + 31 + 28 * (i // 4), name, 172 if participants else 720)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def quarter_share_height(quarters):
+    return 114 + sum(40 + 30 * len(list(_share_event_lines(events))) for events in quarters)
+
+
+def render_quarter_share(m, team, quarters):
+    img = Image.new("RGB", (800, quarter_share_height(quarters)), INK)
+    d = ImageDraw.Draw(img)
+    title = _f("BlackHanSans-Regular.ttf", 36)
+    label = _f("NanumGothic-Bold.ttf", 24)
+    muted = (204, 222, 212)
+    d.text((40, 30), "쿼터별 상세 기록", font=title, anchor="lt", fill=Y)
+    d.text((760, 39), f"{m.date_time.month}월 {m.date_time.day}일", font=label, anchor="rt", fill=muted)
+    matchup = f"{team or '우리 팀'} vs {m.opponent or '상대 팀'}"
+    d.text((40, 76), matchup, font=_fit(d, matchup, "NanumGothic-Bold.ttf", 22, 720), anchor="lt", fill=muted)
+    y = 108
+    for quarter, events in enumerate(quarters, 1):
+        scored, conceded = quarter_score(events)
+        d.rounded_rectangle((40, y, 760, y + 34), radius=8, fill=(32, 49, 41))
+        d.text((54, y + 5), f"{quarter}쿼터", font=label, anchor="lt", fill=Y)
+        d.text((746, y + 5), f"{scored} : {conceded}", font=label, anchor="rt", fill=W)
+        y += 40
+        for line in _share_event_lines(events):
+            d.text((54, y), line, font=label, anchor="lt", fill=W)
+            y += 30
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
