@@ -10,7 +10,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 9
+MVP_CARD_VERSION = 10
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -148,17 +148,17 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
     names = ", ".join(n for n, _ in winners) or "투표 없음"
     if preview:
         d.line((400, 211, 400, height - 30), fill=(67, 98, 81), width=2)
-        label_x = 220
+        d.rounded_rectangle((40, 211, 378, 378), radius=20, fill="#1a3529", outline="#698153", width=2)
+        d.rounded_rectangle((128, 228, 290, 263), radius=17, fill=Y)
+        d.arc((144, 236, 154, 247), 90, 275, fill=INK, width=2)
+        d.arc((158, 236, 168, 247), -95, 90, fill=INK, width=2)
+        d.rounded_rectangle((150, 234, 162, 246), radius=4, fill=INK)
+        d.line((156, 245, 156, 251), fill=INK, width=2)
+        d.line((151, 252, 161, 252), fill=INK, width=2)
+        d.text((224, 237), "공동 MVP" if len(winners) > 1 else "오늘의 MVP", font=body, anchor="mt", fill=INK)
+        cell(209, 278, names, 296, _fit(d, names, display, 64, 296), anchor="mt", fill=Y)
         if winners:
-            label_x += 16
-            x = round(label_x - d.textlength(mvp_label, font=label) / 2 - 31)
-            d.arc((x, 226, x + 12, 240), 75, 280, fill=Y, width=2)
-            d.arc((x + 15, 226, x + 27, 240), -100, 105, fill=Y, width=2)
-            d.rounded_rectangle((x + 6, 224, x + 21, 239), radius=5, fill=Y)
-            d.line((x + 13, 237, x + 13, 244), fill=Y, width=2)
-            d.line((x + 8, 245, x + 18, 245), fill=Y, width=2)
-        d.text((label_x, 225), mvp_label, font=label, anchor="mt", fill=W)
-        cell(220, 276, names, 324, _fit(d, names, display, 64, 324), anchor="mt", fill=Y)
+            d.text((209, 345), f"{winners[0][1]}표", font=label, anchor="mt", fill=W)
         d.text((430, 217), "쿼터별 기록", font=label, anchor="lt", fill=Y)
         y = 252
         for quarter, events in enumerate(quarters, 1):
