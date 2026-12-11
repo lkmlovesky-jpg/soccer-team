@@ -182,7 +182,7 @@
   {% if mine %}<div class="vdone {{ mine.vote }}">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}</span>
     <div class="vote-result-actions">
-      {% if can_set_leave %}<button type="button" {% if leave_label %}class="leave-set"{% endif %} data-leave-toggle aria-controls="attendance-leave" aria-expanded="false">{{ leave_label or '조퇴 설정' }}</button>{% endif %}
+      {% if can_set_leave %}<button type="button" data-leave-toggle aria-controls="attendance-leave" aria-expanded="false">{{ leave_label or '조퇴 설정' }}</button>{% endif %}
       <button type="button" onclick="this.closest('.votebar').classList.remove('done'); this.closest('.votebar').querySelector('.vote button:not(:disabled)').focus()">투표 변경</button>
     </div>
   </div>{% endif %}

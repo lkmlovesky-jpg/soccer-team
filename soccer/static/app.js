@@ -419,7 +419,9 @@
         top.append(name);
         const meta = document.createElement("span");
         meta.className = "squad-picker-meta";
-        if (detail) {
+        if (player?.dataset.slot) {
+          meta.append($(".pos", player).cloneNode(true));
+        } else if (detail) {
           const hint = document.createElement("small");
           hint.textContent = detail;
           meta.append(hint);

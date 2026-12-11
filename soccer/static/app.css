@@ -312,6 +312,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .squad-picker-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;min-width:0}
 .squad-picker-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;font-weight:700;line-height:1.35}
 .squad-picker-meta{display:flex;align-items:center;gap:3px;min-width:0}
+.squad-picker-meta .pos{min-width:26px;height:19px;padding-inline:3px;font-size:10px}
 .squad-picker-option small{flex:none;color:var(--mute);font-size:10px;white-space:nowrap}
 .squad-picker-option .picker-quarters{flex:none;margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
 .squad-picker-option .picker-quarters i{font-size:9px;padding-inline:1px}
@@ -358,7 +359,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .people li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 투표 화면: 지도 + 하단 고정 투표 바 */
 .hstat{margin:8px 0 0;position:relative;z-index:1;font-size:15px}.hstat b{color:var(--y)}
-.match-leave-badge{display:inline-block;vertical-align:middle;background:var(--y);color:#13201a;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700}
+.match-leave-badge{display:inline-block;vertical-align:middle;background:var(--y);color:#13201a;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
 .arow{display:flex;gap:10px;align-items:flex-start}
 .ico{width:22px;height:22px;fill:var(--g);flex:none;margin-top:2px}
 .icob{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none;font-size:11px}
@@ -452,14 +453,14 @@ details.more > .row h2{display:none}
 .vdone{display:none;gap:4px 8px;flex-wrap:wrap;color:#fff;min-height:48px;padding:0 4px;font-weight:700;align-items:center;justify-content:space-between}
 .vote-result-actions{display:flex;gap:4px;flex-wrap:wrap}
 .vote-result-actions button{background:#ffffff26;border:0;border-radius:999px;min-height:44px;padding:6px 10px;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
-.vote-result-actions .leave-set{background:var(--y);color:#13201a}
+.vote-result-actions button[data-leave-toggle]{background:var(--y);color:#13201a}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
 .votebar.done:not(.leave-open) .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
 .leave-sheet{background:var(--card);color:var(--ink)}
 .leave-controls:not([hidden]){display:grid;gap:4px;color:#fff}
 .leave-controls h2{font-size:1rem;margin:0}
-.leave-options button{min-height:48px;font-size:.9375rem;padding:5px}
+.leave-options button{min-height:48px;font-size:.9375rem;padding:5px;border-color:var(--y);color:var(--y)}
 .leave-text-button{border:0;border-radius:8px;background:#ffffff26;color:#fff;font:inherit;font-size:.8125rem;font-weight:700;min-height:44px;padding:4px 10px;cursor:pointer}
 .leave-clear{justify-self:center;background:transparent;text-decoration:underline}
 .hw{position:absolute;right:16px;top:52px;z-index:1;display:grid;justify-items:center;gap:1px;min-width:84px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px;text-align:center}
