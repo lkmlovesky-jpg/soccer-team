@@ -10,7 +10,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 5
+MVP_CARD_VERSION = 7
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -92,9 +92,23 @@ def mvp_height(quarters, participants):
             + 68 + 28 * max(1, (len(participants) + 3) // 4))
 
 
+def _share_event_lines(events):
+    for kind, scorer, assist in events:
+        if kind == "실점":
+            continue
+        text = f"{kind} {scorer}".strip()
+        if assist:
+            text += f" · 도움 {assist}"
+        yield from wrap(text, width=17)
+
+
+def mvp_share_height(quarters):
+    return max(MVP_SHARE_HEIGHT, 266 + sum(30 + 22 * len(list(_share_event_lines(events))) for events in quarters))
+
+
 def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False):
     """MVP 결과 카드. winners: [(이름, 표수)]"""
-    height = MVP_SHARE_HEIGHT if preview else mvp_height(quarters, participants)
+    height = mvp_share_height(quarters) if preview else mvp_height(quarters, participants)
     img = Image.new("RGB", (800, height), INK)
     d = ImageDraw.Draw(img)
     display = "BlackHanSans-Regular.ttf"
@@ -129,18 +143,26 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
     mvp_label = "공동 MVP" if len(winners) > 1 else "오늘의 MVP"
     if winners:
         mvp_label += f" · {winners[0][1]}표"
-    d.text((400, 225), mvp_label, font=label, anchor="mt", fill=W)
     names = ", ".join(n for n, _ in winners) or "투표 없음"
-    name_width = 360 if preview else 720
-    cell(400, 268, names, name_width, _fit(d, names, display, 76, name_width), anchor="mt", fill=Y)
-
-    d.line((40, 350 if preview else 373, 760, 350 if preview else 373), fill=(67, 98, 81), width=2)
     if preview:
+        d.line((400, 211, 400, height - 30), fill=(67, 98, 81), width=2)
+        d.text((220, 225), mvp_label, font=label, anchor="mt", fill=W)
+        cell(220, 276, names, 324, _fit(d, names, display, 64, 324), anchor="mt", fill=Y)
+        d.text((430, 217), "쿼터별 기록", font=label, anchor="lt", fill=Y)
+        y = 252
         for quarter, events in enumerate(quarters, 1):
             scored, conceded = quarter_score(events)
-            x = 40 + 180 * quarter - 90
-            d.text((x, 369), f"{quarter}쿼터  {scored}:{conceded}", font=label, anchor="mt", fill=W)
+            d.text((430, y), f"{quarter}쿼터", font=body, anchor="lt", fill=muted)
+            d.text((760, y), f"{scored} : {conceded}", font=body, anchor="rt", fill=W)
+            y += 24
+            for line in _share_event_lines(events):
+                d.text((446, y), line, font=body, anchor="lt", fill=W)
+                y += 22
+            y += 6
     else:
+        d.text((400, 225), mvp_label, font=label, anchor="mt", fill=W)
+        cell(400, 268, names, 720, _fit(d, names, display, 76, 720), anchor="mt", fill=Y)
+        d.line((40, 373, 760, 373), fill=(67, 98, 81), width=2)
         d.text((40, 406), "쿼터별 경기 기록", font=label, fill=Y)
         quarter_y = MVP_QUARTERS_TOP
         for quarter, events in enumerate(quarters, 1):
