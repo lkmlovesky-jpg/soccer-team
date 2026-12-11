@@ -474,7 +474,22 @@ def _save_assignment(m, res, pinned=None, preview=None):
     QuarterAssignment.query.filter_by(match_id=m.id).delete()
     for q, slots in res.items():
         fixed = (pinned or {}).get(q, {})
-        positions = preview if q == 1 and preview else place(slots, m.formation, order, foot, pinned=fixed)
+        if q == 1 and preview:
+            free = target(m.formation)
+            for slot in preview.values():
+                free[GROUP[slot]] -= 1
+            groups = {}
+            remaining = [pid for pid in slots if pid not in preview]
+            for pid in remaining:
+                group = slots[pid]
+                if free[group] > 0:
+                    groups[pid] = group
+                    free[group] -= 1
+            spare = (group for group, count in free.items() for _ in range(count))
+            groups.update(zip((pid for pid in remaining if pid not in groups), spare))
+            positions = place(groups, m.formation, order, foot, pinned=preview)
+        else:
+            positions = place(slots, m.formation, order, foot, pinned=fixed)
         for pid, slot in positions.items():
             db.session.add(QuarterAssignment(match_id=m.id, quarter=q, member_id=pid,
                                              position_slot=slot, pinned=pid in fixed))
@@ -526,9 +541,8 @@ def do_assign(mid):
             mp[int(p)] = s
     preview = None
     keeper = starting_keeper(players)
-    if (q1 and not pinned.get(1) and mp and set(mp) <= set(q1)
-            and (not keeper or mp.get(keeper.id) == "GK" and mp.keys() == res[1].keys())
-            and (not totals or mp.keys() == res[1].keys())
+    if (q1 and not pinned.get(1) and mp and mp.keys() <= res[1].keys()
+            and (not keeper or all((pid == keeper.id) == (slot == "GK") for pid, slot in mp.items()))
             and len(set(mp.values())) == len(mp) and set(mp.values()) <= fslots):
         preview = mp
     _save_assignment(m, res, pinned, preview)

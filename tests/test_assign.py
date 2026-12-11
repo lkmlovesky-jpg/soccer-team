@@ -47,7 +47,15 @@ def test_q1_manual():
 
 def test_q1_manual_invalid():
     with pytest.raises(AssignError):
-        assign(roster(16), q1_ids=[0, 1, 2])
+        assign(roster(16), q1_ids=[0, 1, 1])
+
+
+def test_q1_fills_remaining_positions():
+    players = roster(18)
+    result = assign(players, q1_ids=[16, 17], totals={16: 2})
+    assert {0, 16, 17} <= result[1].keys()
+    assert summary(result)[16] == 2
+    check(players, result)
 
 
 def test_partial_lineup_keeps_unavailable_positions_empty():
