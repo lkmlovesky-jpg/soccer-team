@@ -39,6 +39,7 @@
     }
     const title = $("[data-poll-title]", pollDock);
     const open = $("[data-poll-open]", pollDock);
+    const action = $("[data-poll-action]", open);
     const hide = $("[data-poll-hide]", pollDock);
     const undo = $("[data-poll-undo]");
     const undoButton = $("button", undo);
@@ -55,7 +56,7 @@
       const [first] = pending;
       title.textContent = pending.length === 1 ? "팀 투표 · " + first.question : `미참여 팀 투표 ${pending.length}건`;
       open.href = pending.length === 1 ? first.url : pollDock.dataset.history;
-      open.textContent = pending.length === 1 ? "투표하기" : "전체 보기";
+      action.textContent = pending.length === 1 ? "투표하기" : "전체 보기";
       expiryTimer = setTimeout(refresh, Math.min(first.deadline - Date.now(), 2147483647));
     };
     const endUndo = () => {
@@ -398,10 +399,12 @@
         name.className = "squad-picker-name";
         name.textContent = label;
         top.append(name);
+        const meta = document.createElement("span");
+        meta.className = "squad-picker-meta";
         if (detail) {
           const hint = document.createElement("small");
           hint.textContent = detail;
-          top.append(hint);
+          meta.append(hint);
         } else {
           option.classList.add("squad-picker-action");
         }
@@ -420,8 +423,9 @@
               tags.append(tag);
             }
           }
-          top.append(tags);
+          meta.append(tags);
         }
+        if (meta.childElementCount) top.append(meta);
         option.prepend(top);
         option.onclick = () => { picker.close(); action(); };
         list.append(option);

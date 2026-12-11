@@ -18,10 +18,12 @@
   </table></div>
 </details>
 
-{% if g.me.can('schedule') %}<a class="card lineup-link" href="{{ url_for('polls.index', manage=1) }}"><b>팀 투표 관리</b><span class="muted small">투표 만들기 · 마감 · 결과 ›</span></a>{% endif %}
-{% if not g.me.can('schedule') and g.me.is_active and not g.me.is_guest %}<a class="card lineup-link" href="{{ url_for('polls.index') }}"><b>팀 투표 내역</b><span class="muted small">진행 중인 투표 · 마감 결과 ›</span></a>{% endif %}
 {% if g.me.can('schedule') %}
-<details class="card more" id="team-match-settings">
+<details class="card more">
+  <summary>운영 설정</summary>
+  <div class="team-admin-actions">
+  <a href="{{ url_for('polls.index', manage=1) }}">팀 투표 관리</a>
+  <details id="team-match-settings">
   <summary>경기 설정 · 적정 {{ team.target_attendance }}명</summary>
   <form class="form" method="post" action="{{ url_for('views.save_team_match_settings') }}">
     <label for="target-attendance">경기당 적정 인원</label>
@@ -29,17 +31,21 @@
     <input id="target-attendance" name="target_attendance" type="number" min="11" max="30" value="{{ team.target_attendance }}" aria-describedby="target-attendance-help" required>
     <button class="btn">저장</button>
   </form>
-</details>
-{% endif %}
+  </details>
 {% if g.me.can('team') %}
-<details class="card more">
+  <details>
   <summary>팀 설정</summary>
   <form class="form" method="post" action="{{ url_for('views.rename_team') }}">
     <label for="team-name">팀 이름</label>
     <input id="team-name" name="name" value="{{ team.name }}" maxlength="50" required>
     <button class="btn">팀 이름 저장</button>
   </form>
+  </details>
+{% endif %}
+  </div>
 </details>
+{% elif g.me.is_active and not g.me.is_guest %}
+<a class="card lineup-link" href="{{ url_for('polls.index') }}"><b>팀 투표 내역</b><span class="muted small">진행 중인 투표 · 마감 결과 ›</span></a>
 {% endif %}
 <section class="card">
   {% set away = members|selectattr('status')|list %}
