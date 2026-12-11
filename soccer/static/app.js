@@ -268,13 +268,23 @@
           button.setAttribute("aria-label", memberRow.dataset.noteName + " 선착순" + (number ? " " + number + "번" : ""));
         });
         $$(".squad:not(.preview) .bch").filter(chip => chip.dataset.pid === row.dataset.notePlayer).forEach(chip => {
-          $$(".ntag", chip).forEach(tag => tag.remove());
-          for (const [kind, label] of [[saved.note, saved.note && buttons.find(button => button.value === saved.note)?.dataset.label], ["leave", saved.leave && (saved.leave - 1) + "쿼터 후 조퇴"]]) {
-            if (!label) continue;
+          const meta = $(".bench-player-meta", chip);
+          const quarters = $(".qst", meta);
+          $$(".ntag", meta).forEach(tag => tag.remove());
+          chip.toggleAttribute("data-unavailable", !!saved.leave && Number(chip.closest(".squad").dataset.q) >= saved.leave);
+          if (saved.leave) {
             const tag = document.createElement("em");
-            tag.className = "ntag " + kind;
-            tag.textContent = label;
-            chip.insertBefore(tag, $(".qst", chip));
+            tag.className = "ntag leave";
+            tag.textContent = (saved.leave - 1) + "Q 후 조퇴";
+            tag.setAttribute("aria-label", (saved.leave - 1) + "쿼터 후 조퇴");
+            meta.insertBefore(tag, quarters);
+          }
+          const arrival = saved.note && buttons.find(button => button.value === saved.note)?.dataset.label;
+          if (arrival) {
+            const tag = document.createElement("em");
+            tag.className = "ntag " + saved.note;
+            tag.textContent = arrival;
+            meta.append(tag);
           }
         });
         feedback.textContent = "";
@@ -371,7 +381,8 @@
     $$(".qst").forEach(st => {
       const h = st.closest("[data-pid]") || st.closest("li")?.querySelector("input.q1");
       const s = qs[h?.dataset.pid || h?.value] || new Set();
-      st.innerHTML = [...s].sort().map(q => `<i class="q${q}">${q}쿼</i>`).join("");
+      const suffix = st.closest(".bench") ? "Q" : "쿼";
+      st.innerHTML = [...s].sort().map(q => `<i class="q${q}">${q}${suffix}</i>`).join("");
       const n = st.parentElement.querySelector(".qn") || st.closest("li")?.querySelector(".qn"); if (n) n.textContent = s.size + "쿼터";
     });
   };
