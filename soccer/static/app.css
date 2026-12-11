@@ -135,7 +135,7 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .dd{font-style:normal;font:12px/1 "Black Han Sans",sans-serif;background:var(--y);color:#13201a;border-radius:6px;padding:5px 7px;letter-spacing:.02em}
 .cal .nav{font-size:26px;color:var(--ink);text-decoration:none;padding:0 12px;line-height:1}
 .calendar-month-heading{display:grid;justify-items:center;gap:4px}
-.ticket.calendar-ticket{grid-template-columns:72px minmax(0,1fr) auto}
+.ticket.calendar-ticket{grid-template-columns:76px minmax(0,1fr) auto}
 .calendar-ticket .info{overflow-wrap:anywhere}
 .calendar-ticket .info .my{justify-self:start;max-width:100%}
 .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
@@ -164,7 +164,8 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .calendar-ticket .stub::before,.calendar-ticket .stub::after{content:"";position:absolute;right:-7px;width:13px;height:13px;border:1px solid var(--line);border-radius:50%;background:var(--bg);pointer-events:none}
 .calendar-ticket .stub::before{top:-7px}
 .calendar-ticket .stub::after{bottom:-7px}
-.calendar-ticket .stub-time{margin-top:3px}
+.calendar-ticket .stub .stub-weekday{font-size:.875rem}
+.calendar-ticket .stub .stub-time{margin-top:3px;font-size:1.0625rem}
 .ticket .info{display:grid;gap:2px;padding:12px;align-content:center}
 .ticket .info strong{font-size:17px}
 .ticket{position:relative}
@@ -308,8 +309,9 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 #squad-player-picker [data-picker-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #squad-player-picker [data-picker-list] > p{grid-column:1/-1;margin:8px 0 0}
 .squad-picker-option{display:grid;align-content:center;color:var(--ink);width:100%;min-width:0;min-height:44px;padding-inline:5px;border:1px solid var(--line);text-align:left;cursor:pointer}
-.squad-picker-top{display:flex;align-items:center;gap:3px;min-width:0}
-.squad-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.squad-picker-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;min-width:0}
+.squad-picker-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;font-weight:700;line-height:1.35}
+.squad-picker-meta{display:flex;align-items:center;gap:3px;min-width:0}
 .squad-picker-option small{flex:none;color:var(--mute);font-size:10px;white-space:nowrap}
 .squad-picker-option .picker-quarters{flex:none;margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
 .squad-picker-option .picker-quarters i{font-size:9px;padding-inline:1px}
@@ -469,10 +471,14 @@ details.more > .row h2{display:none}
 .reset-attendance{margin-top:10px}
 .team-poll-notice{border-left:4px solid var(--action)}
 .schedule-notice .dd{background:#ff8975;color:#351711;flex:none;font-size:14px;padding:6px 8px}
-.team-poll-dock{display:flex;align-items:center;gap:6px;padding:0 4px 0 12px;min-height:48px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #0002}
+.team-poll-dock{display:flex;align-items:center;gap:4px;padding:0 4px 0 12px;min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #0002}
 .team-poll-dock[hidden],.team-poll-dock [hidden]{display:none}
 .team-poll-dock-title{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;font-weight:700}
 .team-poll-dock .btn{flex:none;min-height:44px}
+.team-poll-dock-link{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:44px;color:var(--action);text-decoration:none}
+.team-poll-dock-link > :last-child{flex:none;font-size:.8125rem;font-weight:700;text-decoration:underline}
+.team-admin-actions{display:grid;gap:10px;margin-top:10px}
+.team-admin-actions > :is(a,details){border-top:1px solid var(--line);padding-top:8px}
 .team-poll-notice h2,.poll-description,.poll-current,.poll-result{overflow-wrap:anywhere}
 .poll-description{margin:0;white-space:pre-wrap}
 .poll-current{margin:0;padding:8px 10px;border-radius:8px;background:var(--g2);color:var(--action);font-size:14px}

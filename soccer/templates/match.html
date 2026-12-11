@@ -162,8 +162,10 @@
 <div class="vote-dock">
 {% if pending.polls %}
 <section class="team-poll-dock" data-team-poll-dock data-history="{{ url_for('polls.index') }}">
-  <p class="team-poll-dock-title" data-poll-title>{% if pending.polls|length == 1 %}팀 투표 · {{ pending.polls[0].question }}{% else %}미참여 팀 투표 {{ pending.polls|length }}건{% endif %}</p>
-  <a class="btn sm" data-poll-open href="{{ url_for('polls.detail', poll_id=pending.polls[0].id) if pending.polls|length == 1 else url_for('polls.index') }}">{{ '투표하기' if pending.polls|length == 1 else '전체 보기' }}</a>
+  <a class="team-poll-dock-link" data-poll-open href="{{ url_for('polls.detail', poll_id=pending.polls[0].id) if pending.polls|length == 1 else url_for('polls.index') }}">
+    <span class="team-poll-dock-title" data-poll-title>{% if pending.polls|length == 1 %}팀 투표 · {{ pending.polls[0].question }}{% else %}미참여 팀 투표 {{ pending.polls|length }}건{% endif %}</span>
+    <span data-poll-action>{{ '투표하기' if pending.polls|length == 1 else '전체 보기' }}</span>
+  </a>
   <button type="button" class="poll-dismiss" aria-label="미참여 팀 투표 안내 숨기기" data-poll-hide hidden>×</button>
   {% for poll in pending.polls %}<span hidden data-pending-poll data-key="{{ g.me.id }}:{{ poll.id }}" data-question="{{ poll.question }}" data-url="{{ url_for('polls.detail', poll_id=poll.id) }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00"></span>{% endfor %}
 </section>
