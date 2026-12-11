@@ -10,7 +10,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 8
+MVP_CARD_VERSION = 9
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -148,7 +148,16 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
     names = ", ".join(n for n, _ in winners) or "투표 없음"
     if preview:
         d.line((400, 211, 400, height - 30), fill=(67, 98, 81), width=2)
-        d.text((220, 225), mvp_label, font=label, anchor="mt", fill=W)
+        label_x = 220
+        if winners:
+            label_x += 16
+            x = round(label_x - d.textlength(mvp_label, font=label) / 2 - 31)
+            d.arc((x, 226, x + 12, 240), 75, 280, fill=Y, width=2)
+            d.arc((x + 15, 226, x + 27, 240), -100, 105, fill=Y, width=2)
+            d.rounded_rectangle((x + 6, 224, x + 21, 239), radius=5, fill=Y)
+            d.line((x + 13, 237, x + 13, 244), fill=Y, width=2)
+            d.line((x + 8, 245, x + 18, 245), fill=Y, width=2)
+        d.text((label_x, 225), mvp_label, font=label, anchor="mt", fill=W)
         cell(220, 276, names, 324, _fit(d, names, display, 64, 324), anchor="mt", fill=Y)
         d.text((430, 217), "쿼터별 기록", font=label, anchor="lt", fill=Y)
         y = 252
