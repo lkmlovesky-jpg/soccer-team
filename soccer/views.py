@@ -784,8 +784,10 @@ def record(mid):
     mvp_version = None
     mvp_quarter_scores = []
     mvp_roster_height = 0
+    mvp_result_height = 0
     if mvp_preview:
         details = _mvp_results(goals, att)
+        mvp_result_height = card.mvp_share_height(details[0])
         for events in details[0]:
             scored, conceded = card.quarter_score(events)
             mvp_quarter_scores.append(f"{scored}:{conceded}")
@@ -801,7 +803,7 @@ def record(mid):
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_quarter_scores=mvp_quarter_scores,
-                           mvp_roster_height=mvp_roster_height,
+                           mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
@@ -909,7 +911,7 @@ def mvp_ctl(mid, act):
 
 
 def _mvp_roster(attendees):
-    groups = {position: [] for position in POSITIONS}
+    groups = {position: [] for position in reversed(POSITIONS)}
     for attendance in attendees:
         member = attendance.member
         groups[member.position].append(member.nickname + (" (용병)" if member.is_guest else ""))
