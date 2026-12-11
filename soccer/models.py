@@ -230,6 +230,7 @@ class Goal(db.Model):
     quarter = db.Column(db.Integer, nullable=False)
     kind = db.Column(db.String(10), default="goal", nullable=False)
     scorer_id = db.Column(db.Integer, db.ForeignKey("member.id"))
+    deleted_at = db.Column(db.DateTime)
     assist_id = db.Column(db.Integer, db.ForeignKey("member.id"))
     scorer_guest = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     assist_guest = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)

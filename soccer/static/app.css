@@ -490,6 +490,15 @@ details.more > .row h2{display:none}
 .dues-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
 .dues-totals div{display:grid;gap:3px;padding:9px 7px;border-radius:8px;background:var(--g2);overflow-wrap:anywhere}
 .dues-totals span{color:var(--mute);font-size:12px}
+.dues-balance{padding:8px 12px;border-radius:10px;background:var(--g2);color:var(--action);margin-bottom:8px}
+.dues-balance strong{font-size:clamp(19px,6vw,26px);overflow-wrap:anywhere}
+.dues-recent-item{padding:8px 0;border-top:1px solid var(--line)}
+.team-member-search{display:grid;gap:4px;margin:8px 0}
+.team-member-search input{width:100%}
+.roster li[hidden]{display:none}
+.match-operator-tools .btn{margin-top:8px}
+.record-event-tools{margin-bottom:8px}
+.pitch button.pl.swap-highlight{outline:2px solid var(--y);outline-offset:2px;border-radius:6px}
 .dues-credit{color:var(--action)}
 .dues-debit{color:var(--r)}
 .dd.match-cancelled{background:#ffe1d9;color:#7d2618}

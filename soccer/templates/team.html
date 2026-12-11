@@ -33,10 +33,13 @@
 <section class="card">
   {% set away = members|selectattr('status')|list %}
   <div class="row between"><h2>팀원 {{ members|length }}명</h2><span class="row muted small">내 역할 <b class="role r-{{ g.me.role }}">{{ g.me.role_name }}</b></span></div>
+  <label class="form team-member-search" for="team-member-search">팀원 검색
+    <input type="search" id="team-member-search" placeholder="이름 검색" autocomplete="off">
+  </label>
   {% if g.me.can('lineup') and away %}<p class="muted small">장기불참·부상 {{ away|length }}명</p>{% endif %}
   <ul class="roster">
     {% for x in members %}
-    <li>
+    <li data-roster-name="{{ x.nickname }}">
       <span class="pos {{ x.position }}">{{ x.position }}</span>
       <span class="nm2"><b>{{ x.nickname }}</b>{% if x.id == g.me.id %}<a class="profile-link" href="{{ url_for('auth.profile') }}">프로필</a>{% endif %}
         <span class="muted small">{{ (x.age ~ '세') if x.age }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
@@ -45,6 +48,7 @@
     </li>
     {% endfor %}
   </ul>
+  <p class="muted small" id="team-member-empty" role="status" hidden>일치하는 팀원이 없어요.</p>
 </section>
 {% if g.me.can('lineup') %}
 {% for x in members %}

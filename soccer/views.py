@@ -49,7 +49,7 @@ def _h2h(m):
                               Match.date_time < m.date_time,
                               func.lower(Match.opponent) == m.opponent.strip().lower())
     for x in past:
-        gs = Goal.query.filter_by(match_id=x.id).all()
+        gs = Goal.query.filter_by(match_id=x.id, deleted_at=None).all()
         us = sum(1 for e in gs if e.kind == "goal")
         them = len(gs) - us
         r["w" if us > them else "d" if us == them else "l"] += 1
@@ -671,9 +671,9 @@ def _mvp_winners(mid):
 
 def _season(team_id):
     finished = (Match.team_id == team_id, Match.status == "done")
-    goals = dict(db.session.query(Goal.scorer_id, func.count()).join(Match).filter(Goal.kind == "goal", *finished)
+    goals = dict(db.session.query(Goal.scorer_id, func.count()).join(Match).filter(Goal.kind == "goal", Goal.deleted_at.is_(None), *finished)
                  .group_by(Goal.scorer_id).all())
-    assists = dict(db.session.query(Goal.assist_id, func.count()).join(Match).filter(Goal.kind == "goal", *finished)
+    assists = dict(db.session.query(Goal.assist_id, func.count()).join(Match).filter(Goal.kind == "goal", Goal.deleted_at.is_(None), *finished)
                    .group_by(Goal.assist_id).all())
     apps = dict(db.session.query(Attendance.member_id, func.count())
                 .join(Match).filter(Attendance.vote == "attend", *finished)
@@ -715,18 +715,19 @@ def records():
     scorers = {}
     match_ids = [m.id for m in matches if m.status == "done"]
     if match_ids:
-        counts = db.session.query(Goal.match_id, Goal.kind, func.count()).filter(Goal.match_id.in_(match_ids)) \
+        counts = db.session.query(Goal.match_id, Goal.kind, func.count()).filter(Goal.match_id.in_(match_ids), Goal.deleted_at.is_(None)) \
             .group_by(Goal.match_id, Goal.kind)
         for mid, kind, count in counts:
             score = scores.setdefault(mid, [0, 0])
             score[0 if kind == "goal" else 1] += count
         scoring = db.session.query(Goal.match_id, Member.nickname, func.count()) \
-            .join(Member, Goal.scorer_id == Member.id).filter(Goal.match_id.in_(match_ids), Goal.kind == "goal") \
+            .join(Member, Goal.scorer_id == Member.id).filter(Goal.match_id.in_(match_ids), Goal.kind == "goal", Goal.deleted_at.is_(None)) \
             .group_by(Goal.match_id, Member.id, Member.nickname).order_by(func.count().desc(), Member.nickname)
         for mid, name, count in scoring:
             scorers.setdefault(mid, []).append((name, count))
         for mid, count in db.session.query(Goal.match_id, func.count()).filter(
-                Goal.match_id.in_(match_ids), Goal.kind == "goal", Goal.scorer_guest.is_(True)).group_by(Goal.match_id):
+                Goal.match_id.in_(match_ids), Goal.kind == "goal", Goal.scorer_guest.is_(True),
+                Goal.deleted_at.is_(None)).group_by(Goal.match_id):
             names = scorers.setdefault(mid, [])
             names.append(("용병", count))
             names.sort(key=lambda item: (-item[1], item[0]))
@@ -746,7 +747,10 @@ def records():
 def record(mid):
     m = db.get_or_404(Match, mid)
     att = _attendees(m)
-    goals = Goal.query.filter_by(match_id=mid).order_by(Goal.quarter, Goal.minute, Goal.id).all()
+    goals = Goal.query.filter_by(match_id=mid, deleted_at=None).order_by(Goal.quarter, Goal.minute, Goal.id).all()
+    undo_goal = (Goal.query.filter_by(match_id=mid).filter(Goal.deleted_at.isnot(None))
+                 .order_by(Goal.deleted_at.desc(), Goal.id.desc()).first()
+                 if g.me.can("lineup") and m.team_id == g.me.team_id else None)
     lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
               for q in range(1, 5)}
     ours = sum(1 for x in goals if x.kind == "goal")
@@ -757,7 +761,7 @@ def record(mid):
                                and m.status != "done" and m.date_time.date() < _today())
     participants = Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) \
         .order_by(Member.nickname).all() if can_manage_participants else []
-    return render_template("record.html", m=m, att=att, goals=goals, lineup=lineup, ours=ours,
+    return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
@@ -813,12 +817,26 @@ def add_goal(mid):
 @bp.post("/m/<int:mid>/goal/<int:gid>/delete")
 @perm_required("lineup")
 def del_goal(mid, gid):
-    if db.get_or_404(Match, mid).cancelled:
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if match.cancelled:
         abort(409)
     gl = Goal.query.filter_by(id=gid, match_id=mid).first_or_404()
-    db.session.delete(gl)
+    if gl.deleted_at is None:
+        gl.deleted_at = match_now()
     db.session.commit()
-    return redirect(url_for("views.record", mid=mid))
+    return redirect(url_for("views.record", mid=mid, _anchor=f"rq{gl.quarter}"))
+
+
+@bp.post("/m/<int:mid>/goal/<int:gid>/restore")
+@perm_required("lineup")
+def restore_goal(mid, gid):
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if match.cancelled:
+        abort(409)
+    gl = Goal.query.filter_by(id=gid, match_id=mid).first_or_404()
+    gl.deleted_at = None
+    db.session.commit()
+    return redirect(url_for("views.record", mid=mid, _anchor=f"rq{gl.quarter}"))
 
 
 @bp.post("/m/<int:mid>/finish")
@@ -861,7 +879,7 @@ def mvp_card(mid):
     m = db.get_or_404(Match, mid)
     t = db.session.get(Team, m.team_id)
     ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
-    gs = Goal.query.filter_by(match_id=mid).all()
+    gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
     us = sum(1 for e in gs if e.kind == "goal")
     r = make_response(card.render_mvp(m, t.name if t else "", ws, us, len(gs) - us))
     r.headers["Content-Type"] = "image/png"
@@ -998,6 +1016,9 @@ def team_dues():
     if not manager and view != "expenses":
         history = history.filter_by(member_id=g.me.id)
     opening = totals.get("opening", 0) - totals.get("opening_reversal", 0)
+    recent_expenses = (_unreversed_dues(team_id, "expense")
+                       .order_by(DuesHistory.occurred_on.desc().nulls_last(), DuesHistory.id.desc()).limit(3).all()
+                       if view == "payments" else [])
     has_opening = manager and _unreversed_dues(team_id, "opening").first() is not None
     monthly = request.args.get("history") == "month"
     history = history.filter_by(month=month) if monthly else history
@@ -1012,7 +1033,7 @@ def team_dues():
                            expense_key=token_hex(16) if view == "expenses" else None,
                            income=totals.get("payment", 0) - totals.get("payment_reversal", 0),
                            expenses=totals.get("expense", 0) - totals.get("expense_reversal", 0),
-                           opening=opening, has_opening=has_opening, tab="team")
+                           opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team")
 
 
 @bp.post("/team/dues")

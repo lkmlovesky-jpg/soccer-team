@@ -128,7 +128,10 @@
   {% endif %}
 </section>
 
-{% if pending and admin %}
+{% if admin %}
+<details class="card more match-operator-tools">
+<summary>운영자 도구</summary>
+{% if pending %}
 <section class="card">
   <div class="row between"><h2>미투표 {{ pending|length }}명</h2></div>
   <p class="muted small">{% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
@@ -136,12 +139,12 @@
 </section>
 {% endif %}
 
-{% if admin %}
 {% if dday >= 0 and m.status != 'done' %}
 <button type="button" class="btn ghost" data-open="guest-recruitment">용병 모집글 만들기</button>
 {% include "_guest_recruitment.html" %}
 {% endif %}
 <button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+</details>
 {% endif %}
 {% endif %}
 
