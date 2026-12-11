@@ -42,9 +42,9 @@ button,input,select{font:inherit;color:inherit}
 .hero .dd{font-size:15px;padding:6px 9px}
 .hero h1{font-size:34px}
 .place{margin:0;opacity:.9}
-.vote{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
-.vote button{min-height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:20px;font-weight:700;cursor:pointer}
-.vote button.on{background:var(--y);border-color:var(--y);color:#13201a}
+:is(.vote,.leave-options){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:relative;z-index:1}
+:is(.vote,.leave-options) button{min-height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+:is(.vote,.leave-options) button.on{background:var(--y);border-color:var(--y);color:#13201a}
 .vote button.no.on{background:#fff;border-color:#fff;color:#13201a}
 .hero .muted{color:rgba(255,255,255,.85)}
 .meter{position:relative;height:12px;border-radius:6px;background:var(--g2)}
@@ -317,6 +317,11 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .squad-picker-option .picker-quarters i{font-size:9px;padding-inline:1px}
 .squad-picker-option.squad-picker-action{grid-column:1/-1;min-height:44px}
 .squad-picker-option:disabled{opacity:.65;cursor:default}
+.squad-picker-option[data-player-position="GK"]{--position-color:#e08a00}
+.squad-picker-option[data-player-position="DF"]{--position-color:#2f62c9}
+.squad-picker-option[data-player-position="MF"]{--position-color:#0b8a46}
+.squad-picker-option[data-player-position="FW"]{--position-color:#d23a2a}
+.squad-picker-option[data-player-position]{background:color-mix(in srgb,var(--card) 84%,var(--position-color));border-color:color-mix(in srgb,var(--line) 65%,var(--position-color))}
 .dragging{opacity:.35}
 .dnd [data-pinned]{cursor:pointer}
 .pl .pin-label{color:var(--y);font-size:10px}
@@ -448,11 +453,13 @@ details.more > .row h2{display:none}
 .vote-result-actions button{background:#ffffff26;border:0;border-radius:999px;min-height:44px;padding:6px 10px;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
-.votebar.done .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
+.votebar.done:not(.leave-open) .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
 .leave-sheet{background:var(--card);color:var(--ink)}
-.leave-options{display:grid;gap:6px}
-.leave-choice{justify-content:space-between;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.leave-choice[aria-current=true]{background:var(--g2);color:var(--action);border-color:var(--action);font-weight:700}
+.leave-controls:not([hidden]){display:grid;gap:4px;color:#fff}
+.leave-controls h2{font-size:1rem;margin:0}
+.leave-options button{min-height:48px;font-size:.9375rem;padding:5px}
+.leave-text-button{border:0;border-radius:8px;background:#ffffff26;color:#fff;font:inherit;font-size:.8125rem;font-weight:700;min-height:44px;padding:4px 10px;cursor:pointer}
+.leave-clear{justify-self:center;background:transparent;text-decoration:underline}
 .hw{position:absolute;right:16px;top:52px;z-index:1;display:grid;justify-items:center;gap:1px;min-width:84px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px;text-align:center}
 .hw b{font:30px/1 "Black Han Sans",sans-serif}.hw span{font-size:13px;font-weight:700}.hw small{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
 .htip{margin:6px 0 0;font-size:13px;color:var(--y)}
