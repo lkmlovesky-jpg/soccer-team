@@ -782,33 +782,26 @@ def record(mid):
     winners = [(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)]
     mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() and winners else None
     mvp_version = None
-    mvp_quarter_scores = []
     mvp_roster_height = 0
     mvp_result_height = 0
     mvp_quarter_height = 0
-    separate_quarter_share = False
     if mvp_preview:
         details = _mvp_results(goals, att)
-        for events in details[0]:
-            scored, conceded = card.quarter_score(events)
-            mvp_quarter_scores.append(f"{scored}:{conceded}")
         roster = _mvp_roster(att)
         mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
-        separate_quarter_share = bool(team and team.separate_quarter_share)
-        mvp_result_height = card.mvp_share_height(details[0], include_details=not separate_quarter_share)
+        mvp_result_height = card.MVP_SHARE_HEIGHT
         mvp_quarter_height = card.quarter_share_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
-                                  [(w.nickname, c) for w, c in winners], details, roster, separate_quarter_share)).encode()).hexdigest()[:16]
+                                  [(w.nickname, c) for w, c in winners], details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
-                           mvp_quarter_scores=mvp_quarter_scores,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
-                           mvp_quarter_height=mvp_quarter_height, separate_quarter_share=separate_quarter_share,
+                           mvp_quarter_height=mvp_quarter_height,
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
@@ -1023,19 +1016,6 @@ def save_team_match_settings():
         db.session.commit()
         flash("경기당 적정 인원을 저장했어요.")
     return redirect(url_for("views.team_page", _anchor="team-match-settings"))
-
-
-@bp.post("/team/share-settings")
-@perm_required("schedule")
-def save_team_share_settings():
-    mode = request.form.get("quarter_share")
-    if mode not in ("combined", "separate"):
-        abort(400)
-    team = db.get_or_404(Team, g.me.team_id)
-    team.separate_quarter_share = mode == "separate"
-    db.session.commit()
-    flash("경기 공유 방식을 저장했어요.")
-    return redirect(url_for("views.team_page", _anchor="team-share-settings"))
 
 
 @bp.post("/team/<int:member_id>/delete")
