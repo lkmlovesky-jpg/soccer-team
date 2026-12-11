@@ -134,6 +134,10 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .grow{flex:1}
 .dd{font-style:normal;font:12px/1 "Black Han Sans",sans-serif;background:var(--y);color:#13201a;border-radius:6px;padding:5px 7px;letter-spacing:.02em}
 .cal .nav{font-size:26px;color:var(--ink);text-decoration:none;padding:0 12px;line-height:1}
+.calendar-month-heading{display:grid;justify-items:center;gap:4px}
+.ticket.calendar-ticket{grid-template-columns:72px minmax(0,1fr) auto}
+.calendar-ticket .info{overflow-wrap:anywhere}
+.calendar-ticket .info .my{justify-self:start;max-width:100%}
 .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .grid7.head span{font-size:12px;color:var(--mute)}
 .grid7.head span:first-child{color:var(--r)}

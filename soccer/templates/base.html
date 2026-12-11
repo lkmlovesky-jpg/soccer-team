@@ -45,12 +45,10 @@
 <nav class="tabs" aria-label="하단 메뉴">
   <a href="{{ url_for('views.home') }}" {% if tab=='home' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▦</b>일정</a>
   {% set tm = m or nav_m %}
-  {% if tm %}
-  <a href="{{ url_for('views.match', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
-  {% if g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▥</b>스쿼드</a>{% endif %}
-  {% else %}
-  <a href="{{ url_for('polls.index') }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
-  {% endif %}
+  {% set vote_match = m if m and m.date_time.date() > vote_today and m.status != 'done' and not m.cancelled else next_vote_match %}
+  {% set vote_url = url_for('views.match', mid=vote_match.id, calendar=request.args.get('calendar')) if vote_match else url_for('polls.index') %}
+  <a href="{{ vote_url }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">✓</b>투표</a>
+  {% if tm and g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▥</b>스쿼드</a>{% endif %}
   <a href="{{ url_for('views.records') }}" {% if tab=='record' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">⚽︎</b>기록</a>
   <a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">☰</b>팀</a>
 </nav>
