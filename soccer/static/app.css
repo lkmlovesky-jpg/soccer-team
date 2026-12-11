@@ -358,6 +358,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .people li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 투표 화면: 지도 + 하단 고정 투표 바 */
 .hstat{margin:8px 0 0;position:relative;z-index:1;font-size:15px}.hstat b{color:var(--y)}
+.match-leave-badge{display:inline-block;vertical-align:middle;background:var(--y);color:#13201a;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700}
 .arow{display:flex;gap:10px;align-items:flex-start}
 .ico{width:22px;height:22px;fill:var(--g);flex:none;margin-top:2px}
 .icob{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none;font-size:11px}
@@ -451,6 +452,7 @@ details.more > .row h2{display:none}
 .vdone{display:none;gap:4px 8px;flex-wrap:wrap;color:#fff;min-height:48px;padding:0 4px;font-weight:700;align-items:center;justify-content:space-between}
 .vote-result-actions{display:flex;gap:4px;flex-wrap:wrap}
 .vote-result-actions button{background:#ffffff26;border:0;border-radius:999px;min-height:44px;padding:6px 10px;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.vote-result-actions .leave-set{background:var(--y);color:#13201a}
 .vdone.attend span{color:var(--y)}
 .votebar.done{padding:6px 10px}
 .votebar.done:not(.leave-open) .vdone{display:flex}.votebar.done .vote,.votebar.done .vstat{display:none}
