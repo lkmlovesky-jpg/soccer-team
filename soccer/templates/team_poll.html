@@ -11,7 +11,7 @@
     <fieldset class="poll-options">
       <legend>투표 선택</legend>
       {% for option in poll.options %}
-      <label class="poll-choice"><input type="{{ 'checkbox' if poll.multiple else 'radio' }}" name="choice" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in mine }} {{ 'required' if not poll.multiple }}> {{ option }}</label>
+      <label class="poll-choice"><input type="{{ 'checkbox' if poll.multiple else 'radio' }}" name="choice" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in mine }} {{ 'required' if not poll.multiple }}> <span>{{ option }}</span></label>
       {% endfor %}
     </fieldset>
     <p class="muted small" data-ballot-error role="status" hidden>선택지를 한 개 이상 골라 주세요.</p>

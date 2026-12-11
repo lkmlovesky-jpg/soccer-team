@@ -166,7 +166,14 @@
   // 쿼터 탭 (data-g 그룹별)
   let curQ = 1;
   const pick = (g, q) => {
-    $$(`.qtabs[data-g="${g}"] button`).forEach(x => x.classList.toggle("on", x.dataset.q == q));
+    $$(`.qtabs[data-g="${g}"] button`).forEach(button => {
+      const selected = button.dataset.q === q;
+      button.classList.toggle("on", selected);
+      if (g === "r") {
+        button.setAttribute("aria-selected", String(selected));
+        button.tabIndex = selected ? 0 : -1;
+      }
+    });
     $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = !(g === "q" && q === "all") && p.id !== (g === "q" ? "q" : "rq") + q);
     if (g === "q") { const w = $(".qwrap"); if (w) w.classList.toggle("all", q === "all"); }
     if (g === "r") {
@@ -182,6 +189,24 @@
     }
   };
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
+  const recordTabList = $('.qtabs[data-g="r"]');
+  if (recordTabList) {
+    const tabs = $$('[role="tab"]', recordTabList);
+    recordTabList.addEventListener("keydown", event => {
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      const next = {
+        ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      pick("r", tabs[next].dataset.q);
+      tabs[next].focus();
+    });
+  }
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
   if (location.hash === "#team-match-settings") {
