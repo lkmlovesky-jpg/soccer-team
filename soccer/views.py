@@ -659,7 +659,7 @@ def clear_quarters(mid):
         m.status = "open"
     db.session.commit()
     flash("스쿼드 배정을 초기화했어요.")
-    return redirect(url_for("views.quarters", mid=mid, _anchor="q1"))
+    return redirect(url_for("views.quarters", mid=mid))
 
 
 @bp.post("/m/<int:mid>/publish")
