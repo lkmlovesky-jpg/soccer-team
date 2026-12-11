@@ -502,7 +502,8 @@ details.more > .row h2{display:none}
 .poll-history{width:fit-content;color:var(--action);font-size:13px;font-weight:700;align-self:start}
 .poll-options{display:grid;gap:8px;margin:0;border:1px solid var(--line);border-radius:10px;padding:10px}
 .poll-choice{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;border-radius:8px;background:var(--bg);overflow-wrap:anywhere}
-.poll-choice input,.poll-settings input{flex:none;accent-color:var(--g)}
+.poll-choice input,.poll-settings input{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--g)}
+.poll-choice span{min-width:0}
 .poll-choice:has(input:checked){background:var(--g2);color:var(--action)}
 .poll-settings,.poll-result{display:grid;gap:6px}
 .poll-create textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink);font:inherit}
@@ -510,6 +511,8 @@ details.more > .row h2{display:none}
 .profile-link{justify-self:start;display:inline-flex;align-items:center;min-height:44px;color:var(--action);font-size:12px;font-weight:700}
 .roster .nm2:has(.profile-link){grid-template-columns:minmax(0,max-content) auto;align-items:center;column-gap:6px}
 .roster .nm2:has(.profile-link)>.small{grid-column:1/-1}
+.dues-year{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
+.dues-year label{grid-column:1/-1}
 .dues-list{list-style:none;margin:0;padding:0}
 .dues-list li{padding:8px 0;border-bottom:1px solid var(--line)}
 .dues-list li form:not(.row){margin-top:8px}
@@ -543,6 +546,8 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .note-feedback{flex-basis:100%;color:var(--mute);font-size:12px}
 .note-feedback:empty{display:none}
 .vsl{font-size:13px;font-weight:700;color:var(--g)}
-.mvpres{display:grid;justify-items:center;gap:4px;background:var(--ink);color:#fff;border-radius:14px;padding:18px 12px;text-align:center}
+.mvpres{display:grid;justify-items:center;gap:4px;background:#13201a;color:#fff;border-radius:14px;padding:18px 12px;text-align:center}
 .mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
 #mvp form + form,#mvp .kakao{margin-top:10px}
+#mvp{scroll-margin-top:68px}
+.result-mvp-link{justify-self:start}

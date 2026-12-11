@@ -14,30 +14,22 @@
   </div>
   </details>
   {% if view == 'payments' %}
-  <form class="row" method="get">
-    <input type="hidden" name="view" value="payments">
-    <label for="dues-year">조회 연도</label><input id="dues-year" name="year" type="number" min="1" max="9999" value="{{ year }}" required>
-    <button class="btn sm ghost">조회</button>
-  </form>
   <div class="row between">
     <b>{{ year }}년 연회비 {{ '{:,}'.format(annual_amount) }}원</b>
     <span class="my {{ 'attend' if mine else 'none' }}">내 회비 · {{ '납부' if mine else '미납' }}</span>
   </div>
+  <form class="dues-year" method="get">
+    <input type="hidden" name="view" value="payments">
+    <label for="dues-year">조회 연도</label><input id="dues-year" name="year" type="number" min="1" max="9999" value="{{ year }}" required>
+    <button class="btn sm ghost">조회</button>
+  </form>
   {% endif %}
 </section>
 <nav class="record-tabs" aria-label="회비 메뉴">
-  <a href="{{ url_for('views.team_dues', view='payments', month=month.strftime('%Y-%m')) }}" {% if view == 'payments' %}aria-current="page"{% endif %}>납부</a>
+  <a href="{{ url_for('views.team_dues', view='payments', month=month.strftime('%Y-%m')) }}" {% if view == 'payments' %}aria-current="page"{% endif %}>{{ '납부 관리' if g.me.can('dues') else '회비 요약' }}</a>
   <a href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}" {% if view == 'expenses' %}aria-current="page"{% endif %}>사용 내역</a>
   <a href="{{ url_for('views.team_dues', view='history', month=month.strftime('%Y-%m')) }}" {% if view == 'history' %}aria-current="page"{% endif %}>{{ '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</a>
 </nav>
-{% if view == 'payments' %}
-<section class="card">
-  <div class="row between"><h2>최근 사용 내역</h2><a class="record-back" href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}">전체 보기 ›</a></div>
-  {% for entry in recent_expenses %}
-  <div class="row between dues-recent-item"><span>{{ entry.memo or '회비 사용' }}</span><strong>−{{ '{:,}'.format(entry.amount) }}원</strong></div>
-  {% else %}<p class="muted small">등록된 사용 내역이 없어요.</p>{% endfor %}
-</section>
-{% endif %}
 {% if g.me.can('dues') and view == 'payments' %}
 <section class="card">
   {% set eligible = members|map(attribute='id')|list %}
@@ -53,6 +45,14 @@
     </form></li>
     {% endfor %}
   </ul>
+</section>
+{% endif %}
+{% if view == 'payments' %}
+<section class="card">
+  <div class="row between"><h2>최근 사용 내역</h2><a class="record-back" href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}">전체 보기 ›</a></div>
+  {% for entry in recent_expenses %}
+  <div class="row between dues-recent-item"><span>{{ entry.memo or '회비 사용' }}</span><strong>−{{ '{:,}'.format(entry.amount) }}원</strong></div>
+  {% else %}<p class="muted small">등록된 사용 내역이 없어요.</p>{% endfor %}
 </section>
 {% endif %}
 {% if view == 'expenses' and g.me.can('dues') %}

@@ -23,6 +23,9 @@
     <time datetime="{{ m.date_time.isoformat() }}">{{ m.date_time|kday }} · {{ m.date_time|ktime }}</time>
     <span>{{ m.place }}</span>
   </div>
+  {% if m.status == 'done' and (mvp_open or winners) %}
+  <a class="btn ghost sm result-mvp-link" href="#mvp">{{ 'MVP 투표' if mvp_open else 'MVP 결과·공유' }} ↓</a>
+  {% endif %}
 </section>
 {% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
 <form class="result-tools" method="post" action="{{ url_for('views.finish', mid=m.id) }}"
@@ -40,14 +43,18 @@
 
 <h2 class="sec" id="quarter-records">쿼터별 득점과 도움</h2>
 {% set initial_quarter = 1 if g.me.can('lineup') and m.status != 'done' else 'all' %}
-<div class="qtabs five" role="tablist" data-g="r">{% for q in [1,2,3,4,'all'] %}<button data-q="{{ q }}" class="{{ 'on' if q == initial_quarter }}">{{ '전체' if q == 'all' else q ~ 'Q' }}</button>{% endfor %}</div>
+<div class="qtabs five" role="tablist" aria-labelledby="quarter-records" data-g="r">
+  {% for q in [1,2,3,4,'all'] %}<button type="button" id="record-tab-{{ q }}" role="tab" aria-controls="rq{{ q }}"
+    aria-selected="{{ 'true' if q == initial_quarter else 'false' }}" tabindex="{{ '0' if q == initial_quarter else '-1' }}"
+    data-q="{{ q }}" class="{{ 'on' if q == initial_quarter }}">{{ '전체' if q == 'all' else q ~ 'Q' }}</button>{% endfor %}
+</div>
 {% if g.me.can('lineup') %}
 <div class="row between record-event-tools" id="record-event-tools" {{ 'hidden' if initial_quarter == 'all' }}>
   <b id="record-event-quarter">1쿼터 기록</b><button type="button" class="btn sm" id="record-add-event" data-open="record-event-1">+ 기록 추가</button>
 </div>
 {% endif %}
 {% for q in [1,2,3,4,'all'] %}
-<section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != initial_quarter }}>
+<section class="card qpanel" data-g="r" id="rq{{q}}" role="tabpanel" aria-labelledby="record-tab-{{ q }}" tabindex="0" {{ 'hidden' if q != initial_quarter }}>
   {% if undo_goal and (q == 'all' or undo_goal.quarter == q) %}
   <form class="row between" method="post" action="{{ url_for('views.restore_goal', mid=m.id, gid=undo_goal.id) }}">
     <span class="muted small">최근 삭제한 기록</span><button class="btn sm ghost">삭제 취소</button>
