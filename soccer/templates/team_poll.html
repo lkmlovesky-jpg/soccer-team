@@ -23,11 +23,11 @@
 <section class="card">
   <h2>투표 결과</h2>
   <p class="muted small">{{ total }}명 참여</p>
-  {% for option in poll.options %}{% set voters = results[loop.index0] %}
+  {% for option in poll.options %}{% set votes = results[loop.index0] %}
   <div class="poll-result">
-    <div class="row between"><b>{{ option }}</b><span>{{ voters|length }}표</span></div>
-    <progress value="{{ voters|length }}" max="{{ [total, 1]|max }}" aria-label="{{ option }} 득표"></progress>
-    {% if g.me.can('schedule') and poll.roster_visible and voters %}<p class="muted small">{{ voters|join(', ') }}</p>{% endif %}
+    <div class="row between"><b>{{ option }}</b><span>{{ votes }}표</span></div>
+    <progress value="{{ votes }}" max="{{ [total, 1]|max }}" aria-label="{{ option }} 득표"></progress>
+    {% if roster and roster[loop.index0] %}<p class="muted small">{{ roster[loop.index0]|join(', ') }}</p>{% endif %}
   </div>
   {% endfor %}
 </section>
