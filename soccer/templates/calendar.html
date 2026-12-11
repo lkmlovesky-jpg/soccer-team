@@ -26,18 +26,18 @@
 </section>
 
 <h2 class="sec">다가오는 경기</h2>
-{% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}
+{% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}{% set my_vote = mine.get(x.id, 'none') %}
 <article class="ticket calendar-ticket">
   {{ match_time(x.date_time) }}
   <div class="info">
     <strong><a class="ticket-link" data-calendar-link aria-label="{{ x.date_time|kdate }} {{ x.place }} · 경기 투표 보기" href="{{ url_for('views.match', mid=x.id, calendar=calendar_key) }}">{{ x.place }}</a></strong>
     {% if x.address %}<span class="muted small">{{ x.address }}</span>{% endif %}
     {% if x.opponent %}<span class="vsl">vs {{ x.opponent }}</span>{% endif %}
-    <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'내 투표 · 참석','absent':'내 투표 · 불참'}.get(mine.get(x.id), '참석 미응답') }}</span>
   </div>
   <div class="side">
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
     <span class="small"><b>{{ cnt.get(x.id, 0) }}</b>/{{ x.max_attend }}</span>
+    <span class="my {{ my_vote }}"><span class="sr-only">내 투표 · </span>{{ {'attend':'참석','absent':'불참'}.get(my_vote, '미응답') }}</span>
   </div>
 </article>
 {% else %}<p class="muted">예정된 경기가 없어요.</p>{% endfor %}
