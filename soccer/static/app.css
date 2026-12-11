@@ -465,12 +465,19 @@ details.more > .row h2{display:none}
 .hw{position:absolute;right:16px;top:52px;z-index:1;display:grid;justify-items:center;gap:1px;min-width:84px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px 10px;text-align:center}
 .hw b{font:30px/1 "Black Han Sans",sans-serif}.hw span{font-size:13px;font-weight:700}.hw small{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
 .htip{margin:6px 0 0;font-size:13px;color:var(--y)}
-.bench .chips{display:grid;grid-template-columns:1fr 1fr;align-content:start}
-.bench .bch{min-width:0;height:54px;overflow:hidden;white-space:nowrap;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:4px;row-gap:2px;align-content:center;border-radius:12px;padding:4px 8px 4px 4px}
-.bench .bch .tk{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bench .bch .qst{grid-column:1/-1;grid-row:2}
-.bench .bch .qst{display:flex;gap:3px;overflow:hidden}
-.bench .bch .ntag{margin:0}
+.bench .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.bench .bch,.dragghost.bch{min-width:0;min-height:44px;display:grid;gap:2px;align-content:center;border-radius:8px;padding:4px 5px;font-size:13px}
+.bench-player-name{display:flex;align-items:center;gap:4px;min-width:0}
+.bench-player-name .pos{min-width:25px;height:17px;font-size:10px}
+.bench-player-name .tk{min-width:0;overflow-wrap:anywhere}
+.bench-player-meta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px}
+.bench-player-meta:not(:has(.ntag,.qst i)){display:none}
+.bench-player-meta .ntag{margin:0;padding:1px 3px;white-space:nowrap}
+.bench-player-meta .ntag.leave{background:var(--y);color:#13201a}
+.bench-player-meta .qst{margin:0;gap:0;flex-wrap:wrap;color:var(--mute)}
+.bench-player-meta .qst i{background:none;color:inherit;box-shadow:none;padding:0;line-height:1.4}
+.bench-player-meta .qst i+i::before{content:"·";padding-inline:1px}
+.bench-player-meta .qst:empty{display:none}
 .hero.wx{--weather-width:clamp(86px,24vw,100px)}
 .hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:var(--weather-width);padding:10px 6px}
 .hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:calc(var(--weather-width) + 10px)}
