@@ -2,7 +2,7 @@ import calendar as cal
 from collections import Counter
 from hashlib import sha256
 from secrets import compare_digest, token_hex
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
@@ -66,16 +66,18 @@ def _today():
 @bp.get("/")
 @login_required
 def index():
-    """첫 화면 = 다가오는 경기 투표. 예정 경기가 없으면 달력."""
+    """경기 당일은 오늘 기록, 그 외에는 다음 경기 투표."""
     today = _today()
     matches = Match.query.filter(Match.team_id == g.me.team_id, Match.cancelled.is_(False))
-    upcoming = matches.filter(Match.status != "done", Match.date_time >= datetime.combine(today, datetime.min.time())) \
+    tomorrow = datetime.combine(today + timedelta(days=1), datetime.min.time())
+    todays_match = matches.filter(Match.date_time >= datetime.combine(today, datetime.min.time()), Match.date_time < tomorrow) \
         .order_by(Match.date_time, Match.id).first()
-    if upcoming:
-        return redirect(url_for("views.match", mid=upcoming.id))
-    finished = matches.filter(Match.status == "done", func.date(Match.date_time) == today) \
-        .order_by(Match.date_time.desc(), Match.id.desc()).first()
-    return redirect(url_for("views.record", mid=finished.id) if finished else url_for("views.home"))
+    if todays_match:
+        anchor = "mvp" if todays_match.status == "done" else None
+        return redirect(url_for("views.record", mid=todays_match.id, _anchor=anchor))
+    upcoming = matches.filter(Match.status != "done", Match.date_time >= tomorrow) \
+        .order_by(Match.date_time, Match.id).first()
+    return redirect(url_for("views.match", mid=upcoming.id) if upcoming else url_for("views.home"))
 
 
 @bp.get("/calendar")
@@ -92,16 +94,21 @@ def home():
     weeks = cal.Calendar(firstweekday=6).monthdatescalendar(y, mo)
     first, last = weeks[0][0], weeks[-1][-1]  # 앞뒤 달 칸까지 표시
     public_holidays = country_holidays("KR", years={first.year, last.year}, language="ko")
-    ms = Match.query.filter(func.date(Match.date_time) >= first,
-                            func.date(Match.date_time) <= last).order_by(Match.date_time).all()
+    matches = Match.query.filter_by(team_id=g.me.team_id)
+    ms = matches.filter(func.date(Match.date_time) >= first,
+                        func.date(Match.date_time) <= last).order_by(Match.date_time, Match.id).all()
     days = {}
     for m in ms:
         days.setdefault(m.date_time.date(), m)
-    upcoming = Match.query.filter(Match.status != "done", Match.date_time >= datetime.combine(t, datetime.min.time())) \
-        .order_by(Match.date_time).limit(5).all()
+    upcoming = matches.filter(Match.cancelled.is_(False), Match.status != "done",
+                              Match.date_time >= datetime.combine(t + timedelta(days=1), datetime.min.time())) \
+        .order_by(Match.date_time, Match.id).limit(5).all()
+    upcoming_ids = [m.id for m in upcoming]
     cnt = dict(db.session.query(Attendance.match_id, func.count()).filter_by(vote="attend")
+               .filter(Attendance.match_id.in_(upcoming_ids))
                .group_by(Attendance.match_id).all())
-    mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)}
+    mine = {a.match_id: a.vote for a in Attendance.query.filter_by(member_id=g.me.id)
+            .filter(Attendance.match_id.in_(upcoming_ids))}
     prev = f"{y - (mo == 1)}-{12 if mo == 1 else mo - 1:02d}"
     nxt = f"{y + (mo == 12)}-{1 if mo == 12 else mo + 1:02d}"
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, public_holidays=public_holidays,
