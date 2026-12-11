@@ -10,11 +10,11 @@
 {% else %}
 {% set admin = g.me.can('lineup') %}
 {% set slot_tag = 'button' if admin else 'span' %}
-{% set show_board = rows or not admin or m.lineup_cleared %}
+{% set show_board = rows or not admin %}
 <div class="sqroot">
-<div class="vtabs" role="tablist">
-  <button type="button" data-v="board" class="{{ 'on' if show_board }}">작전판</button>
-  <button type="button" data-v="members" class="{{ 'on' if not show_board }}">멤버 <small>{{ n }}</small></button>
+<div class="vtabs" role="group" aria-label="스쿼드 보기">
+  <button type="button" data-v="members" class="{{ 'on' if not show_board }}" aria-pressed="{{ 'false' if show_board else 'true' }}">참석 명단 <small>{{ n }}명</small></button>
+  <button type="button" data-v="board" class="{{ 'on' if show_board }}" aria-pressed="{{ 'true' if show_board else 'false' }}">작전판</button>
 </div>
 
 {# ---------- 작전판 ---------- #}
@@ -95,7 +95,7 @@
   <div class="bench"><b class="small">1쿼터 대기</b><div class="chips"></div></div>
   </div>
   <button class="btn" form="assign" {{ 'disabled' if not n }}>쿼터 자동 배정 (1~4쿼터)</button>
-  <p class="muted small">자동 배정은 멤버 탭의 선착순과 지각을 반영해요. 작전판에서 직접 옮긴 1쿼터 자리는 배정할 때 반영됩니다.</p>
+  <p class="muted small">자동 배정은 참석 명단의 선착순과 지각을 반영해요. 작전판에서 직접 옮긴 1쿼터 자리는 배정할 때 반영됩니다.</p>
 </section>
 {% endif %}
 </div>

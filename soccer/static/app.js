@@ -806,13 +806,16 @@
   if (nd) nd.onclick = () => { const [t, ...r] = nd.dataset.text.split("\n"); share(nd, t, r.join("\n")); };
   const vt = $(".vtabs");
   if (vt) {
-    const VK = "vtab:" + location.pathname;
-    const show = v => { $$("button", vt).forEach(b => b.classList.toggle("on", b.dataset.v === v));
-      $$(".vpane").forEach(p => p.hidden = p.dataset.v !== v); try { sessionStorage.setItem(VK, v); } catch {} };
+    const show = v => {
+      $$("button", vt).forEach(b => {
+        const selected = b.dataset.v === v;
+        b.classList.toggle("on", selected);
+        b.setAttribute("aria-pressed", String(selected));
+      });
+      $$(".vpane").forEach(p => p.hidden = p.dataset.v !== v);
+    };
     $$("button", vt).forEach(b => b.onclick = () => show(b.dataset.v));
-    let v0 = null; try { v0 = sessionStorage.getItem(VK); } catch {}
-    if (/^#q/.test(location.hash)) v0 = "board";
-    if (v0 && $(`.vpane[data-v="${v0}"]`)) show(v0);
+    if (/^#q[1-4]$/.test(location.hash)) show("board");
   }
 
   // 저장(POST) 후 같은 화면으로 돌아오면 보던 위치 그대로 (맨 위로 튀지 않게)
