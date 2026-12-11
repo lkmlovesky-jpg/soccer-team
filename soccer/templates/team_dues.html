@@ -27,7 +27,7 @@
 </section>
 <nav class="record-tabs" aria-label="회비 메뉴">
   <a href="{{ url_for('views.team_dues', view='payments', month=month.strftime('%Y-%m')) }}" {% if view == 'payments' %}aria-current="page"{% endif %}>납부</a>
-  <a href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}" {% if view == 'expenses' %}aria-current="page"{% endif %}>사용</a>
+  <a href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}" {% if view == 'expenses' %}aria-current="page"{% endif %}>사용 내역</a>
   <a href="{{ url_for('views.team_dues', view='history', month=month.strftime('%Y-%m')) }}" {% if view == 'history' %}aria-current="page"{% endif %}>{{ '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</a>
 </nav>
 {% if view == 'payments' %}
@@ -58,7 +58,7 @@
 {% if view == 'expenses' and g.me.can('dues') %}
 <dialog id="dues-expense" class="sheet" aria-labelledby="dues-expense-title">
   <form method="post" class="form">
-    <div class="row between"><h2 id="dues-expense-title">사용 등록</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <div class="row between"><h2 id="dues-expense-title">지출 등록</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
     <input type="hidden" name="expense_key" value="{{ expense_key }}">
     <label for="expense-date">사용 날짜</label>
@@ -87,7 +87,7 @@
 {% if view != 'payments' %}
 <section class="card">
   <div class="row between"><h2>{{ '사용 내역' if view == 'expenses' else '전체 내역' if g.me.can('dues') else '내 납부 내역' }}</h2>
-  {% if view == 'expenses' and g.me.can('dues') %}<button type="button" class="btn sm" data-open="dues-expense">사용 등록</button>{% endif %}</div>
+  {% if view == 'expenses' and g.me.can('dues') %}<button type="button" class="btn sm" data-open="dues-expense">지출 등록</button>{% endif %}</div>
   <form class="row" method="get">
     <input type="hidden" name="view" value="{{ view }}">
     <label for="ledger-scope">기간</label><select id="ledger-scope" name="history"><option value="all">전체</option><option value="month" {{ 'selected' if monthly }}>선택한 월</option></select>

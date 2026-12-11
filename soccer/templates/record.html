@@ -41,9 +41,13 @@
 <h2 class="sec">쿼터별 득점과 도움</h2>
 {% set initial_quarter = 1 if g.me.can('lineup') and m.status != 'done' else 'all' %}
 <div class="qtabs five" role="tablist" data-g="r">{% for q in [1,2,3,4,'all'] %}<button data-q="{{ q }}" class="{{ 'on' if q == initial_quarter }}">{{ '전체' if q == 'all' else q ~ 'Q' }}</button>{% endfor %}</div>
+{% if g.me.can('lineup') %}
+<div class="row between record-event-tools" id="record-event-tools" {{ 'hidden' if initial_quarter == 'all' }}>
+  <b id="record-event-quarter">1쿼터 기록</b><button type="button" class="btn sm" id="record-add-event" data-open="record-event-1">+ 기록 추가</button>
+</div>
+{% endif %}
 {% for q in [1,2,3,4,'all'] %}
 <section class="card qpanel" data-g="r" id="rq{{q}}" {{ 'hidden' if q != initial_quarter }}>
-  {% if g.me.can('lineup') and q != 'all' %}<div class="row between record-event-tools"><b>{{ q }}쿼터 기록</b><button type="button" class="btn sm" data-open="record-event-{{ q }}">+ 기록 추가</button></div>{% endif %}
   {% if undo_goal and (q == 'all' or undo_goal.quarter == q) %}
   <form class="row between" method="post" action="{{ url_for('views.restore_goal', mid=m.id, gid=undo_goal.id) }}">
     <span class="muted small">최근 삭제한 기록</span><button class="btn sm ghost">삭제 취소</button>
