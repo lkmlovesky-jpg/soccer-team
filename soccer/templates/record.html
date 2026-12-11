@@ -144,15 +144,17 @@
   {% if mvp_preview %}
   {% set result_image = url_for('views.mvp_card', mid=m.id, preview=1, v=mvp_version) %}
   {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
-  <button type="button" class="btn kakao" id="share" data-img="{{ result_image }}"
-    data-roster-img="{{ roster_image }}" data-roster-height="{{ mvp_roster_height }}" data-roster-count="{{ att|length }}"
+  <button type="button" class="btn kakao" data-share-photo="match-result.png" data-img="{{ result_image }}"
     data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="400"
     data-title="🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}"
-    data-place="1쿼터 {{ mvp_quarter_scores[0] }} · 2쿼터 {{ mvp_quarter_scores[1] }}&#10;3쿼터 {{ mvp_quarter_scores[2] }} · 4쿼터 {{ mvp_quarter_scores[3] }}" data-btn="기록 보기">카카오톡으로 MVP 결과 공유</button>
+    data-place="1쿼터 {{ mvp_quarter_scores[0] }} · 2쿼터 {{ mvp_quarter_scores[1] }}&#10;3쿼터 {{ mvp_quarter_scores[2] }} · 4쿼터 {{ mvp_quarter_scores[3] }}" data-btn="기록 보기">카카오톡으로 경기 결과 공유</button>
+  <button type="button" class="btn kakao" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
+    data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
+    data-place="주 포지션별 전체 명단" data-btn="명단 보기">카카오톡으로 참가 명단 공유</button>
   <span id="mvp-share-status" role="status" class="muted small"></span>
   <div id="mvp-share-downloads" hidden>
-    <a class="btn ghost sm" href="{{ result_image }}" download="match-result.png">경기 결과 이미지 저장</a>
-    <a class="btn ghost sm" href="{{ roster_image }}" download="match-roster.png">참가 명단 이미지 저장</a>
+    <a class="btn ghost sm" href="{{ result_image }}" download="match-result.png" hidden>경기 결과 이미지 저장</a>
+    <a class="btn ghost sm" href="{{ roster_image }}" download="match-roster.png" hidden>참가 명단 이미지 저장</a>
   </div>
   <a class="btn ghost sm" href="{{ url_for('views.mvp_card', mid=m.id, v=mvp_version) }}">쿼터별 기록 이미지</a>{% endif %}
   {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}
