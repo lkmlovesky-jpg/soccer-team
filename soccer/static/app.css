@@ -550,4 +550,3 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
 #mvp form + form,#mvp .kakao{margin-top:10px}
 #mvp{scroll-margin-top:68px}
-.result-mvp-link{justify-self:start}
