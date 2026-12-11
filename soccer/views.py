@@ -973,6 +973,20 @@ def team_page():
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
 
 
+@bp.post("/team/match-settings")
+@perm_required("schedule")
+def save_team_match_settings():
+    target_attendance = request.form.get("target_attendance", type=int)
+    if target_attendance is None or not 11 <= target_attendance <= 30:
+        flash("경기당 적정 인원은 11~30명으로 입력해 주세요.")
+    else:
+        team = db.get_or_404(Team, g.me.team_id)
+        team.target_attendance = target_attendance
+        db.session.commit()
+        flash("경기당 적정 인원을 저장했어요.")
+    return redirect(url_for("views.team_page", _anchor="team-match-settings"))
+
+
 @bp.post("/team/<int:member_id>/delete")
 @perm_required("team")
 def delete_inactive_member(member_id):

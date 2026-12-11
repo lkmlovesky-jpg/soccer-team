@@ -502,6 +502,7 @@ details.more > .row h2{display:none}
 .roster li[hidden]{display:none}
 .match-operator-tools .btn{margin-top:8px}
 .record-event-tools{margin-bottom:8px}
+.record-event-tools[hidden]{display:none}
 .pitch button.pl.swap-highlight{outline:2px solid var(--y);outline-offset:2px;border-radius:6px}
 .dues-credit{color:var(--action)}
 .dues-debit{color:var(--r)}

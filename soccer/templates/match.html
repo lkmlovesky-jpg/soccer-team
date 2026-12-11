@@ -82,9 +82,12 @@
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
 <section class="card">
-  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>{% if admin and attendance_open %}<span class="muted small">적정 {{ MIN_N }}명 이상</span>{% endif %}</div>
+  {% set target_attendance = team.target_attendance %}
+  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>
+    {% if attendance_open %}<span class="muted small">목표 {{ target_attendance }}명 · {{ (target_attendance - n) ~ '명 부족' if n < target_attendance else '달성' }}</span>{% endif %}
+  </div>
   {% if admin and attendance_open %}
-  <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < MIN_N }}"></i><s style="left:{{ [MIN_N / m.max_attend * 100, 100]|min }}%"></s></div>
+  <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < target_attendance }}"></i>{% if target_attendance <= m.max_attend %}<s style="left:{{ target_attendance / m.max_attend * 100 }}%"></s>{% endif %}</div>
   {% if n < MIN_N %}
   <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
   {% else %}

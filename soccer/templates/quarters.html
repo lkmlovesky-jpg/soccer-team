@@ -160,8 +160,11 @@
   {% endif %}
   <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
     <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-  <button class="btn" {{ 'disabled' if not n }}>{{ '1~4쿼터 다시 자동 배정' if rows else '1~4쿼터 자동 배정' }}</button>
-  {% if rows %}<p class="muted small">다시 배정하면 작전판에서 바꾼 자리가 새로 정해져요.</p>{% endif %}
+  {% if rows %}
+  {% set fixed_count = rows|selectattr('pinned')|list|length %}
+  <p class="muted small" id="reassign-summary" role="status">{{ '고정 자리 ' ~ fixed_count ~ '개 유지 · 나머지 재배정' if fixed_count else '고정 자리 없음 · 모든 자리 재배정' }}</p>
+  {% endif %}
+  <button class="btn" {% if rows %}aria-describedby="reassign-summary"{% endif %} {{ 'disabled' if not n }}>{{ '1~4쿼터 다시 자동 배정' if rows else '1~4쿼터 자동 배정' }}</button>
   </form>
 </section>
 {% else %}

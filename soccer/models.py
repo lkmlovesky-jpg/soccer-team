@@ -95,6 +95,7 @@ class Team(db.Model):
     """멀티팀 확장(수익화) 대비. MVP는 팀 1개."""
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
+    target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 

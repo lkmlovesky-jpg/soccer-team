@@ -151,11 +151,25 @@
     $$(`.qtabs[data-g="${g}"] button`).forEach(x => x.classList.toggle("on", x.dataset.q == q));
     $$(`.qpanel[data-g="${g}"]`).forEach(p => p.hidden = !(g === "q" && q === "all") && p.id !== (g === "q" ? "q" : "rq") + q);
     if (g === "q") { const w = $(".qwrap"); if (w) w.classList.toggle("all", q === "all"); }
-    if (g === "r" && q !== "all") { curQ = +q; }
+    if (g === "r") {
+      const tools = $("#record-event-tools");
+      if (tools) tools.hidden = q === "all";
+      if (q !== "all") {
+        curQ = +q;
+        if (tools) {
+          $("#record-event-quarter", tools).textContent = q + "쿼터 기록";
+          $("#record-add-event", tools).dataset.open = "record-event-" + q;
+        }
+      }
+    }
   };
   $$(".qtabs button").forEach(b => b.onclick = () => pick(b.closest(".qtabs").dataset.g, b.dataset.q));
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
+  if (location.hash === "#team-match-settings") {
+    const settings = $("#team-match-settings");
+    if (settings) settings.open = true;
+  }
   const calendar = $("[data-calendar-month]");
   if (calendar) {
     const key = "calendar:scroll:" + calendar.dataset.calendarMonth;
@@ -499,6 +513,11 @@
       const count = $$("[data-pinned]", sq).length;
       const countLabel = $("[data-pin-count]", panel);
       if (countLabel) countLabel.textContent = count ? " · " + count + "명" : "";
+      const summary = $("#reassign-summary");
+      if (summary) {
+        const allPins = $$(".squad:not(.preview) [data-slot][data-pinned]").length;
+        summary.textContent = allPins ? "고정 자리 " + allPins + "개 유지 · 나머지 재배정" : "고정 자리 없음 · 모든 자리 재배정";
+      }
       const button = $("[data-pin-slot='" + slot.dataset.slot + "'] button", panel);
       if (button) {
         button.value = pinned ? "0" : "1";
