@@ -93,6 +93,8 @@
   <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < target_attendance }}"></i>{% if target_attendance <= m.max_attend %}<s style="left:{{ target_attendance / m.max_attend * 100 }}%"></s>{% endif %}</div>
   {% if n < MIN_N %}
   <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
+  {% elif att|selectattr('note', 'equalto', 'late')|first %}
+  <p class="muted small">지각 여부와 조퇴 시간을 반영해 출전 쿼터를 배정해요.</p>
   {% else %}
   {% set three_quarters = [44 - 2*n - (2 if full_keeper else 0), 0]|max %}
   <p class="ok small">{% if full_keeper %}GK 4쿼터 1명 · {% endif %}3쿼터 {{ three_quarters }}명 · 2쿼터 {{ n - three_quarters - (1 if full_keeper else 0) }}명 출전 예정</p>
