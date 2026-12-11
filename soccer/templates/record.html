@@ -132,7 +132,8 @@
     {% if winners %}<b>{% for w, c in winners %}{{ w.nickname }}{{ ' · ' if not loop.last }}{% endfor %}</b>
     <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
   </div>
-  {% if winners %}<button type="button" class="btn kakao" id="share" data-img="{{ url_for('views.mvp_card', mid=m.id, v=total) }}"
+  {% if winners %}<button type="button" class="btn kakao" id="share" data-img="{{ url_for('views.mvp_card', mid=m.id, v=mvp_version) }}"
+    data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='mvp') }}" data-height="{{ mvp_image_height }}"
     data-title="🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}"
     data-place="{{ m.date_time.month }}/{{ m.date_time.day }} {{ team.name }}{{ ' vs ' ~ m.opponent if m.opponent }} · {{ ours }}:{{ theirs }}" data-btn="기록 보기">카카오톡으로 MVP 결과 공유</button>{% endif %}
   {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}

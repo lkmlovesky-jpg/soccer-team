@@ -72,9 +72,13 @@ def render(m, team, n, today=None, *, notice=False):
     return buf.getvalue()
 
 
-def render_mvp(m, team, winners, ours, theirs):
+def mvp_height(scorers, assists, participants):
+    return 475 + 27 * max(1, len(scorers), len(assists)) + 28 * max(1, (len(participants) + 3) // 4)
+
+
+def render_mvp(m, team, winners, ours, theirs, scorers=(), assists=(), participants=()):
     """MVP 결과 카드. winners: [(이름, 표수)]"""
-    img = Image.new("RGB", (800, 400), INK)
+    img = Image.new("RGB", (800, mvp_height(scorers, assists, participants)), INK)
     d = ImageDraw.Draw(img)
     d.ellipse([520, -160, 920, 240], outline=Y, width=5)
     head = _f("BlackHanSans-Regular.ttf", 28)
@@ -93,6 +97,25 @@ def render_mvp(m, team, winners, ours, theirs):
     d.text((40, 352), f"스코어 {ours} : {theirs}", font=foot, fill=W)
     t2 = "기록 보러 가기 ›"
     d.text((760 - d.textlength(t2, font=foot), 352), t2, font=foot, fill=Y)
+    label = _f("NanumGothic-Bold.ttf", 22)
+    body = _f("NanumGothic-Bold.ttf", 19)
+
+    def cell(x, y, value, width):
+        if d.textlength(value, font=body) > width:
+            while value and d.textlength(value + "…", font=body) > width:
+                value = value[:-1]
+            value += "…"
+        d.text((x, y), value, font=body, fill=W)
+
+    d.text((40, 406), "득점", font=label, fill=Y)
+    d.text((412, 406), "도움", font=label, fill=Y)
+    for x, entries in ((40, scorers), (412, assists)):
+        for i, value in enumerate(entries or ["기록 없음"]):
+            cell(x, 438 + 27 * i, value, 340)
+    roster_y = 448 + 27 * max(1, len(scorers), len(assists))
+    d.text((40, roster_y), f"참가 선수 {len(participants)}명", font=label, fill=Y)
+    for i, name in enumerate(participants or ["등록된 참가 선수 없음"]):
+        cell(40 + 180 * (i % 4), roster_y + 31 + 28 * (i // 4), name, 172 if participants else 720)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
