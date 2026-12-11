@@ -2,11 +2,9 @@
 {% block body %}
 {% set admin = g.me.can('schedule') %}
 {% set attendance_open = not m.cancelled and m.status != 'done' %}
-{% if attendance_open and mine and mine.vote == 'attend' %}
-{% set can_set_leave = true %}
-{% set leave = mine.leave or (mine.note[-1]|int if mine.note in ('leave2', 'leave3', 'leave4') else none) %}
-{% set leave_label = (leave - 1) ~ '쿼터 후 조퇴' if leave else '' %}
-{% endif %}
+{% set mine_attending = mine and mine.vote == 'attend' %}
+{% set leave = (mine.leave or (mine.note[-1]|int if mine.note in ('leave2', 'leave3', 'leave4') else none)) if mine_attending else none %}
+{% set leave_label = (leave - 1) ~ '쿼터 후 조퇴' if leave else none %}
 {% set version = share_version(m, team.name) %}
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
 {% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
@@ -46,7 +44,7 @@
   {% elif dday >= 0 %}<p class="htip">날씨 정보를 잠시 못 불러왔어요. 잠시 뒤 새로고침해 주세요{% if admin and werr %} ({{ werr }}){% endif %}</p>{% endif %}
   <p class="muted small">포메이션 {{ m.formation }}</p>
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
-  <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine.vote=='attend' else '불참' }}</b>{% if leave_label %} <span class="hero-leave">{{ leave_label }}</span>{% endif %}{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
+  <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine_attending else '불참' }}</b>{% if leave_label %} <span class="match-leave-badge">{{ leave_label }}</span>{% endif %}{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
 </section>
 
 {% for poll, choices in poll_notices %}
@@ -180,6 +178,7 @@
 </div>
 {% endif %}
 {% if attendance_open %}<div class="votebar {{ 'done' if mine }}">
+  {% set can_set_leave = mine_attending %}
   {% if mine %}<div class="vdone {{ mine.vote }}">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}</span>
     <div class="vote-result-actions">

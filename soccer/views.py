@@ -780,17 +780,26 @@ def record(mid):
     winners = [(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)]
     mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() and winners else None
     mvp_version = None
+    mvp_quarter_scores = []
+    mvp_roster_height = 0
     if mvp_preview:
         details = _mvp_results(goals, att)
+        for events in details[0]:
+            scored, conceded = card.quarter_score(events)
+            mvp_quarter_scores.append(f"{scored}:{conceded}")
+        roster = _mvp_roster(att)
+        mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
-                                  [(w.nickname, c) for w, c in winners], details)).encode()).hexdigest()[:16]
+                                  [(w.nickname, c) for w, c in winners], details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=any(a.member_id == g.me.id for a in att),
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
+                           mvp_quarter_scores=mvp_quarter_scores,
+                           mvp_roster_height=mvp_roster_height,
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
@@ -897,6 +906,14 @@ def mvp_ctl(mid, act):
     return redirect(url_for("views.record", mid=mid) + "#mvp")
 
 
+def _mvp_roster(attendees):
+    groups = {position: [] for position in POSITIONS}
+    for attendance in attendees:
+        member = attendance.member
+        groups[member.position].append(member.nickname + (" (용병)" if member.is_guest else ""))
+    return [(position, sorted(names)) for position, names in groups.items() if names]
+
+
 def _mvp_results(goals, attendees):
     quarters = [[] for _ in range(4)]
     for goal in sorted(goals, key=lambda event: (event.minute or 0, event.id)):
@@ -920,12 +937,17 @@ def mvp_card(mid):
     m = db.get_or_404(Match, mid)
     if m.cancelled or m.status != "done" or m.mvp_open():
         abort(404)
-    t = db.session.get(Team, m.team_id)
-    ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
-    gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
-    us = sum(1 for e in gs if e.kind == "goal")
-    r = make_response(card.render_mvp(m, t.name if t else "", ws, us, len(gs) - us,
-                                      *_mvp_results(gs, _attendees(m)), preview=request.args.get("preview") == "1"))
+    attendees = _attendees(m)
+    if request.args.get("roster") == "1":
+        png = card.render_mvp_roster(_mvp_roster(attendees))
+    else:
+        t = db.session.get(Team, m.team_id)
+        ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
+        gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
+        us = sum(1 for e in gs if e.kind == "goal")
+        png = card.render_mvp(m, t.name if t else "", ws, us, len(gs) - us,
+                              *_mvp_results(gs, attendees), preview=request.args.get("preview") == "1")
+    r = make_response(png)
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r

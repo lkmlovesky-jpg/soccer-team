@@ -844,6 +844,66 @@
   };
   const sh = $("#share"), nd = $("#nudge");
   if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
+  if (sh?.dataset.rosterImg) {
+    const {img, rosterImg, rosterHeight, rosterCount, url, title, place} = sh.dataset;
+    const status = $("#mvp-share-status");
+    const downloads = $("#mvp-share-downloads");
+    const imageUrls = [img, rosterImg].map(path => new URL(path, location.origin).href);
+    const filenames = ["match-result.png", "match-roster.png"];
+    const loadPhotos = () => Promise.all(imageUrls.map(async (imageUrl, i) => {
+      const response = await fetch(imageUrl);
+      if (!response.ok) throw new Error("Image unavailable");
+      return new File([await response.blob()], filenames[i], {type: "image/png"});
+    })).catch(() => null);
+    const canShareFiles = navigator.canShare?.({
+      files: filenames.map(name => new File([""], name, {type: "image/png"}))
+    });
+    const photos = navigator.share && canShareFiles ? loadPhotos() : null;
+    const recordUrl = new URL(url, location.origin).href;
+    const rosterUrl = new URL(rosterImg, location.origin).href;
+    const link = {mobileWebUrl: recordUrl, webUrl: recordUrl};
+    const rosterLink = {mobileWebUrl: rosterUrl, webUrl: rosterUrl};
+
+    sh.onclick = async () => {
+      sh.disabled = true;
+      status.textContent = "";
+      downloads.hidden = true;
+      try {
+        if (photos) status.textContent = "공유 메뉴에서 카카오톡을 선택하세요.";
+        const files = await photos;
+        if (files && navigator.canShare({files})) {
+          try {
+            await navigator.share({files});
+            return;
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+        status.textContent = "";
+        if (window.Kakao && Kakao.isInitialized()) {
+          await Kakao.Share.sendDefault({
+            objectType: "list",
+            headerTitle: "경기 결과와 참가 선수",
+            headerLink: link,
+            contents: [
+              {title, description: place, imageUrl: imageUrls[0], imageWidth: 800, imageHeight: 400, link},
+              {title: `참가 선수 ${rosterCount}명`, description: "주 포지션별 전체 명단",
+                imageUrl: imageUrls[1], imageWidth: 800, imageHeight: Number(rosterHeight), link: rosterLink}
+            ],
+            buttons: [{title: "기록 보기", link}, {title: "명단 보기", link: rosterLink}]
+          });
+          return;
+        }
+        throw new Error("Kakao share unavailable");
+      } catch {
+        status.textContent = "공유 메뉴를 열 수 없어요. 이미지를 저장해 카카오톡에서 보낼 수 있어요.";
+        downloads.hidden = false;
+      } finally {
+        sh.disabled = false;
+        if (downloads.hidden) status.textContent = "";
+      }
+    };
+  }
   const noticeShare = $("#schedule-share");
   if (noticeShare) noticeShare.onclick = () => share(noticeShare, noticeShare.dataset.title, noticeShare.dataset.place);
   if (nd) nd.onclick = () => { const [t, ...r] = nd.dataset.text.split("\n"); share(nd, t, r.join("\n")); };

@@ -359,7 +359,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .people li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 투표 화면: 지도 + 하단 고정 투표 바 */
 .hstat{margin:8px 0 0;position:relative;z-index:1;font-size:15px}.hstat b{color:var(--y)}
-.hero-leave{display:inline-block;margin-inline-start:4px;padding:2px 6px;border:1px solid currentColor;border-radius:6px;color:var(--y);font-size:.75rem;font-weight:700;white-space:nowrap}
+.match-leave-badge{display:inline-block;vertical-align:middle;background:var(--y);color:#13201a;padding:2px 7px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
 .arow{display:flex;gap:10px;align-items:flex-start}
 .ico{width:22px;height:22px;fill:var(--g);flex:none;margin-top:2px}
 .icob{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none;font-size:11px}
