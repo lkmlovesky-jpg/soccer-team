@@ -165,10 +165,14 @@ def assign(players, q1_ids=None, target=None, *, pinned=None, totals=None):
     played = {p.id: 0 for p in players}
 
     if q1_ids is not None:
-        if (len(set(q1_ids)) != len(q1_ids) or not set(q1_ids) <= by_id.keys()
-                or len(q1_ids) > PER_Q or (not partial and not pinned.get(1) and len(q1_ids) != PER_Q)):
-            raise AssignError("1쿼터는 참석자 중 최대 11명을 선택해 주세요" if partial
-                              else "1쿼터는 참석자 중 11명을 지정해야 해요")
+        if len(set(q1_ids)) != len(q1_ids) or not set(q1_ids) <= by_id.keys() or len(q1_ids) > PER_Q:
+            raise AssignError("1쿼터는 참석자 중 최대 11명을 선택해 주세요")
+        if not partial and len(q1_ids) < PER_Q:
+            q1_ids = list(dict.fromkeys([*q1_ids, *(pid for pid in pinned.get(1, {}) if pid in by_id)]))
+            if len(q1_ids) > PER_Q:
+                raise AssignError("1쿼터 지정 선수와 고정 자리를 합쳐 11명을 넘었어요.")
+            ordered = sorted(players, key=lambda p: p.order)
+            q1_ids += [p.id for p in ordered if p.id not in q1_ids][:PER_Q - len(q1_ids)]
         q1 = [by_id[i] for i in q1_ids]
     else:
         ordered = sorted(players, key=lambda p: p.order)
