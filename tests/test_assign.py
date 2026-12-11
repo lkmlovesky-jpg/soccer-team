@@ -9,6 +9,26 @@ def roster(n, positions=MIX):
             for i in range(n)]
 
 
+def test_late_player_sits_first_quarter_and_plays_two_when_lineup_is_full():
+    players = roster(16)
+    players[0].late = players[2].late = True
+    result = assign(players)
+    assert all(len(slots) == 11 for slots in result.values())
+    assert summary(result)[0] == summary(result)[2] == 2
+    assert {0, 2}.isdisjoint(result[1])
+    assert all(slots[1] == "GK" for slots in result.values())
+
+
+def test_late_players_do_not_fill_first_quarter_vacancies_or_play_a_third():
+    players = roster(15)
+    for player in players[3:]:
+        player.late = True
+    result = assign(players, pinned={4: {3: "DF"}})
+    assert set(result[1]) == {0, 2}
+    assert result[4][3] == "DF"
+    assert all(summary(result).get(p.id, 0) <= 2 for p in players if p.late)
+
+
 def check(players, res):
     n = len(players)
     assert all(len(q) == 11 for q in res.values())

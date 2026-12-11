@@ -254,6 +254,12 @@
         noteQueue = request.catch(() => {});
         saved = await request;
         paint(saved);
+        const total = $(`select[name="quarter_total_${row.dataset.notePlayer}"]`);
+        if (total) {
+          const late = saved.note === "late";
+          if (late && total.value === "3") total.value = "";
+          $('option[value="3"]', total).disabled = late;
+        }
         const arrivalSummary = $("#squad-arrival-summary");
         if (arrivalSummary && saved.first_come) {
           arrivalSummary.textContent = "선착순 " + Object.keys(saved.first_come).length + "명 · 지각 " +
@@ -421,7 +427,7 @@
         option.className = "poll-choice squad-picker-option";
         if (player) option.dataset.playerPosition = player.dataset.pp.split(",")[0];
         option.disabled = disabled;
-        if (disabled) option.title = "조퇴로 이 쿼터에 출전할 수 없어요.";
+        if (disabled) option.title = "이 쿼터에 출전할 수 없어요.";
         const top = document.createElement("span");
         top.className = "squad-picker-top";
         const name = document.createElement("span");
@@ -591,6 +597,8 @@
       $("#pvfm", root).textContent = sel.value;
     };
     const sync = () => {
+      const late = x => Boolean($(".nt.late.on", x.closest("li")));
+      q1.filter(late).forEach(x => { x.checked = false; });
       const on = q1.filter(x => x.checked).map(x => x.value), slots = $$("[data-slot]", pv);
       slots.forEach(s => { if (s.dataset.pid && !on.includes(s.dataset.pid)) put(s, ""); });
       const placed = new Set(slots.map(s => s.dataset.pid).filter(Boolean));
@@ -605,6 +613,7 @@
       chips.innerHTML = "";
       q1.filter(x => !placed.has(x.value)).forEach(x => {
         const c = document.createElement("span"); c.className = "bch";
+        c.toggleAttribute("data-unavailable", late(x));
         c.innerHTML = `<i class="pos ${x.dataset.pos}">${x.dataset.pos}</i><b class="tk"></b>`;
         $(".tk", c).textContent = x.dataset.name; c.dataset.pid = x.value; c.dataset.pp = prefs(x.value).join(",");
         chips.append(c);
@@ -644,6 +653,7 @@
     };
     const movePreview = (s, t) => {
       const sb = s.matches(".bch");
+      if (s.hasAttribute("data-unavailable") || t?.hasAttribute("data-unavailable")) return;
       if (!t) { if (!sb) { q1Mode.value = "manual"; setQ1(s.dataset.pid, false); sync(); saveDraft(); } return; }
       const tb = t.matches(".bch");
       if (sb && tb) return;
@@ -657,10 +667,11 @@
     attachPicker(pv, movePreview);
     q1.forEach(x => x.onchange = sync);
     root.addEventListener("note-saved", () => {
-      const partial = q1.length < 15 || $$(".nsel", root).filter(input => !input.value).length < 11 ? "yes" : "no";
-      if (pv.dataset.partial === partial) return;
+      const eligible = q1.filter(input => !$(".nt.late.on", input.closest("li")));
+      const partial = q1.length < 15 || eligible.length < 11 || $$(".nsel", root).filter(input => !input.value).length < 11 ? "yes" : "no";
+      if (pv.dataset.partial !== partial) build();
       pv.dataset.partial = partial;
-      build(); sync();
+      sync();
     });
     if (sel) sel.addEventListener("change", () => { build(); sync(); saveDraft(); });
     if (draft && fm[draft.formation]) {

@@ -301,7 +301,7 @@ def match(mid):
     m = db.get_or_404(Match, mid)
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)
-    keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0)
+    keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0, late=a.note == "late")
                               for i, a in enumerate(attendees)])
     att = sorted(attendees, key=lambda a: (position_order[a.member.position], a.member.nickname.casefold()))
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
@@ -425,7 +425,8 @@ def quarters(mid):
     fmjson = {f: [[[s, GROUP[s]] for s in line] for line in lines] for f, lines in FORMATIONS.items()}
     po = {"GK": 0, "DF": 1, "MF": 2, "FW": 3}  # 멤버 탭 표시: 팀원 → 용병, 각각 포지션 → 이름순 고정
     roster = sorted(att, key=lambda a: (a.member.is_guest, po.get(a.member.position, 9), a.member.nickname))
-    players = [Player(a.member_id, a.member.position, i, leave=a.leave or 0) for i, a in enumerate(att)]
+    players = [Player(a.member_id, a.member.position, i, leave=a.leave or 0, late=a.note == "late")
+               for i, a in enumerate(att)]
     partial = partial_lineup(players)
     keeper = starting_keeper(players)
     pending_totals = session.pop("quarter_totals_" + str(mid), None)
@@ -534,7 +535,8 @@ def do_assign(mid):
                 abort(400)
             totals[a.member_id] = int(value)
     players = [Player(a.member_id, a.member.position, i, a.member.prefs,
-                      a.leave or 0, attended.get(a.member_id, 0), a.member.nickname) for i, a in enumerate(att)]
+                      a.leave or 0, attended.get(a.member_id, 0), a.member.nickname,
+                      late=a.note == "late") for i, a in enumerate(att)]
     fslots = {s for line in FORMATIONS[m.formation] for s in line}
     pinned = {}
     for row in QuarterAssignment.query.filter_by(match_id=mid, pinned=True):

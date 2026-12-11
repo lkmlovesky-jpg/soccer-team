@@ -116,13 +116,13 @@
 {% if admin %}
 <section class="card">
   <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small" id="squad-arrival-summary" role="status">선착순 {{ first_come|length }}명 · 지각 {{ att|selectattr('note','equalto','late')|list|length }}명</span></div>
-  <p class="muted small">이름을 누른 순서대로 선착순 번호가 붙어요. 자동 배정은 선착순 → 조퇴 → 일반 → 지각 순으로 1쿼터를 우선 배정합니다.</p>
+  <p class="muted small">이름을 누른 순서대로 선착순 번호가 붙어요. 지각 선수는 자동 배정에서 1쿼터를 쉬고, 이후 최대 2쿼터까지 출전해요.</p>
   <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
   <input type="hidden" name="q1_slots" id="q1slots">
   <input type="hidden" name="q1_mode" value="auto">
   <ul class="arrive">
     {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
-    {% set top11 = [] if m.lineup_cleared else (att|map(attribute='member_id')|list)[:11] %}
+    {% set top11 = [] if m.lineup_cleared else (att|rejectattr('note', 'equalto', 'late')|map(attribute='member_id')|list)[:11] %}
     {% for a in roster %}
     <li data-note-url="{{ url_for('views.set_note', mid=m.id, member_id=a.member_id) }}" data-note-player="{{ a.member_id }}" data-note-name="{{ a.member.nickname }}">
       <input type="checkbox" name="q1" value="{{ a.member_id }}" class="q1" autocomplete="off" hidden
@@ -162,7 +162,7 @@
       <select name="quarter_total_{{ a.member_id }}">
         <option value="">자동</option>
         <option value="2" {{ 'selected' if count == 2 }}>2쿼터 출전</option>
-        <option value="3" {{ 'selected' if count == 3 }}>3쿼터 출전</option>
+        <option value="3" {{ 'disabled' if a.note == 'late' else 'selected' if count == 3 }}>3쿼터 출전</option>
       </select>
       {% endif %}
     </label>
