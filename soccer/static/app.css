@@ -517,6 +517,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 body.locked{position:fixed;left:0;right:0;width:100%}
 dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:519px){.sheet[open]{position:fixed;top:max(5svh,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;margin:0;width:auto;max-width:none;max-height:calc(95svh - 12px);border-radius:18px}}
+#attendance-leave[open]{position:fixed;inset:0;margin:auto;width:calc(100% - 16px);max-width:480px;height:fit-content;max-height:calc(100svh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:18px;padding-bottom:16px}
 .matchup{padding-block:4px}
 .matchup-sticker{display:inline-grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;max-width:min(100%,300px);padding:7px 10px;border-radius:10px;background:var(--y);color:#13201a;transform:rotate(-2deg);box-shadow:3px 3px 0 #0004}
 .matchup-vs{padding:5px 6px;background:#13201a;color:var(--y);border-radius:5px;font:19px/1 "Black Han Sans",sans-serif}

@@ -9,6 +9,11 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
+MVP_CARD_VERSION = 4
+MVP_SHARE_HEIGHT = 400
+MVP_QUARTERS_TOP = 449
+MVP_QUARTER_HEADER = 43
+MVP_EVENT_ROW = 28
 
 
 def share_version(match, team_name, notice=False):
@@ -72,50 +77,77 @@ def render(m, team, n, today=None, *, notice=False):
     return buf.getvalue()
 
 
-def mvp_height(scorers, assists, participants):
-    return 475 + 27 * max(1, len(scorers), len(assists)) + 28 * max(1, (len(participants) + 3) // 4)
+def _quarter_height(events):
+    return MVP_QUARTER_HEADER + MVP_EVENT_ROW * max(1, len(events)) + 16
 
 
-def render_mvp(m, team, winners, ours, theirs, scorers=(), assists=(), participants=()):
+def mvp_height(quarters, participants):
+    return (MVP_QUARTERS_TOP + sum(_quarter_height(events) for events in quarters)
+            + 68 + 28 * max(1, (len(participants) + 3) // 4))
+
+
+def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False):
     """MVP 결과 카드. winners: [(이름, 표수)]"""
-    img = Image.new("RGB", (800, mvp_height(scorers, assists, participants)), INK)
+    height = MVP_SHARE_HEIGHT if preview else mvp_height(quarters, participants)
+    img = Image.new("RGB", (800, height), INK)
     d = ImageDraw.Draw(img)
-    d.ellipse([520, -160, 920, 240], outline=Y, width=5)
-    head = _f("BlackHanSans-Regular.ttf", 28)
-    dt = m.date_time
-    vs = f" vs {m.opponent}" if getattr(m, "opponent", None) else ""
-    top = f"{team}{vs}  {dt.month}/{dt.day} ({WEEK[dt.weekday()]})"
-    d.text((40, 32), top, font=_fit(d, top, "BlackHanSans-Regular.ttf", 28, 560), fill=Y)
-    d.text((40, 84), "오늘의 MVP", font=_f("BlackHanSans-Regular.ttf", 44), fill=W)
-    names = ", ".join(n for n, _ in winners) or "투표 없음"
-    d.text((40, 150), names, font=_fit(d, names, "BlackHanSans-Regular.ttf", 96, 700), fill=Y)
-    if winners:
-        sub = f"{winners[0][1]}표" + (", 공동 MVP" if len(winners) > 1 else "")
-        d.text((44, 270), sub, font=_f("NanumGothic-Bold.ttf", 30), fill=W)
-    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
-    foot = _f("NanumGothic-Bold.ttf", 28)
-    d.text((40, 352), f"스코어 {ours} : {theirs}", font=foot, fill=W)
-    t2 = "기록 보러 가기 ›"
-    d.text((760 - d.textlength(t2, font=foot), 352), t2, font=foot, fill=Y)
+    display = "BlackHanSans-Regular.ttf"
     label = _f("NanumGothic-Bold.ttf", 22)
     body = _f("NanumGothic-Bold.ttf", 19)
+    muted = (204, 222, 212)
+    dt = m.date_time
+    d.ellipse((768, -140, 1088, 228), outline=Y, width=5)
 
-    def cell(x, y, value, width):
-        if d.textlength(value, font=body) > width:
-            while value and d.textlength(value + "…", font=body) > width:
+    def cell(x, y, value, width, font=body, *, anchor="lt", fill=W):
+        if d.textlength(value, font=font) > width:
+            suffix = "..."
+            while value and d.textlength(value + suffix, font=font) > width:
                 value = value[:-1]
-            value += "…"
-        d.text((x, y), value, font=body, fill=W)
+            value += suffix
+        d.text((x, y), value, font=font, anchor=anchor, fill=fill)
 
-    d.text((40, 406), "득점", font=label, fill=Y)
-    d.text((412, 406), "도움", font=label, fill=Y)
-    for x, entries in ((40, scorers), (412, assists)):
-        for i, value in enumerate(entries or ["기록 없음"]):
-            cell(x, 438 + 27 * i, value, 340)
-    roster_y = 448 + 27 * max(1, len(scorers), len(assists))
-    d.text((40, roster_y), f"참가 선수 {len(participants)}명", font=label, fill=Y)
-    for i, name in enumerate(participants or ["등록된 참가 선수 없음"]):
-        cell(40 + 180 * (i % 4), roster_y + 31 + 28 * (i // 4), name, 172 if participants else 720)
+    d.text((40, 35), "경기 결과", font=label, anchor="lt", fill=Y)
+    d.text((760, 35), f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})", font=label, anchor="rt", fill=muted)
+    score = f"{ours} : {theirs}"
+    cell(400, 144 if preview else 128, score, 218, _fit(d, score, display, 68, 218), anchor="mm")
+    home, away = team or "우리 팀", m.opponent or "상대 팀"
+    if preview:
+        for x, name in ((298, home), (502, away)):
+            cell(x, 77, name, 155, _fit(d, name, display, 26, 155), anchor="mm")
+        d.text((400, 77), "vs", font=body, anchor="mm", fill=muted)
+    else:
+        for x, name in ((154, home), (646, away)):
+            cell(x, 128, name, 220, _fit(d, name, display, 34, 220), anchor="mm")
+
+    d.line((40, 190, 760, 190), fill=(67, 98, 81), width=2)
+    mvp_label = "공동 MVP" if len(winners) > 1 else "오늘의 MVP"
+    if winners:
+        mvp_label += f" · {winners[0][1]}표"
+    d.text((400, 225), mvp_label, font=label, anchor="mt", fill=W)
+    names = ", ".join(n for n, _ in winners) or "투표 없음"
+    name_width = 360 if preview else 720
+    cell(400, 268, names, name_width, _fit(d, names, display, 76, name_width), anchor="mt", fill=Y)
+
+    d.line((40, 373, 760, 373), fill=(67, 98, 81), width=2)
+    if not preview:
+        d.text((40, 406), "쿼터별 경기 기록", font=label, fill=Y)
+        quarter_y = MVP_QUARTERS_TOP
+        for quarter, events in enumerate(quarters, 1):
+            scored = sum(kind == "득점" for kind, _, _ in events)
+            d.rounded_rectangle((40, quarter_y, 760, quarter_y + 34), radius=7, fill=(32, 49, 41))
+            d.text((54, quarter_y + 8), f"{quarter}쿼터", font=label, anchor="lt", fill=W)
+            d.text((746, quarter_y + 8), f"{scored} : {len(events) - scored}", font=label, anchor="rt", fill=W)
+            for i, (kind, scorer, assist) in enumerate(events or [("기록 없음", "", "")]):
+                y = quarter_y + MVP_QUARTER_HEADER + MVP_EVENT_ROW * i
+                cell(54, y, kind, 94, fill=muted)
+                cell(158, y, scorer, 270)
+                if assist:
+                    cell(454, y, f"도움 {assist}", 292, fill=muted)
+            quarter_y += _quarter_height(events)
+        roster_y = quarter_y + 12
+        d.text((40, roster_y), f"참가 선수 {len(participants)}명", font=label, fill=Y)
+        for i, name in enumerate(participants or ["등록된 참가 선수 없음"]):
+            cell(40 + 180 * (i % 4), roster_y + 31 + 28 * (i // 4), name, 172 if participants else 720)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

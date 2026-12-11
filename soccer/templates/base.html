@@ -12,8 +12,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ mvp_preview.date_time|kday }} 경기 MVP 결과">
 <meta property="og:description" content="{{ mvp_preview.place }} · 득점·도움 및 참가 선수">
-<meta property="og:image" content="{{ url_for('views.mvp_card', mid=mvp_preview.id, v=mvp_version, _external=True, _scheme='https') }}">
-<meta property="og:image:width" content="800">
+<meta property="og:image" content="{{ url_for('views.mvp_card', mid=mvp_preview.id, preview=1, v=mvp_version, _external=True, _scheme='https') }}">
+<meta property="og:image:width" content="800"><meta property="og:image:height" content="400">
 {% elif ogm %}{% set schedule_notice = 1 if request.args.get('notice') and ogm.schedule_revision else none %}<meta property="og:type" content="website">
 <meta property="og:title" content="{{ ('[참석 재투표] 다시 투표해 주세요' if ogm.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요') if schedule_notice else ogm.date_time|kdate ~ ' 경기 투표' }}">
 <meta property="og:description" content="{{ ogm.place }}{{ ' · ' ~ ogm.address if ogm.address }}">
