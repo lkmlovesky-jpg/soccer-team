@@ -34,7 +34,7 @@
   <div class="side">
     {% if x.cancelled %}<em class="dd match-cancelled">취소</em>{% else %}
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
-    <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'참석','absent':'불참'}.get(mine.get(x.id), '미투표') }}</span>
+    <span class="my {{ mine.get(x.id, 'none') }}">{{ {'attend':'내 투표 · 참석','absent':'내 투표 · 불참'}.get(mine.get(x.id), '참석 미응답') }}</span>
     <span class="small"><b>{{ cnt.get(x.id, 0) }}</b>/{{ x.max_attend }}</span>
     {% endif %}
   </div>

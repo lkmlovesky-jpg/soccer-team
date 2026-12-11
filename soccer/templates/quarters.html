@@ -23,7 +23,7 @@
 {% if admin %}
 <section class="card pub {{ 'on' if m.lineup_published }}">
   <div class="row between">
-    <div><b>{{ '라인업 공개 중' if m.lineup_published else '라인업 비공개' }}</b>
+    <div><b>{{ '라인업 공개 중' if m.lineup_published else '배정 저장됨' }}</b>
       <p class="muted small">{{ '팀원 모두 볼 수 있어요' if m.lineup_published else '배정은 저장됐어요. 공개하면 팀원도 볼 수 있어요.' }}</p></div>
     <form method="post" action="{{ url_for('views.publish', mid=m.id) }}"><button class="btn sm {{ 'ghost' if m.lineup_published }}">{{ '비공개로' if m.lineup_published else '공개하기' }}</button></form>
   </div>
@@ -39,7 +39,7 @@
   <details class="more squad-pins" {{ "open" if request.args.get("pins") == q|string }}>
     {% set pin_count = by_q[q].values()|selectattr('pinned')|list|length %}
     <summary>포지션 고정<span data-pin-count>{% if pin_count %} · {{ pin_count }}명{% endif %}</span></summary>
-    <p class="muted small">선수를 길게 누르거나 아래 버튼으로 고정할 수 있어요. 고정한 자리는 자동 재배정해도 유지돼요.</p>
+    <p class="muted small">포지션 팝업이나 아래 버튼으로 고정할 수 있어요. 고정한 자리는 자동 재배정해도 유지돼요.</p>
 
     {% for slot, assignment in by_q[q].items() %}
     <form class="row between" method="post" action="{{ url_for('views.pin_quarter', mid=m.id, q=q, slot=slot) }}" data-pin-slot="{{ slot }}">
@@ -104,7 +104,7 @@
 <div class="vpane" data-v="members" {{ 'hidden' if show_board }}>
 {% if admin %}
 <section class="card">
-  <h2>참석 {{ n }}명</h2>
+  <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small" id="squad-arrival-summary" role="status">선착순 {{ first_come|length }}명 · 지각 {{ att|selectattr('note','equalto','late')|list|length }}명</span></div>
   <p class="muted small">이름을 누른 순서대로 선착순 번호가 붙어요. 자동 배정은 선착순 → 조퇴 → 일반 → 지각 순으로 1쿼터를 우선 배정합니다.</p>
   <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
   <input type="hidden" name="q1_slots" id="q1slots">
@@ -160,7 +160,7 @@
   {% endif %}
   <div class="row"><label for="fm" class="small"><b>포메이션</b></label>
     <select id="fm" name="formation" class="grow">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-  <button class="btn" {{ 'disabled' if not n }}>{{ '다시 자동 배정' if rows else '쿼터 자동 배정 (1~4쿼터)' }}</button>
+  <button class="btn" {{ 'disabled' if not n }}>{{ '1~4쿼터 다시 자동 배정' if rows else '1~4쿼터 자동 배정' }}</button>
   {% if rows %}<p class="muted small">다시 배정하면 작전판에서 바꾼 자리가 새로 정해져요.</p>{% endif %}
   </form>
 </section>

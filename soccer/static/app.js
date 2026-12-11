@@ -1,5 +1,14 @@
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  $("#team-member-search")?.addEventListener("input", event => {
+    const query = event.target.value.trim().normalize().toLocaleLowerCase("ko");
+    let found = false;
+    $$("[data-roster-name]").forEach(row => {
+      row.hidden = !row.dataset.rosterName.normalize().toLocaleLowerCase("ko").includes(query);
+      found ||= !row.hidden;
+    });
+    $("#team-member-empty").hidden = found;
+  });
   const participantPicker = $("[data-participant-picker]");
   if (participantPicker) participantPicker.addEventListener("change", () => {
     $("[data-participant-count]", participantPicker).textContent = $$('input[name="participant"]:checked', participantPicker).length;
@@ -213,6 +222,11 @@
         noteQueue = request.catch(() => {});
         saved = await request;
         paint(saved);
+        const arrivalSummary = $("#squad-arrival-summary");
+        if (arrivalSummary && saved.first_come) {
+          arrivalSummary.textContent = "선착순 " + Object.keys(saved.first_come).length + "명 · 지각 " +
+            $$(".arrive .nt.late.on").length + "명";
+        }
         if (saved.first_come) $$("[data-note-player]").forEach(memberRow => {
           const button = $(".nt.early", memberRow);
           const number = saved.first_come[memberRow.dataset.notePlayer];
@@ -451,8 +465,12 @@
       sq.replaceChildren(...$(".squad", savedPanel).childNodes);
       $(".squad-pins", panel).replaceChildren(...$(".squad-pins", savedPanel).childNodes);
       recount();
-      feedback.textContent = message ? message.textContent : "";
-      feedback.hidden = !message;
+      feedback.textContent = message ? message.textContent : "배정 저장됨";
+      if (!message && slot) {
+        const updated = $$("[data-slot]", sq).find(position => position.dataset.slot === slot);
+        updated?.classList.add("swap-highlight");
+        setTimeout(() => updated?.classList.remove("swap-highlight"), 1200);
+      }
     } catch (error) {
       feedback.textContent = error.message || "저장을 확인하지 못했어요. 새로고침 후 현재 배정을 확인해 주세요.";
     } finally {
