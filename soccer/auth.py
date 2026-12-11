@@ -20,7 +20,8 @@ def login_required(f):
             g.me = None
             session["next"] = request.path
             mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
-            return redirect(url_for("auth.login", m=mid, v=request.args.get("v"), notice=request.args.get("notice"),
+            mvp = 1 if request.endpoint == "views.record" else None
+            return redirect(url_for("auth.login", m=mid, v=request.args.get("v"), notice=request.args.get("notice"), mvp=mvp,
                                     n=request.args.get("n", type=int)) if mid else url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
             return redirect(url_for("auth.profile"))
@@ -50,7 +51,9 @@ def _sign_in(m):
 def login():
     from .models import Match
     ogm = db.session.get(Match, request.args.get("m", 0, type=int) or 0)
-    return render_template("login.html", dev=app.config["DEV_LOGIN"], ogm=ogm,
+    mvp_preview = ogm if request.args.get("mvp") and ogm and not ogm.cancelled and ogm.status == "done" and not ogm.mvp_open() else None
+    return render_template("login.html", dev=app.config["DEV_LOGIN"], ogm=ogm, mvp_preview=mvp_preview,
+                           mvp_version=request.args.get("v", "mvp-details"),
                            members=Member.query.filter_by(is_guest=False).all())
 
 
