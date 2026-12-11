@@ -182,28 +182,22 @@
   {% if mine %}<div class="vdone {{ mine.vote }}">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}</span>
     <div class="vote-result-actions">
-      {% if can_set_leave %}<button type="button" data-open="attendance-leave">{{ (leave - 1) ~ '쿼터 후 조퇴' if leave else '조퇴 설정' }}</button>{% endif %}
+      {% if can_set_leave %}<button type="button" data-leave-toggle aria-controls="attendance-leave" aria-expanded="false">{{ (leave - 1) ~ '쿼터 후 조퇴' if leave else '조퇴 설정' }}</button>{% endif %}
       <button type="button" onclick="this.closest('.votebar').classList.remove('done'); this.closest('.votebar').querySelector('.vote button:not(:disabled)').focus()">투표 변경</button>
     </div>
   </div>{% endif %}
   {% if can_set_leave %}
-  <dialog class="sheet leave-sheet" id="attendance-leave" aria-labelledby="attendance-leave-title">
-    <div class="row between"><h2 id="attendance-leave-title">조퇴 설정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
-    <p id="attendance-leave-help" class="muted small">선택한 쿼터까지 출전할 수 있어요. 누르면 바로 적용됩니다.</p>
-    <form method="post" class="form" action="{{ url_for('views.vote', mid=m.id) }}">
+  <form method="post" class="leave-controls" id="attendance-leave" aria-labelledby="attendance-leave-title" action="{{ url_for('views.vote', mid=m.id) }}" hidden>
+    <div class="row between"><h2 id="attendance-leave-title">조퇴 설정</h2><button type="button" class="leave-text-button" data-leave-close>닫기</button></div>
       <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
       <input type="hidden" name="vote" value="leave">
-      <div class="leave-options" role="group" aria-labelledby="attendance-leave-title" aria-describedby="attendance-leave-help">
+      <div class="leave-options">
         {% for q in (3, 4) %}
-        <button type="submit" class="poll-choice leave-choice" name="leave" value="{{ q }}" {% if leave == q %}aria-current="true"{% endif %}>
-          <span>{{ q - 1 }}쿼터 후 조퇴</span>
-          {% if leave == q %}<span class="small">현재 설정</span>{% endif %}
-        </button>
+        <button type="submit" class="{{ 'on' if leave == q }}" name="leave" value="{{ q }}" {% if leave == q %}aria-current="true"{% endif %}>{{ q - 1 }}쿼터 후 조퇴</button>
         {% endfor %}
-        {% if leave %}<button type="submit" class="btn ghost" name="leave" value="">조퇴 설정 해제</button>{% endif %}
       </div>
-    </form>
-  </dialog>
+      {% if leave %}<button type="submit" class="leave-text-button leave-clear" name="leave" value="">조퇴 설정 해제</button>{% endif %}
+  </form>
   {% endif %}
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
     <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">

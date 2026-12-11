@@ -90,6 +90,23 @@
     refresh();
   }
   const voteDock = $(".vote-dock");
+  const leaveToggle = $("[data-leave-toggle]");
+  if (leaveToggle) {
+    const form = document.getElementById(leaveToggle.getAttribute("aria-controls"));
+    const card = leaveToggle.closest(".votebar");
+    const setLeaveOpen = open => {
+      form.hidden = !open;
+      card.classList.toggle("leave-open", open);
+      leaveToggle.setAttribute("aria-expanded", String(open));
+      (open ? ($('button[aria-current="true"]', form) || $('button[name="leave"]', form)) : leaveToggle)
+        .focus({ preventScroll: true });
+    };
+    leaveToggle.onclick = () => setLeaveOpen(true);
+    $("[data-leave-close]", form).onclick = () => setLeaveOpen(false);
+    form.addEventListener("keydown", event => {
+      if (event.key === "Escape") setLeaveOpen(false);
+    });
+  }
   if (voteDock && window.ResizeObserver) {
     new ResizeObserver(() => {
       document.documentElement.style.setProperty("--vote-dock-height", voteDock.offsetHeight + "px");
@@ -391,6 +408,7 @@
         const option = document.createElement("button");
         option.type = "button";
         option.className = "poll-choice squad-picker-option";
+        if (player) option.dataset.playerPosition = player.dataset.pp.split(",")[0];
         option.disabled = disabled;
         if (disabled) option.title = "조퇴로 이 쿼터에 출전할 수 없어요.";
         const top = document.createElement("span");
