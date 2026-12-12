@@ -360,6 +360,42 @@ def vote(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+@bp.post("/m/<int:mid>/attendance/absent")
+@perm_required("lineup")
+def mark_absent(mid):
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    back = url_for("views.match", mid=mid)
+    if m.cancelled or m.date_time.date() != _today():
+        flash("취소되지 않은 경기의 당일에만 불참 처리할 수 있어요.")
+        return redirect(back)
+    if request.form.get("schedule_revision", type=int) != m.schedule_revision:
+        flash("경기 일정이 바뀌었어요. 새 일정을 확인해 주세요.")
+        return redirect(back)
+    pid = request.form.get("member_id", type=int)
+    a = db.session.get(Attendance, (mid, pid)) if pid else None
+    if not a or a.member.team_id != m.team_id or a.vote != "attend":
+        flash("현재 참석 명단에 있는 선수만 불참 처리할 수 있어요.")
+        return redirect(back)
+    if Goal.query.filter_by(match_id=mid, deleted_at=None).filter(
+            (Goal.scorer_id == pid) | (Goal.assist_id == pid)).first():
+        flash("이 선수의 득점 또는 도움 기록이 있어요. 경기 기록을 먼저 확인해 주세요.")
+        return redirect(back)
+
+    Attendance.cast(mid, pid, "absent")
+    a.note = a.leave = a.first_come_at = a.arrived_at = None
+    QuarterAssignment.query.filter_by(match_id=mid, member_id=pid).delete()
+    if m.lineup_draft:
+        draft = m.lineup_draft
+        m.lineup_draft = {**draft,
+                          "players": [player for player in draft["players"] if player != pid],
+                          "slots": {slot: player for slot, player in draft["slots"].items() if player != pid}}
+    if m.quarter_totals:
+        m.quarter_totals = {key: value for key, value in m.quarter_totals.items() if key != str(pid)} or None
+    db.session.commit()
+    flash(f"{a.member.nickname} 선수를 불참 처리했어요.")
+    return redirect(url_for("views.match", mid=mid, _anchor="match-attendance"))
+
+
 @bp.post("/m/<int:mid>/guest")
 @login_required
 def add_guest(mid):
@@ -680,9 +716,20 @@ def publish(mid):
 
 
 # ---------- 화면 3: 기록 + MVP ----------
+def _mvp_ballots(mid):
+    attending = db.session.query(Attendance.member_id).filter_by(match_id=mid, vote="attend")
+    return MvpVote.query.filter(MvpVote.match_id == mid, MvpVote.voter_id.in_(attending),
+                                MvpVote.candidate_id.in_(attending))
+
+
+def _mvp_tally(mid):
+    return dict(_mvp_ballots(mid).with_entities(MvpVote.candidate_id, func.count())
+                .group_by(MvpVote.candidate_id).all())
+
+
 def _mvp_winners(mid):
     """[(member_id, 표수)] 최다 득표자 (동점이면 공동 MVP)."""
-    t = db.session.query(MvpVote.candidate_id, func.count()).filter_by(match_id=mid).group_by(MvpVote.candidate_id).all()
+    t = _mvp_tally(mid).items()
     top = max((c for _, c in t), default=0)
     return [(pid, c) for pid, c in t if c == top and top]
 
@@ -772,9 +819,17 @@ def record(mid):
     lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
               for q in range(1, 5)}
     ours = sum(1 for x in goals if x.kind == "goal")
-    tally = dict(db.session.query(MvpVote.candidate_id, func.count())
-                 .filter_by(match_id=mid).group_by(MvpVote.candidate_id).all())
+    tally = _mvp_tally(mid)
+    attending_ids = {a.member_id for a in att}
+    mvp_voting_complete = False
+    if (not m.cancelled and m.status == "done" and m.date_time.date() == _today()
+            and g.me.team_id == m.team_id and g.me.can("lineup") and len(attending_ids) > 1):
+        eligible = {a.member_id for a in att if not a.member.is_guest and a.member.is_active}
+        mvp_voting_complete = bool(eligible) and _mvp_ballots(mid).filter(
+            MvpVote.voter_id.in_(eligible)).count() == len(eligible)
     my_vote = db.session.get(MvpVote, (mid, g.me.id))
+    if my_vote and not {g.me.id, my_vote.candidate_id} <= attending_ids:
+        my_vote = None
     can_manage_participants = (g.me.can("lineup") and m.team_id == g.me.team_id and not m.cancelled
                                and m.status != "done" and m.date_time.date() < _today())
     participants = Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) \
@@ -798,7 +853,7 @@ def record(mid):
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
-                           can_vote=any(a.member_id == g.me.id for a in att),
+                           can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
                            mvp_quarter_height=mvp_quarter_height,
@@ -964,12 +1019,19 @@ def mvp_card(mid):
 @bp.post("/m/<int:mid>/mvp")
 @login_required
 def mvp(mid):
-    m = db.get_or_404(Match, mid)
-    cid = int(request.form["candidate_id"])
-    voter = db.session.get(Attendance, (mid, g.me.id))
-    if not m.mvp_open() or cid == g.me.id or not voter or voter.vote != "attend":
-        flash("MVP 투표가 마감됐어요." if not m.mvp_open() else "이 경기 참석자만 투표할 수 있어요.") if cid != g.me.id else None
-        return redirect(url_for("views.record", mid=mid) + "#mvp")
+    m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    cid = request.form.get("candidate_id", type=int)
+    back = url_for("views.record", mid=mid, _anchor="mvp")
+    if m.cancelled or not m.mvp_open():
+        flash("MVP 투표가 마감됐어요.")
+        return redirect(back)
+    if not cid or cid == g.me.id:
+        return redirect(back)
+    attending = Attendance.query.filter(Attendance.match_id == mid, Attendance.vote == "attend",
+                                        Attendance.member_id.in_([g.me.id, cid])).count()
+    if attending != 2:
+        flash("이 경기 참석자만 MVP 투표에 참여할 수 있어요.")
+        return redirect(back)
     v = db.session.get(MvpVote, (mid, g.me.id)) or MvpVote(match_id=mid, voter_id=g.me.id)
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
     db.session.add(v)

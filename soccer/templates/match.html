@@ -84,7 +84,7 @@
 {% if m.lineup_published and not g.me.can('lineup') %}
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
-<section class="card">
+<section class="card" id="match-attendance">
   {% set target_attendance = team.target_attendance %}
   <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>
     {% if attendance_open %}<span class="muted small">목표 {{ target_attendance }}명 · {{ (target_attendance - n) ~ '명 부족' if n < target_attendance else '달성' }}</span>{% endif %}
@@ -99,6 +99,21 @@
   {% set three_quarters = [44 - 2*n - (2 if full_keeper else 0), 0]|max %}
   <p class="ok small">{% if full_keeper %}GK 4쿼터 1명 · {% endif %}3쿼터 {{ three_quarters }}명 · 2쿼터 {{ n - three_quarters - (1 if full_keeper else 0) }}명 출전 예정</p>
   {% endif %}
+  {% endif %}
+  {% if dday == 0 and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
+  <details class="more">
+    <summary>당일 불참 처리</summary>
+    <form class="form" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}"
+      onsubmit="return confirm(this.elements.member_id.selectedOptions[0].textContent.trim() + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MVP 표는 집계에서 제외됩니다.')">
+      <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
+      <label for="match-absent-member">불참할 선수</label>
+      <select id="match-absent-member" name="member_id" required>
+        <option value="" selected disabled>선수 선택</option>
+        {% for a in att %}<option value="{{ a.member_id }}">{{ a.member.nickname }}{% if a.member.is_guest %} (용병){% endif %}</option>{% endfor %}
+      </select>
+      <button class="btn sm ghost">불참 처리</button>
+    </form>
+  </details>
   {% endif %}
   {% set gs = att|selectattr('member.is_guest')|list %}
   <p class="glabel small"><b>팀원 {{ n - gs|length }}명</b></p>
