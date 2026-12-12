@@ -34,6 +34,7 @@ button,input,select{font:inherit;color:inherit}
 .btn:active{transform:translateY(1px)}
 .btn.sm{width:auto;padding:10px 16px;min-height:44px}
 .btn.kakao{background:var(--kk);color:#191600}
+.record-share-actions{display:grid;gap:8px}
 .result-share-preview:not([open]){display:none}
 .result-share-preview[open]{display:grid;gap:12px}
 .result-share-preview img{display:block;width:100%;max-height:50svh;object-fit:contain;border-radius:10px;background:var(--g2)}
