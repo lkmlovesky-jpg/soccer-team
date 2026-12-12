@@ -435,13 +435,24 @@ details.more > .row h2{display:none}
 
 .notes{display:flex;justify-content:flex-end;gap:4px}
 .absence-button{border:1px solid var(--r);border-radius:999px;padding:0 9px;background:transparent;color:var(--r);font-size:12px;cursor:pointer;white-space:nowrap}
+.roster-leave-label{display:none}
 @media(max-width:440px){
-  .arrive.manages-absence li{column-gap:4px}
-  .arrive.manages-absence .notes :is(button,select){padding-inline:5px}
-  .arrive.manages-absence .notes button{min-width:44px}
-  .arrive.manages-absence .nsel{width:90px}
-  .arrive.manages-absence .name-select{gap:2px;padding-inline:2px}
-  .arrive.manages-absence .name-select span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .arrive.manages-absence li{gap:4px;align-items:start}
+  .arrive.manages-absence li > .pos{margin-top:11px}
+  .arrive.manages-absence .notes{gap:3px}
+  .arrive.manages-absence .notes button{min-width:44px;padding-inline:4px}
+  .arrive.manages-absence .name-select{padding-inline:1px;gap:2px;white-space:nowrap}
+  .arrive.manages-absence .name-select span:first-child{overflow:hidden;text-overflow:ellipsis}
+  .arrive.manages-absence .arrival-number{min-width:17px}
+  .arrive.manages-absence .roster-leave{display:grid;position:relative;width:60px}
+  .arrive.manages-absence .roster-leave .nsel{width:100%;padding-inline:4px;appearance:none;color:transparent}
+  .arrive.manages-absence .roster-leave .nsel option{color:var(--ink);background:var(--card)}
+  .arrive.manages-absence .roster-leave-label{display:grid;position:absolute;inset:0;place-items:center;pointer-events:none;color:var(--ink);font-size:12px}
+  .roster-leave-label::before{content:"조퇴 ▾"}
+  .roster-leave:has(option[value="2"]:checked) .roster-leave-label::before{content:"1쿼터 ▾"}
+  .roster-leave:has(option[value="3"]:checked) .roster-leave-label::before{content:"2쿼터 ▾"}
+  .roster-leave:has(option[value="4"]:checked) .roster-leave-label::before{content:"3쿼터 ▾"}
+  .arrive.manages-absence .roster-leave:has(.nsel.on) .roster-leave-label{color:#fff;font-weight:700}
 }
 .arrive-player{display:grid;justify-items:start;min-width:0}
 .arrive .name-select{display:inline-flex;gap:4px;align-items:center;max-width:100%;min-height:44px;padding:4px 6px;border:2px solid transparent;border-radius:8px;white-space:normal;text-align:left;font-size:14px;font-weight:700}
