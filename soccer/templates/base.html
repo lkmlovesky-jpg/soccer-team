@@ -8,7 +8,14 @@
 <meta name="apple-mobile-web-app-title" content="{{ team.name }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icon-180.png') }}">
 <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icon-192.png') }}">
-{% if mvp_preview %}
+{% set vote_preview = mvp_vote_preview or (m if request.endpoint == 'views.record' and request.args.get('mvp') == 'vote' and mvp_open and not m.cancelled else none) %}
+{% if vote_preview %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ vote_preview.date_time|kday }} 경기 MVP 투표">
+<meta property="og:description" content="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요.">
+<meta property="og:image" content="{{ url_for('static', filename='icon-512.png', _external=True, _scheme='https') }}">
+<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+{% elif mvp_preview %}
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ mvp_preview.date_time|kday }} 경기 MVP 결과">
 <meta property="og:description" content="{{ mvp_preview.place }} · 득점·도움 및 참가 선수">
