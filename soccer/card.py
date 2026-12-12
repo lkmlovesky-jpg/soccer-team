@@ -11,7 +11,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 14
+MVP_CARD_VERSION = 15
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -156,12 +156,12 @@ def render_mvp_summary(match, team, podium, ours, theirs):
     return buf.getvalue()
 
 
-RESULT_RECAP_TOP_HEIGHT = 360
+RESULT_RECAP_QUARTERS_Y = 405
 MVP_STANDALONE_HEIGHT = 724
 
 
 def result_recap_height(quarters):
-    return max(MVP_STANDALONE_HEIGHT, RESULT_RECAP_TOP_HEIGHT + quarter_share_height(quarters) + 24)
+    return max(MVP_STANDALONE_HEIGHT, RESULT_RECAP_QUARTERS_Y + _quarter_rows_height(quarters) + 32)
 
 
 def render_result_recap(match, team, ours, theirs, quarters):
@@ -176,17 +176,16 @@ def render_result_recap(match, team, ours, theirs, quarters):
     label_font = _f("NanumGothic-Bold.ttf", 23)
     draw.text((736, 66), f"{date.month}월 {date.day}일 ({WEEK[date.weekday()]})",
               font=label_font, fill=theme.muted, anchor="rt")
+    team_color = theme.line if variant == 1 else theme.text
+    score_color = theme.line if variant == 1 else theme.accent
     for x, name, score in ((218, team or "우리 팀", ours), (582, match.opponent or "상대 팀", theirs)):
         draw.rounded_rectangle((x - 144, 116, x + 144, 305), radius=12, fill=theme.panel, outline=theme.line)
-        _podium_text(draw, x, 139, name, 252, 31, theme.text)
-        _podium_text(draw, x, 196, str(score), 240, 94, theme.accent)
+        _podium_text(draw, x, 139, name, 252, 31, team_color)
+        _podium_text(draw, x, 196, str(score), 240, 94, score_color)
     draw.line((383, 229, 417, 229), fill=theme.muted, width=4)
 
-    with Image.open(io.BytesIO(render_quarter_share(
-        match, team, quarters, height=height - RESULT_RECAP_TOP_HEIGHT
-    ))) as details:
-        # Keep the recap's continuous outer border around both sections.
-        image.paste(details.crop((26, 22, 774, details.height - 20)), (26, RESULT_RECAP_TOP_HEIGHT))
+    draw.text((40, 355), "쿼터별 기록", font=title_font, fill=theme.accent, anchor="lt")
+    _draw_quarter_rows(draw, quarters, theme, variant, RESULT_RECAP_QUARTERS_Y, show_score=True)
     buf = io.BytesIO()
     image.save(buf, "PNG", optimize=True)
     return buf.getvalue()
@@ -396,8 +395,12 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
     return buf.getvalue()
 
 
+def _quarter_rows_height(quarters):
+    return sum(40 + 30 * len(list(_share_event_lines(events, goals_only=True))) for events in quarters)
+
+
 def quarter_share_height(quarters):
-    return 114 + sum(40 + 30 * len(list(_share_event_lines(events, goals_only=True))) for events in quarters)
+    return 114 + _quarter_rows_height(quarters)
 
 
 def render_quarter_share(m, team, quarters, *, height=None):
@@ -409,19 +412,24 @@ def render_quarter_share(m, team, quarters, *, height=None):
     d.text((760, 39), f"{m.date_time.month}월 {m.date_time.day}일", font=label, anchor="rt", fill=theme.muted)
     matchup = f"{team or '우리 팀'} vs {m.opponent or '상대 팀'}"
     d.text((40, 76), matchup, font=_fit(d, matchup, "NanumGothic-Bold.ttf", 22, 720), anchor="lt", fill=theme.muted)
-    y = 108
+    _draw_quarter_rows(d, quarters, theme, variant, 108)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _draw_quarter_rows(d, quarters, theme, variant, y, *, show_score=False):
+    label = _f("NanumGothic-Bold.ttf", 24)
     for quarter, events in enumerate(quarters, 1):
-        scored, _ = quarter_score(events)
+        scored, conceded = quarter_score(events)
+        score = f"{scored} : {conceded}" if show_score else f"{scored}득점"
         d.rounded_rectangle((40, y, 760, y + 34), radius=8, fill=theme.background if variant == 1 else theme.panel, outline=theme.line)
         d.text((54, y + 5), f"{quarter}쿼터", font=label, anchor="lt", fill=theme.accent)
-        d.text((746, y + 5), f"{scored}득점", font=label, anchor="rt", fill=theme.text)
+        d.text((746, y + 5), score, font=label, anchor="rt", fill=theme.text)
         y += 40
         for line in _share_event_lines(events, goals_only=True):
             d.text((54, y), line, font=label, anchor="lt", fill=theme.text)
             y += 30
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
 
 
 def _roster_rows(names):
