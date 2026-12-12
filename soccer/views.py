@@ -766,20 +766,11 @@ def _mvp_winners(mid):
 
 
 def _mvp_podium(tally):
-    groups = {}
-    for member_id, count in tally.items():
-        groups.setdefault(count, []).append(member_id)
-    podium = {}
-    rank = 1
-    for count, member_ids in sorted(groups.items(), reverse=True):
-        if rank > 3:
-            break
-        names = [member.nickname for member in Member.query.filter(Member.id.in_(member_ids))
-                 .order_by(Member.nickname, Member.id)]
-        if names:
-            podium[rank] = (names, count)
-        rank += len(member_ids)
-    return podium
+    if not tally:
+        return {}
+    members = Member.query.filter(Member.id.in_(tally)).all()
+    top = sorted(members, key=lambda member: (-tally[member.id], member.nickname, member.id))[:3]
+    return {rank: ([member.nickname], tally[member.id]) for rank, member in enumerate(top, 1)}
 
 
 def _season(team_id):
@@ -890,6 +881,7 @@ def record(mid):
     mvp_version = None
     mvp_roster_height = 0
     mvp_result_height = 0
+    mvp_recap_height = 0
     mvp_quarter_height = 0
     if mvp_preview:
         details = _mvp_results(goals, att)
@@ -897,6 +889,7 @@ def record(mid):
         mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
         mvp_result_height = card.match_share_height(details[0], roster)
+        mvp_recap_height = card.result_recap_height(details[0])
         mvp_quarter_height = card.quarter_share_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
@@ -908,6 +901,7 @@ def record(mid):
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
+                           mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
                            mvp_quarter_height=mvp_quarter_height,
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
@@ -1065,6 +1059,11 @@ def mvp_card(mid):
                                           us, len(gs) - us, quarters, _mvp_roster(attendees))
         elif request.args.get("quarters") == "1":
             png = card.render_quarter_share(m, team_name, quarters)
+        elif request.args.get("recap") == "1":
+            us = sum(1 for e in gs if e.kind == "goal")
+            png = card.render_result_recap(m, team_name, us, len(gs) - us, quarters)
+        elif request.args.get("podium") == "1":
+            png = card.render_mvp_standalone(m, _mvp_podium(_mvp_tally(mid)))
         elif request.args.get("summary") == "1":
             us = sum(1 for e in gs if e.kind == "goal")
             png = card.render_mvp_summary(m, team_name, _mvp_podium(_mvp_tally(mid)), us, len(gs) - us)

@@ -11,7 +11,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 12
+MVP_CARD_VERSION = 14
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -82,6 +82,28 @@ def _podium_text(d, x, y, value, width, size, color):
     d.text((x, y), value, font=f, anchor="mt", fill=color)
 
 
+def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
+    icon = Image.new("RGBA", (110, 88))
+    d = ImageDraw.Draw(icon)
+    trophy_color = theme.accent
+    if variant == 1:
+        from math import cos, pi, sin
+        burst = [(55 + cos(i * pi / 12) * (52 if i % 2 == 0 else 34),
+                  44 + sin(i * pi / 12) * (42 if i % 2 == 0 else 27)) for i in range(24)]
+        d.polygon(burst, fill=theme.accent, outline=theme.line, width=3)
+        trophy_color = theme.line
+    elif variant == 4:
+        d.ellipse((22, 13, 88, 78), fill="#f4e4ba", outline="#d9b976")
+    d.arc((27, 25, 49, 49), 80, 265, fill=trophy_color, width=3)
+    d.arc((61, 25, 83, 49), 275, 100, fill=trophy_color, width=3)
+    d.polygon([(37, 22), (73, 22), (70, 40), (61, 48), (49, 48), (40, 40)], fill=trophy_color)
+    d.line((55, 47, 55, 58), fill=trophy_color, width=3)
+    d.line((45, 59, 65, 59), fill=trophy_color, width=3)
+    if scale != 1:
+        icon = icon.resize((round(110 * scale), round(88 * scale)), Image.Resampling.LANCZOS)
+    image.paste(icon, (x - icon.width // 2, y - icon.height // 2), icon)
+
+
 def render_mvp_summary(match, team, podium, ours, theirs):
     variant = mvp_card_variant(match)
     img, d, theme = _share_canvas(MVP_SHARE_HEIGHT, variant)
@@ -112,20 +134,7 @@ def render_mvp_summary(match, team, podium, ours, theirs):
                anchor="mm", fill=theme.accent if variant == 3 else score_color)
     d.line((189, 245, 212, 245), fill=score_color, width=4)
 
-    trophy_color = theme.accent
-    if variant == 1:
-        from math import cos, pi, sin
-        burst = [(588 + cos(i * pi / 12) * (52 if i % 2 == 0 else 34),
-                  127 + sin(i * pi / 12) * (42 if i % 2 == 0 else 27)) for i in range(24)]
-        d.polygon(burst, fill=theme.accent, outline=theme.line, width=3)
-        trophy_color = theme.line
-    elif variant == 4:
-        d.ellipse((555, 96, 621, 161), fill="#f4e4ba", outline="#d9b976")
-    d.arc((560, 108, 582, 132), 80, 265, fill=trophy_color, width=3)
-    d.arc((594, 108, 616, 132), 275, 100, fill=trophy_color, width=3)
-    d.polygon([(570, 105), (606, 105), (603, 123), (594, 131), (582, 131), (573, 123)], fill=trophy_color)
-    d.line((588, 130, 588, 141), fill=trophy_color, width=3)
-    d.line((578, 142, 598, 142), fill=trophy_color, width=3)
+    _draw_mvp_trophy(img, 588, 127, theme, variant)
     if not podium:
         d.text((588, 221), "투표 없음", font=title, anchor="mt", fill=theme.muted)
     else:
@@ -144,6 +153,64 @@ def render_mvp_summary(match, team, podium, ours, theirs):
 
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+RESULT_RECAP_TOP_HEIGHT = 360
+MVP_STANDALONE_HEIGHT = 724
+
+
+def result_recap_height(quarters):
+    return max(MVP_STANDALONE_HEIGHT, RESULT_RECAP_TOP_HEIGHT + quarter_share_height(quarters) + 24)
+
+
+def render_result_recap(match, team, ours, theirs, quarters):
+    variant = mvp_card_variant(match)
+    height = result_recap_height(quarters)
+    image, draw, theme = _share_canvas(height, variant)
+    display = "BlackHanSans-Regular.ttf"
+    title_font = _f(display, 36)
+    draw.rounded_rectangle((36, 34, 764, 335), radius=14, fill=theme.background, outline=theme.line)
+    draw.text((62, 57), "경기 결과", font=title_font, fill=theme.accent, anchor="lt")
+    date = match.date_time
+    label_font = _f("NanumGothic-Bold.ttf", 23)
+    draw.text((736, 66), f"{date.month}월 {date.day}일 ({WEEK[date.weekday()]})",
+              font=label_font, fill=theme.muted, anchor="rt")
+    for x, name, score in ((218, team or "우리 팀", ours), (582, match.opponent or "상대 팀", theirs)):
+        draw.rounded_rectangle((x - 144, 116, x + 144, 305), radius=12, fill=theme.panel, outline=theme.line)
+        _podium_text(draw, x, 139, name, 252, 31, theme.text)
+        _podium_text(draw, x, 196, str(score), 240, 94, theme.accent)
+    draw.line((383, 229, 417, 229), fill=theme.muted, width=4)
+
+    with Image.open(io.BytesIO(render_quarter_share(
+        match, team, quarters, height=height - RESULT_RECAP_TOP_HEIGHT
+    ))) as details:
+        # Keep the recap's continuous outer border around both sections.
+        image.paste(details.crop((26, 22, 774, details.height - 20)), (26, RESULT_RECAP_TOP_HEIGHT))
+    buf = io.BytesIO()
+    image.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def render_mvp_standalone(match, podium):
+    variant = mvp_card_variant(match)
+    image, draw, theme = _share_canvas(MVP_STANDALONE_HEIGHT, variant)
+    display = "BlackHanSans-Regular.ttf"
+    draw.text((48, 58), "MVP 시상", font=_f(display, 58), fill=theme.accent, anchor="lt")
+    draw.line((48, 128, 752, 128), fill=theme.line, width=2)
+    _draw_mvp_trophy(image, 400, 243, theme, variant, scale=2.5)
+    if not podium:
+        draw.text((400, 470), "투표 없음", font=_f(display, 42), fill=theme.muted, anchor="mt")
+    for (rank, x, top), (fill, detail) in zip(((2, 151, 428), (1, 400, 390), (3, 649, 460)), theme.steps):
+        names, votes = podium.get(rank, ([], 0))
+        if not names:
+            continue
+        _podium_text(draw, x, top - 40, names[0], 200, 36, theme.text)
+        draw.rounded_rectangle((x - 104, top, x + 104, 611), radius=10, fill=fill, outline=theme.line)
+        draw.line((x - 93, top + 3, x + 93, top + 3), fill=detail, width=5)
+        draw.text((x, (top + 611) // 2), f"{votes}표", font=_f(display, 51), fill=detail, anchor="mm")
+    buf = io.BytesIO()
+    image.save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
 

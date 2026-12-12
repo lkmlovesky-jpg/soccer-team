@@ -61,22 +61,34 @@
     <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
   </div>
   {% if mvp_preview %}
-  {% set result_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
+  {% set result_image = url_for('views.mvp_card', mid=m.id, recap=1, v=mvp_version) %}
+  {% set podium_image = url_for('views.mvp_card', mid=m.id, podium=1, v=mvp_version) %}
+  {% set combined_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
   {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
   {% set quarters_image = url_for('views.mvp_card', mid=m.id, quarters=1, v=mvp_version) %}
-  <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
-  <dialog class="sheet result-share-preview" id="result-share-preview" aria-labelledby="result-share-title">
-    <div class="row between"><h2 id="result-share-title">경기 결과 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
-    <a href="{{ result_image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
-      <img src="{{ result_image }}" loading="lazy" alt="경기 결과, 쿼터별 기록과 참가 명단 공유 이미지">
+  <div class="row" style="flex-wrap:wrap">
+    <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
+    <button type="button" class="btn ghost" data-open="mvp-share-preview">MVP 공유</button>
+    <button type="button" class="btn ghost" data-open="full-share-preview">전체 공유</button>
+  </div>
+  {% for key, label, image, filename, height in [
+    ('result', '경기 결과', result_image, 'match-result.png', mvp_recap_height),
+    ('mvp', 'MVP', podium_image, 'match-mvp.png', mvp_standalone_height),
+    ('full', '전체 기록', combined_image, 'match-full.png', mvp_result_height)
+  ] %}
+  <dialog class="sheet result-share-preview" id="{{ key }}-share-preview" aria-labelledby="{{ key }}-share-title">
+    <div class="row between"><h2 id="{{ key }}-share-title">{{ label }} 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <a href="{{ image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
+      <img src="{{ image }}" loading="lazy" alt="{{ label }} 공유 이미지">
     </a>
-    <button type="button" class="btn kakao" data-share-photo="match-result.png" data-img="{{ result_image }}"
-    data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ mvp_result_height }}"
-    data-title="🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}"
+    <button type="button" class="btn kakao" data-share-photo="{{ filename }}" data-img="{{ image }}"
+    data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ height }}"
+    data-title="{% if key == 'result' %}경기 결과 · 쿼터별 기록{% else %}🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}"
     data-place="{{ team.name }} {{ ours }} : {{ theirs }} {{ m.opponent or '상대 팀' }}" data-btn="기록 보기">카카오톡으로 보내기</button>
     <p data-share-preview-status role="status" class="muted small"></p>
-    <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ result_image }}" download="match-result.png">경기 결과 이미지 저장</a></div>
+    <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ image }}" download="{{ filename }}">{{ label }} 이미지 저장</a></div>
   </dialog>
+  {% endfor %}
   <button type="button" class="btn kakao" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
     data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
     data-place="주 포지션별 전체 명단" data-btn="명단 보기">카카오톡으로 참가 명단 공유</button>
