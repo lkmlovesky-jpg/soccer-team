@@ -639,7 +639,7 @@
       q1.filter(x => !placed.has(x.value)).forEach(x => {
         const c = document.createElement("span"); c.className = "bch";
         c.toggleAttribute("data-unavailable", late(x));
-        c.innerHTML = `<i class="pos ${x.dataset.pos}">${x.dataset.pos}</i><b class="tk"></b>`;
+        c.innerHTML = `<span class="bench-player-name"><i class="pos ${x.dataset.pos}">${x.dataset.pos}</i><b class="tk"></b></span>`;
         $(".tk", c).textContent = x.dataset.name; c.dataset.pid = x.value; c.dataset.pp = prefs(x.value).join(",");
         chips.append(c);
       });

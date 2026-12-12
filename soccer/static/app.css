@@ -435,8 +435,12 @@ details.more > .row h2{display:none}
 .notes{display:flex;justify-content:flex-end;gap:4px}
 .absence-button{border:1px solid var(--r);border-radius:999px;padding:0 9px;background:transparent;color:var(--r);font-size:12px;cursor:pointer;white-space:nowrap}
 @media(max-width:440px){
-  .arrive.manages-absence li{grid-template-columns:auto minmax(0,1fr)}
-  .arrive.manages-absence .notes{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+  .arrive.manages-absence li{column-gap:4px}
+  .arrive.manages-absence .notes :is(button,select){padding-inline:5px}
+  .arrive.manages-absence .notes button{min-width:44px}
+  .arrive.manages-absence .nsel{width:90px}
+  .arrive.manages-absence .name-select{gap:2px;padding-inline:2px}
+  .arrive.manages-absence .name-select span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .arrive-player{display:grid;justify-items:start;min-width:0}
 .arrive .name-select{display:inline-flex;gap:4px;align-items:center;max-width:100%;min-height:44px;padding:4px 6px;border:2px solid transparent;border-radius:8px;white-space:normal;text-align:left;font-size:14px;font-weight:700}
