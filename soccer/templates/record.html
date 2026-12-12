@@ -66,9 +66,12 @@
   {% set combined_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
   {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
   {% set quarters_image = url_for('views.mvp_card', mid=m.id, quarters=1, v=mvp_version) %}
-  <div class="row" style="flex-wrap:wrap">
+  <div class="record-share-actions">
     <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
     <button type="button" class="btn ghost" data-open="mvp-share-preview">MVP 공유</button>
+    <button type="button" class="btn ghost" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
+      data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
+      data-place="주 포지션별 전체 명단" data-btn="명단 보기">참가 명단 공유</button>
     <button type="button" class="btn ghost" data-open="full-share-preview">전체 공유</button>
   </div>
   {% for key, label, image, filename, height in [
@@ -89,9 +92,6 @@
     <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ image }}" download="{{ filename }}">{{ label }} 이미지 저장</a></div>
   </dialog>
   {% endfor %}
-  <button type="button" class="btn kakao" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
-    data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
-    data-place="주 포지션별 전체 명단" data-btn="명단 보기">카카오톡으로 참가 명단 공유</button>
   <button type="button" class="btn kakao" data-share-photo="match-quarters.png" data-img="{{ quarters_image }}"
     data-url="{{ quarters_image }}" data-height="{{ mvp_quarter_height }}" data-title="쿼터별 상세 기록"
     data-place="쿼터별 득점과 도움" data-btn="상세 기록 보기">카카오톡으로 쿼터별 상세 기록 공유</button>
