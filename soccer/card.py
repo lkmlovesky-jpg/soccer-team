@@ -1,6 +1,7 @@
 """카톡 공유용 경기 카드 이미지 (800x400 PNG). 폰트: Black Han Sans, 나눔고딕 (OFL)."""
 import io
 import os
+from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 from textwrap import wrap
@@ -10,11 +11,140 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 11
+MVP_CARD_VERSION = 12
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
 MVP_EVENT_ROW = 28
+
+
+MVP_VOTE_CARD_COUNT = 5
+
+
+def mvp_card_variant(match):
+    if match.mvp_vote_card is None:
+        return (match.id - 1) % MVP_VOTE_CARD_COUNT
+    return match.mvp_vote_card
+
+
+def mvp_vote_image(match):
+    return f"mvp-vote/{mvp_card_variant(match) + 1}.png"
+
+
+@dataclass(frozen=True)
+class ShareTheme:
+    background: str
+    panel: str
+    text: str
+    accent: str
+    line: str
+    muted: str
+    steps: tuple
+
+
+SHARE_THEMES = (
+    ShareTheme("#101f17", "#192e22", "#f7f6ed", "#ffd567", "#425e4e", "#c5d2c8",
+               (("#344749", "#c4dbdb"), ("#493610", "#ffd567"), ("#50382c", "#ecad86"))),
+    ShareTheme("#193825", "#fff1c5", "#fff1c5", "#ffe166", "#09150e", "#d6e9d7",
+               (("#9ac7cc", "#09150e"), ("#f6b93f", "#09150e"), ("#df9666", "#09150e"))),
+    ShareTheme("#111d32", "#172a46", "#e9f3ff", "#8fe7eb", "#365571", "#b9cce3",
+               (("#405679", "#dbe8ff"), ("#756024", "#ffeaa0"), ("#764e48", "#ffe1d0"))),
+    ShareTheme("#292b19", "#222719", "#e9efb7", "#c5ef78", "#4f5935", "#d2dbab",
+               (("#354838", "#d8e9cf"), ("#4b5121", "#e2f58f"), ("#614735", "#f0c69a"))),
+    ShareTheme("#eee9dd", "#f9f6ec", "#17291e", "#98640e", "#d4c9b4", "#46594d",
+               (("#dce4e5", "#4b6268"), ("#fae6ae", "#815509"), ("#f5dfcf", "#834f34"))),
+)
+
+
+def _share_canvas(height, variant):
+    theme = SHARE_THEMES[variant]
+    img = Image.new("RGB", (800, height), theme.background)
+    d = ImageDraw.Draw(img)
+    if variant in (1, 3):
+        dots = "#34513b" if variant == 1 else "#45482e"
+        for x in range(24, 780, 14):
+            for y in range(24, height - 20, 14):
+                d.ellipse((x, y, x + 2, y + 2), fill=dots)
+    elif variant == 2:
+        for x in (65, 91, 119, 684, 710, 738):
+            d.line((x, 16, 400, min(height - 16, 360)), fill="#1a2c47", width=4)
+    d.rounded_rectangle((15, 16, 785, height - 16), radius=16, outline=theme.line, width=2)
+    return img, d, theme
+
+
+def _podium_text(d, x, y, value, width, size, color):
+    face = "BlackHanSans-Regular.ttf"
+    f = _fit(d, value, face, size, width)
+    if d.textlength(value, font=f) > width:
+        while value and d.textlength(value + "…", font=f) > width:
+            value = value[:-1]
+        value += "…"
+    d.text((x, y), value, font=f, anchor="mt", fill=color)
+
+
+def render_mvp_summary(match, team, podium, ours, theirs):
+    variant = mvp_card_variant(match)
+    img, d, theme = _share_canvas(MVP_SHARE_HEIGHT, variant)
+    display = "BlackHanSans-Regular.ttf"
+    regular = "NanumGothic-Bold.ttf"
+    title = _f(display, 28)
+    small = _f(regular, 19)
+    score_color = "#192d20" if variant == 1 else theme.text
+    dt = match.date_time
+
+    if variant == 1:
+        d.polygon([(30, 34), (183, 27), (176, 78), (24, 84)], fill=theme.accent, outline=theme.line, width=3)
+        d.polygon([(36, 133), (362, 126), (348, 316), (30, 326)], fill=theme.panel, outline=theme.line, width=3)
+    else:
+        d.rounded_rectangle((37, 129, 365, 323), radius=11, fill=theme.panel, outline=theme.line)
+    d.text((40, 44), "경기 결과", font=title, anchor="lt", fill=score_color if variant == 1 else theme.accent)
+    d.text((40, 89), f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})", font=small, anchor="lt", fill=theme.muted)
+    d.line((388, 46, 388, 354), fill=theme.line, width=2)
+    d.text((416, 40), "MVP 시상", font=title, anchor="lt", fill=theme.accent)
+    d.line((416, 82, 756, 82), fill=theme.line)
+
+    for x, name, score in ((113, team or "우리 팀", ours), (289, match.opponent or "상대 팀", theirs)):
+        _podium_text(d, x, 160, name, 145, 25, score_color)
+        if variant == 3:
+            d.rounded_rectangle((x - 55, 200, x + 55, 298), radius=5, fill="#10170f", outline="#55683b")
+        score_text = str(score)
+        d.text((x, 246), score_text, font=_fit(d, score_text, display, 88, 135),
+               anchor="mm", fill=theme.accent if variant == 3 else score_color)
+    d.line((189, 245, 212, 245), fill=score_color, width=4)
+
+    trophy_color = theme.accent
+    if variant == 1:
+        from math import cos, pi, sin
+        burst = [(588 + cos(i * pi / 12) * (52 if i % 2 == 0 else 34),
+                  127 + sin(i * pi / 12) * (42 if i % 2 == 0 else 27)) for i in range(24)]
+        d.polygon(burst, fill=theme.accent, outline=theme.line, width=3)
+        trophy_color = theme.line
+    elif variant == 4:
+        d.ellipse((555, 96, 621, 161), fill="#f4e4ba", outline="#d9b976")
+    d.arc((560, 108, 582, 132), 80, 265, fill=trophy_color, width=3)
+    d.arc((594, 108, 616, 132), 275, 100, fill=trophy_color, width=3)
+    d.polygon([(570, 105), (606, 105), (603, 123), (594, 131), (582, 131), (573, 123)], fill=trophy_color)
+    d.line((588, 130, 588, 141), fill=trophy_color, width=3)
+    d.line((578, 142, 598, 142), fill=trophy_color, width=3)
+    if not podium:
+        d.text((588, 221), "투표 없음", font=title, anchor="mt", fill=theme.muted)
+    else:
+        for (rank, x, top), (fill, detail) in zip(((2, 472, 235), (1, 588, 201), (3, 704, 257)), theme.steps):
+            names, votes = podium.get(rank, ([], 0))
+            if names:
+                name = names[0] if len(names) == 1 else f"{names[0]} 외 {len(names) - 1}명"
+                _podium_text(d, x, top - 27, name, 111, 24, theme.text if variant == 1 else detail)
+            d.rounded_rectangle((x - 52, top, x + 52, 324), radius=7,
+                                fill=fill if names else theme.background, outline=theme.line)
+            if names:
+                d.rounded_rectangle((x - 52, top, x + 52, top + 5), radius=2, fill=detail if variant != 1 else theme.accent)
+            votes_text = f"{votes}표" if names else "–"
+            d.text((x, (top + 324) // 2), votes_text, font=_f(display, 29),
+                   anchor="mm", fill=detail if names else theme.muted)
+
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
 
 
 def share_version(match, team_name, notice=False):
@@ -204,24 +334,23 @@ def quarter_share_height(quarters):
 
 
 def render_quarter_share(m, team, quarters):
-    img = Image.new("RGB", (800, quarter_share_height(quarters)), INK)
-    d = ImageDraw.Draw(img)
+    variant = mvp_card_variant(m)
+    img, d, theme = _share_canvas(quarter_share_height(quarters), variant)
     title = _f("BlackHanSans-Regular.ttf", 36)
     label = _f("NanumGothic-Bold.ttf", 24)
-    muted = (204, 222, 212)
-    d.text((40, 30), "쿼터별 상세 기록", font=title, anchor="lt", fill=Y)
-    d.text((760, 39), f"{m.date_time.month}월 {m.date_time.day}일", font=label, anchor="rt", fill=muted)
+    d.text((40, 30), "쿼터별 상세 기록", font=title, anchor="lt", fill=theme.accent)
+    d.text((760, 39), f"{m.date_time.month}월 {m.date_time.day}일", font=label, anchor="rt", fill=theme.muted)
     matchup = f"{team or '우리 팀'} vs {m.opponent or '상대 팀'}"
-    d.text((40, 76), matchup, font=_fit(d, matchup, "NanumGothic-Bold.ttf", 22, 720), anchor="lt", fill=muted)
+    d.text((40, 76), matchup, font=_fit(d, matchup, "NanumGothic-Bold.ttf", 22, 720), anchor="lt", fill=theme.muted)
     y = 108
     for quarter, events in enumerate(quarters, 1):
         scored, _ = quarter_score(events)
-        d.rounded_rectangle((40, y, 760, y + 34), radius=8, fill=(32, 49, 41))
-        d.text((54, y + 5), f"{quarter}쿼터", font=label, anchor="lt", fill=Y)
-        d.text((746, y + 5), f"{scored}득점", font=label, anchor="rt", fill=W)
+        d.rounded_rectangle((40, y, 760, y + 34), radius=8, fill=theme.background if variant == 1 else theme.panel, outline=theme.line)
+        d.text((54, y + 5), f"{quarter}쿼터", font=label, anchor="lt", fill=theme.accent)
+        d.text((746, y + 5), f"{scored}득점", font=label, anchor="rt", fill=theme.text)
         y += 40
         for line in _share_event_lines(events, goals_only=True):
-            d.text((54, y), line, font=label, anchor="lt", fill=W)
+            d.text((54, y), line, font=label, anchor="lt", fill=theme.text)
             y += 30
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
@@ -243,32 +372,30 @@ def mvp_roster_height(roster):
     return max(400, 114 + sum(_roster_group_height(names) for _, names in roster))
 
 
-def render_mvp_roster(roster):
-    img = Image.new("RGB", (800, mvp_roster_height(roster)), INK)
-    d = ImageDraw.Draw(img)
+def render_mvp_roster(roster, variant):
+    img, d, theme = _share_canvas(mvp_roster_height(roster), variant)
     display = "BlackHanSans-Regular.ttf"
     regular = "NanumGothic-Bold.ttf"
     label = _f(regular, 23)
-    muted = (204, 222, 212)
     labels = {"GK": "골키퍼", "DF": "수비수", "MF": "미드필더", "FW": "공격수"}
     count = sum(len(names) for _, names in roster)
-    d.text((40, 34), "참가 선수", font=_f(display, 38), anchor="lt", fill=Y)
-    d.text((760, 45), f"{count}명", font=label, anchor="rt", fill=muted)
+    d.text((40, 34), "참가 선수", font=_f(display, 38), anchor="lt", fill=theme.accent)
+    d.text((760, 45), f"{count}명", font=label, anchor="rt", fill=theme.muted)
     y = 90
     for position, names in roster:
-        d.line((40, y, 760, y), fill=(67, 98, 81), width=2)
-        d.text((40, y + 13), position, font=_f(display, 26), anchor="lt", fill=Y)
-        d.text((40, y + 42), labels[position], font=_f(regular, 17), anchor="lt", fill=muted)
+        d.line((40, y, 760, y), fill=theme.line, width=2)
+        d.text((40, y + 13), position, font=_f(display, 26), anchor="lt", fill=theme.accent)
+        d.text((40, y + 42), labels[position], font=_f(regular, 17), anchor="lt", fill=theme.muted)
         row_y = y + 15
         for row, height in _roster_rows(names):
             for column, lines in enumerate(row):
                 for i, line in enumerate(lines):
                     x = 190 + 190 * column
-                    d.text((x, row_y + 26 * i), line, font=label, anchor="lt", fill=W)
+                    d.text((x, row_y + 26 * i), line, font=label, anchor="lt", fill=theme.text)
             row_y += height
         y += _roster_group_height(names)
     if not roster:
-        d.text((40, 120), "등록된 참가 선수 없음", font=label, anchor="lt", fill=muted)
+        d.text((40, 120), "등록된 참가 선수 없음", font=label, anchor="lt", fill=theme.muted)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

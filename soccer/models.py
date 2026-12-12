@@ -96,6 +96,7 @@ class Team(db.Model):
     """멀티팀 확장(수익화) 대비. MVP는 팀 1개."""
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
+    next_mvp_vote_card = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
     target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -150,6 +151,7 @@ class Match(db.Model):
     date_time = db.Column(db.DateTime, nullable=False)
     place = db.Column(db.String(100), nullable=False)
     opponent = db.Column(db.String(40))  # 상대팀 이름
+    mvp_vote_card = db.Column(db.Integer)
     mvp_state = db.Column(db.String(10))  # MVP 투표: None 자동(경기 당일 밤 마감) / closed 수동 마감 / open 수동 재개
 
     def mvp_deadline(self):

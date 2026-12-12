@@ -1,7 +1,7 @@
 import os
 from datetime import timedelta
 from flask import Flask, g, jsonify, url_for
-from .card import share_version
+from .card import mvp_vote_image, share_version
 from .models import db, Team, Member, auto_migrate, import_dues_history
 
 WEEK = "월화수목금토일"
@@ -10,6 +10,7 @@ WEEK = "월화수목금토일"
 def create_app(config="config.Config"):
     app = Flask(__name__)
     app.jinja_env.globals["share_version"] = share_version
+    app.jinja_env.globals["mvp_vote_image"] = mvp_vote_image
     app.config.from_object(config)
     app.config.setdefault("DEV_LOGIN", os.getenv("DEV_LOGIN") == "1")
     app.permanent_session_lifetime = timedelta(days=90)
