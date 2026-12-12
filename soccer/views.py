@@ -889,7 +889,7 @@ def record(mid):
         roster = _mvp_roster(att)
         mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
-        mvp_result_height = card.MVP_SHARE_HEIGHT
+        mvp_result_height = card.match_share_height(details[0], roster)
         mvp_quarter_height = card.quarter_share_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
@@ -1052,7 +1052,11 @@ def mvp_card(mid):
         gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
         quarters, participants = _mvp_results(gs, attendees)
         team_name = t.name if t else ""
-        if request.args.get("quarters") == "1":
+        if request.args.get("combined") == "1":
+            us = sum(1 for e in gs if e.kind == "goal")
+            png = card.render_match_share(m, team_name, _mvp_podium(_mvp_tally(mid)),
+                                          us, len(gs) - us, quarters, _mvp_roster(attendees))
+        elif request.args.get("quarters") == "1":
             png = card.render_quarter_share(m, team_name, quarters)
         elif request.args.get("summary") == "1":
             us = sum(1 for e in gs if e.kind == "goal")

@@ -61,14 +61,14 @@
     <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
   </div>
   {% if mvp_preview %}
-  {% set result_image = url_for('views.mvp_card', mid=m.id, preview=1, summary=1, v=mvp_version) %}
+  {% set result_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
   {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
   {% set quarters_image = url_for('views.mvp_card', mid=m.id, quarters=1, v=mvp_version) %}
   <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
   <dialog class="sheet result-share-preview" id="result-share-preview" aria-labelledby="result-share-title">
     <div class="row between"><h2 id="result-share-title">경기 결과 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <a href="{{ result_image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
-      <img src="{{ result_image }}" loading="lazy" alt="경기 결과 공유 이미지">
+      <img src="{{ result_image }}" loading="lazy" alt="경기 결과, 쿼터별 기록과 참가 명단 공유 이미지">
     </a>
     <button type="button" class="btn kakao" data-share-photo="match-result.png" data-img="{{ result_image }}"
     data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ mvp_result_height }}"

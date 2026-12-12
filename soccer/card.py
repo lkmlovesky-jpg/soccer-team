@@ -333,9 +333,9 @@ def quarter_share_height(quarters):
     return 114 + sum(40 + 30 * len(list(_share_event_lines(events, goals_only=True))) for events in quarters)
 
 
-def render_quarter_share(m, team, quarters):
+def render_quarter_share(m, team, quarters, *, height=None):
     variant = mvp_card_variant(m)
-    img, d, theme = _share_canvas(quarter_share_height(quarters), variant)
+    img, d, theme = _share_canvas(height or quarter_share_height(quarters), variant)
     title = _f("BlackHanSans-Regular.ttf", 36)
     label = _f("NanumGothic-Bold.ttf", 24)
     d.text((40, 30), "쿼터별 상세 기록", font=title, anchor="lt", fill=theme.accent)
@@ -372,8 +372,8 @@ def mvp_roster_height(roster):
     return max(400, 114 + sum(_roster_group_height(names) for _, names in roster))
 
 
-def render_mvp_roster(roster, variant):
-    img, d, theme = _share_canvas(mvp_roster_height(roster), variant)
+def render_mvp_roster(roster, variant, *, height=None):
+    img, d, theme = _share_canvas(height or mvp_roster_height(roster), variant)
     display = "BlackHanSans-Regular.ttf"
     regular = "NanumGothic-Bold.ttf"
     label = _f(regular, 23)
@@ -398,4 +398,40 @@ def render_mvp_roster(roster, variant):
         d.text((40, 120), "등록된 참가 선수 없음", font=label, anchor="lt", fill=theme.muted)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+MATCH_SHARE_PANEL_WIDTH = 392
+MATCH_SHARE_GAP = 16
+
+
+def match_share_panel_height(quarters, roster):
+    return max(quarter_share_height(quarters) + 24, mvp_roster_height(roster))
+
+
+def match_share_height(quarters, roster):
+    return MVP_SHARE_HEIGHT + MATCH_SHARE_GAP + round(
+        match_share_panel_height(quarters, roster) * MATCH_SHARE_PANEL_WIDTH / 800
+    )
+
+
+def render_match_share(match, team, podium, ours, theirs, quarters, roster):
+    variant = mvp_card_variant(match)
+    theme = SHARE_THEMES[variant]
+    panel_height = match_share_panel_height(quarters, roster)
+    height = match_share_height(quarters, roster)
+    image = Image.new("RGB", (800, height), theme.background)
+    lower_y = MVP_SHARE_HEIGHT + MATCH_SHARE_GAP
+    panels = (
+        (render_mvp_summary(match, team, podium, ours, theirs), 0, 0),
+        (render_quarter_share(match, team, quarters, height=panel_height), 0, lower_y),
+        (render_mvp_roster(roster, variant, height=panel_height), MATCH_SHARE_PANEL_WIDTH + MATCH_SHARE_GAP, lower_y),
+    )
+    for png, x, y in panels:
+        with Image.open(io.BytesIO(png)) as panel:
+            if y:
+                panel = panel.resize((MATCH_SHARE_PANEL_WIDTH, height - y), Image.Resampling.LANCZOS)
+            image.paste(panel, (x, y))
+    buf = io.BytesIO()
+    image.save(buf, "PNG", optimize=True)
     return buf.getvalue()
