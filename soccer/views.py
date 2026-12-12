@@ -877,7 +877,7 @@ def record(mid):
     participants = Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) \
         .order_by(Member.nickname).all() if can_manage_participants else []
     winners = [(db.session.get(Member, p), c) for p, c in _mvp_winners(mid)]
-    mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() and winners else None
+    mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() else None
     mvp_version = None
     mvp_roster_height = 0
     mvp_result_height = 0
@@ -892,7 +892,7 @@ def record(mid):
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
-                           theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
+                           theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
