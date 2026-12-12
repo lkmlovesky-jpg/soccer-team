@@ -47,6 +47,10 @@
   <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine_attending else '불참' }}</b>{% if leave_label %} <span class="match-leave-badge">{{ leave_label }}</span>{% endif %}{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
 </section>
 
+{% if admin and attendance_open %}
+<button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+{% endif %}
+
 {% for poll, choices in poll_notices %}
 {% if choices %}
 <section class="card team-poll-notice" data-poll-key="{{ g.me.id }}:{{ poll.id }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00">
@@ -167,7 +171,6 @@
 <button type="button" class="btn ghost" data-open="guest-recruitment">용병 모집글 만들기</button>
 {% include "_guest_recruitment.html" %}
 {% endif %}
-<button class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
 </details>
 {% endif %}
 {% endif %}
