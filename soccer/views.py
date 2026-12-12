@@ -935,9 +935,14 @@ def finish(mid):
     m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
     if m.cancelled:
         abort(409)
+    was_done = m.status == "done"
     m.status = "done"
     db.session.commit()
-    return redirect(url_for("views.record", mid=mid) + "#mvp")
+    mvp_open = m.mvp_open()
+    next_url = url_for("views.record", mid=mid, _anchor="share" if mvp_open else "mvp")
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(next_url=next_url, share_vote=not was_done and mvp_open)
+    return redirect(next_url)
 
 
 @bp.post("/m/<int:mid>/reopen")

@@ -880,7 +880,7 @@
     const url = b.dataset.url ? new URL(b.dataset.url, location.origin).href : location.href.split("#")[0];
     const link = {mobileWebUrl: url, webUrl: url};
     if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
-      Kakao.Share.sendDefault({objectType: "feed",
+      return Kakao.Share.sendDefault({objectType: "feed",
         content: {title, description: desc, imageUrl: location.origin + b.dataset.img,
           imageWidth: Number(b.dataset.width) || 800, imageHeight: Number(b.dataset.height) || 400, link},
         buttons: [{title: b.dataset.btn || "투표하기", link}]});
@@ -891,6 +891,36 @@
   };
   const sh = $("#share"), nd = $("#nudge");
   if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
+  const finishMatch = $("[data-finish-match]");
+  if (finishMatch) {
+    finishMatch.addEventListener("submit", async event => {
+      if (event.defaultPrevented || !window.Kakao || !Kakao.isInitialized()) return;
+      event.preventDefault();
+      const submit = $("button", finishMatch);
+      const status = $('[role="status"]', finishMatch);
+      if (submit.disabled) return;
+      submit.disabled = true;
+      status.textContent = "경기 종료를 저장하고 있어요.";
+      try {
+        const response = await fetch(finishMatch.action, {
+          method: "POST", headers: {Accept: "application/json"}
+        });
+        if (!response.ok || response.redirected) throw new Error();
+        const {next_url, share_vote} = await response.json();
+        if (share_vote && navigator.userActivation?.isActive !== false) {
+          try {
+            await share(finishMatch, finishMatch.dataset.title, finishMatch.dataset.place);
+          } catch {
+            // The record page still offers the manual share button.
+          }
+        }
+        location.assign(next_url);
+      } catch {
+        status.textContent = "종료 저장을 확인하지 못했어요. 다시 시도해 주세요.";
+        submit.disabled = false;
+      }
+    });
+  }
   const photoButtons = $$("[data-share-photo]");
   photoButtons.forEach(button => {
     const {img, height, url, title, place, btn, sharePhoto} = button.dataset;
