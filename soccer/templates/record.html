@@ -1,4 +1,11 @@
 {% extends "base.html" %}
+{% macro mvp_share_attrs(m) %}
+    data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
+    data-img="{{ url_for('static', filename='icon-512.png') }}" data-width="512" data-height="512"
+    data-title="{{ m.date_time|kday }} 경기 MVP 투표"
+    data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
+    data-btn="MVP 투표하기"
+{% endmacro %}
 {% block body %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
 {% if m.cancelled %}
@@ -24,9 +31,11 @@
     <span>{{ m.place }}</span>
   </div>
 {% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
-<form class="result-tools" method="post" action="{{ url_for('views.finish', mid=m.id) }}"
-  onsubmit="return confirm('경기 종료를 확정할까요? 결과가 팀 기록에 반영돼요.')">
+<form class="result-tools" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
+  {{ mvp_share_attrs(m) }}
+  onsubmit="return confirm('경기 종료를 확정할까요? MVP 투표가 열리면 카카오톡 공유 창을 열어요.')">
   <button class="btn sm">경기 종료 확정</button>
+  <p class="muted small" role="status"></p>
 </form>
 {% endif %}
 {% if m.date_time.date() == vote_today and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
@@ -35,12 +44,7 @@
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
 </section>
 {% if mvp_open and g.me.can('lineup') %}
-  <button type="button" class="btn kakao" id="share"
-    data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
-    data-img="{{ url_for('static', filename='icon-512.png') }}" data-width="512" data-height="512"
-    data-title="{{ m.date_time|kday }} 경기 MVP 투표"
-    data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
-    data-btn="MVP 투표하기">카카오톡으로 MVP 투표 공유</button>
+  <button type="button" class="btn kakao" id="share" {{ mvp_share_attrs(m) }}>카카오톡으로 MVP 투표 공유</button>
 {% endif %}
 <section class="card" id="mvp">
   <div class="row between">
