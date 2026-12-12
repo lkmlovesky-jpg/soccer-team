@@ -29,6 +29,9 @@
   <button class="btn sm">경기 종료 확정</button>
 </form>
 {% endif %}
+{% if m.date_time.date() == vote_today and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
+<a class="btn ghost sm" href="{{ url_for('views.match', mid=m.id, _anchor='match-attendance') }}">당일 불참 처리</a>
+{% endif %}
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
 </section>
 {% if mvp_open and g.me.can('lineup') %}
@@ -40,7 +43,10 @@
     data-btn="MVP 투표하기">카카오톡으로 MVP 투표 공유</button>
 {% endif %}
 <section class="card" id="mvp">
-  <h2>오늘의 MVP</h2>
+  <div class="row between">
+    <h2>오늘의 MVP</h2>
+    {% if mvp_voting_complete %}<span class="my attend">참석 팀원 전원 투표 완료</span>{% endif %}
+  </div>
   {% if m.status != 'done' %}
   <p class="muted small">경기 종료를 확정하면 MVP 투표 상태를 확인할 수 있어요.</p>
   {% else %}
