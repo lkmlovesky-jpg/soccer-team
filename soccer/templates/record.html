@@ -96,7 +96,12 @@
   {% for a in att|sort(attribute='member.nickname') %}{% set c = tally.get(a.member_id,0) %}
     <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id or not can_vote }}>
       <span class="bar" style="width:{{ (c / total * 100) if total else 0 }}%"></span>
-      <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span><b>{{ c }}</b>
+      <span class="mvp-candidate">
+        <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span>
+        <span class="mvp-stats">골 {{ scorer_counts[a.member_id] }} · 도움 {{ assist_counts[a.member_id] }}</span>
+        {% if my_vote and my_vote.candidate_id == a.member_id %}<small class="mvp-picked">✓ 내 투표</small>{% endif %}
+      </span>
+      <b class="mvp-ballot-count">{{ c }}<span class="sr-only">표</span></b>
     </button>
   {% endfor %}
   </form>

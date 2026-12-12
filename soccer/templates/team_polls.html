@@ -16,4 +16,19 @@
 {% endif %}
 {% endfor %}
 {% if not active and not closed %}<p class="card muted">아직 팀 투표가 없어요.</p>{% endif %}
+{% if deleted %}
+<details class="card more">
+  <summary>삭제된 투표 {{ deleted|length }}건</summary>
+  <ul class="dues-list">
+    {% for poll in deleted %}
+    <li class="row between">
+      <b>{{ poll.question }}</b>
+      <form method="post" action="{{ url_for('polls.set_visibility', poll_id=poll.id) }}">
+        <button class="btn sm ghost" name="action" value="restore" aria-label="{{ poll.question }} 복구">복구</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% endblock %}

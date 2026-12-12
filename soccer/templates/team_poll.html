@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block body %}
-<a class="record-back" href="{{ url_for('polls.index', manage=1 if manage else none) }}">‹ {{ '팀 투표 관리' if manage else '팀 투표 내역' }}</a>
+<div class="row between">
+  <a class="record-back" href="{{ url_for('polls.index', manage=1 if manage else none) }}">‹ {{ '팀 투표 관리' if manage else '팀 투표 내역' }}</a>
+  {% if manage %}
+  <form method="post" action="{{ url_for('polls.set_visibility', poll_id=poll.id) }}"
+    onsubmit="return confirm('이 팀 투표를 삭제할까요? 팀 투표 관리에서 복구할 수 있어요.')">
+    <button class="btn sm ghost danger" name="action" value="delete">투표 삭제</button>
+  </form>
+  {% endif %}
+</div>
 <section class="card">
   <h1 class="h">{{ poll.question }}</h1>
   {% if poll.description %}<p class="poll-description">{{ poll.description }}</p>{% endif %}

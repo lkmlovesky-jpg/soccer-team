@@ -8,10 +8,11 @@ from .models import Member, TeamBallot, TeamPoll, db, match_now
 bp = Blueprint("polls", __name__, url_prefix="/team-polls")
 
 
-def team_polls(member):
+def team_polls(member, *, include_deleted=False):
     if not member.is_active or member.is_guest:
         abort(403)
-    return TeamPoll.query.filter_by(team_id=member.team_id)
+    query = TeamPoll.query.filter_by(team_id=member.team_id)
+    return query if include_deleted else query.filter(TeamPoll.deleted_at.is_(None))
 
 
 def active_poll_notices(member):
@@ -37,7 +38,9 @@ def index():
     active.sort(key=lambda poll: (poll.id in voted, poll.deadline, poll.id))
     closed = [poll for poll in polls if not poll.is_open(now)]
     keep = request.args.get("manage") == "1" and g.me.can("schedule")
-    return render_template("team_polls.html", active=active, closed=closed, manage=keep, voted=voted,
+    deleted = (team_polls(g.me, include_deleted=True).filter(TeamPoll.deleted_at.isnot(None))
+               .order_by(TeamPoll.deleted_at.desc(), TeamPoll.id.desc()).all()) if keep else []
+    return render_template("team_polls.html", active=active, closed=closed, deleted=deleted, manage=keep, voted=voted,
                            tab="team" if keep else "vote")
 
 
@@ -136,3 +139,21 @@ def close(poll_id):
         db.session.commit()
         flash("팀 투표를 마감했어요.")
     return redirect(url_for("polls.detail", poll_id=poll.id, manage=1))
+
+
+@bp.post("/<int:poll_id>/visibility")
+@perm_required("schedule")
+def set_visibility(poll_id):
+    action = request.form.get("action")
+    if action not in ("delete", "restore"):
+        abort(400)
+    poll = team_polls(g.me, include_deleted=True).filter_by(id=poll_id).with_for_update().first_or_404()
+    if action == "delete" and poll.deleted_at is None:
+        poll.deleted_at = match_now()
+        db.session.commit()
+        flash("팀 투표를 삭제했어요. 삭제된 투표에서 복구할 수 있어요.")
+    elif action == "restore" and poll.deleted_at is not None:
+        poll.deleted_at = None
+        db.session.commit()
+        flash("팀 투표를 복구했어요.")
+    return redirect(url_for("polls.index", manage=1))
