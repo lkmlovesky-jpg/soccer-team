@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro mvp_share_attrs(m) %}
     data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
-    data-img="{{ url_for('static', filename='icon-512.png') }}" data-width="512" data-height="512"
+    data-img="{{ url_for('static', filename=mvp_vote_image(m)) }}" data-width="800" data-height="400"
     data-title="{{ m.date_time|kday }} 경기 MVP 투표"
     data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
     data-btn="MVP 투표하기"

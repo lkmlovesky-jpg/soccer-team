@@ -144,16 +144,20 @@ def create_match():
         ll = weather.geocode(m.address or m.place)
         if ll:
             m.lat, m.lon = ll
+    past = m.date_time.date() < _today()
+    if not past:
+        team = Team.query.filter_by(id=m.team_id).with_for_update().one()
+        m.mvp_vote_card = team.next_mvp_vote_card
+        team.next_mvp_vote_card = (m.mvp_vote_card + 1) % card.MVP_VOTE_CARD_COUNT
     db.session.add(m)
     db.session.flush()
-    if m.date_time.date() < _today():
+    if past:
         next_url = url_for("views.record", mid=m.id)
         share = None
     else:
         next_url = url_for("views.match", mid=m.id, _anchor="share")
         share = None
         if request.accept_mimetypes.best == "application/json":
-            team = db.session.get(Team, m.team_id)
             version = card.share_version(m, team.name)
             share = {
                 "url": url_for("views.match", mid=m.id, v=version),
@@ -754,6 +758,23 @@ def _mvp_winners(mid):
     return [(pid, c) for pid, c in t if c == top and top]
 
 
+def _mvp_podium(tally):
+    groups = {}
+    for member_id, count in tally.items():
+        groups.setdefault(count, []).append(member_id)
+    podium = {}
+    rank = 1
+    for count, member_ids in sorted(groups.items(), reverse=True):
+        if rank > 3:
+            break
+        names = [member.nickname for member in Member.query.filter(Member.id.in_(member_ids))
+                 .order_by(Member.nickname, Member.id)]
+        if names:
+            podium[rank] = (names, count)
+        rank += len(member_ids)
+    return podium
+
+
 def _season(team_id):
     finished = (Match.team_id == team_id, Match.status == "done")
     goals = dict(db.session.query(Goal.scorer_id, func.count()).join(Match).filter(Goal.kind == "goal", Goal.deleted_at.is_(None), *finished)
@@ -871,7 +892,7 @@ def record(mid):
         mvp_result_height = card.MVP_SHARE_HEIGHT
         mvp_quarter_height = card.quarter_share_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
-                                  [(w.nickname, c) for w, c in winners], details, roster)).encode()).hexdigest()[:16]
+                                  card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
@@ -1025,7 +1046,7 @@ def mvp_card(mid):
         abort(404)
     attendees = _attendees(m)
     if request.args.get("roster") == "1":
-        png = card.render_mvp_roster(_mvp_roster(attendees))
+        png = card.render_mvp_roster(_mvp_roster(attendees), card.mvp_card_variant(m))
     else:
         t = db.session.get(Team, m.team_id)
         gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
@@ -1033,6 +1054,9 @@ def mvp_card(mid):
         team_name = t.name if t else ""
         if request.args.get("quarters") == "1":
             png = card.render_quarter_share(m, team_name, quarters)
+        elif request.args.get("summary") == "1":
+            us = sum(1 for e in gs if e.kind == "goal")
+            png = card.render_mvp_summary(m, team_name, _mvp_podium(_mvp_tally(mid)), us, len(gs) - us)
         else:
             ws = [(db.session.get(Member, p).nickname, c) for p, c in _mvp_winners(mid)]
             us = sum(1 for e in gs if e.kind == "goal")
