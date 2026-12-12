@@ -152,11 +152,14 @@
         {% endif %}
         <button type="button" value="late" data-label="지각" class="nt late {{ 'on' if a.note == 'late' }}"
           aria-label="{{ a.member.nickname }} 지각" aria-pressed="{{ 'true' if a.note == 'late' else 'false' }}">지각</button>
+        <span class="roster-leave">
         <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴" autocomplete="off">
           <option value="" {{ 'selected' if not a.leave }}>조퇴 없음</option>
           {% if a.leave == 2 %}<option value="2" selected>1쿼터 후 조퇴</option>{% endif %}
           {% for q in (3, 4) %}<option value="{{ q }}" {{ 'selected' if a.leave == q }}>{{ q - 1 }}쿼터 후 조퇴</option>{% endfor %}
         </select>
+        <span class="roster-leave-label" aria-hidden="true"></span>
+        </span>
       </span>
       <span class="note-feedback" role="status"></span>
     </li>
