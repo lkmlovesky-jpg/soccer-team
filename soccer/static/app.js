@@ -914,7 +914,8 @@
             // The record page still offers the manual share button.
           }
         }
-        location.assign(next_url);
+        history.replaceState(history.state, "", next_url);
+        location.reload();
       } catch {
         status.textContent = "종료 저장을 확인하지 못했어요. 다시 시도해 주세요.";
         submit.disabled = false;
