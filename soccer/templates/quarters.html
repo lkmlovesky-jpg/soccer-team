@@ -11,7 +11,6 @@
 {% set admin = g.me.can('lineup') %}
 {% set slot_tag = 'button' if admin else 'span' %}
 {% set show_board = not admin or (rows and request.args.get('view') != 'members') %}
-{% set can_mark_absent = admin and m.team_id == g.me.team_id and m.date_time.date() == vote_today %}
 <div class="sqroot">
 <div class="vtabs" role="group" aria-label="스쿼드 보기">
   <button type="button" data-v="members" class="{{ 'on' if not show_board }}" aria-pressed="{{ 'false' if show_board else 'true' }}">참석 명단 <small>{{ n }}명</small></button>

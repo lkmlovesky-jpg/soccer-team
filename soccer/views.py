@@ -383,14 +383,20 @@ def vote(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+def _can_mark_absent(match):
+    today = _today()
+    match_day = match.date_time.date()
+    return not match.cancelled and (match_day == today or (match_day < today and match.status == "done"))
+
+
 @bp.post("/m/<int:mid>/attendance/absent")
 @perm_required("lineup")
 def mark_absent(mid):
     m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
     from_roster = request.form.get("source") == "roster"
     back = url_for("views.quarters", mid=mid, view="members") if from_roster else url_for("views.match", mid=mid)
-    if m.cancelled or m.date_time.date() != _today():
-        flash("취소되지 않은 경기의 당일에만 불참 처리할 수 있어요.")
+    if not _can_mark_absent(m):
+        flash("당일 경기나 종료된 경기에서 불참 처리할 수 있어요.")
         return redirect(back)
     if request.form.get("schedule_revision", type=int) != m.schedule_revision:
         flash("경기 일정이 바뀌었어요. 새 일정을 확인해 주세요.")
@@ -493,6 +499,7 @@ def quarters(mid):
     response = make_response(render_template(
         "quarters.html", m=m, att=att, roster=roster, partial=partial, by_q=by_q, rows=rows,
         played=played, qs=qs, names=names, n=len(att), hidden=hidden, NOTES=NOTES,
+        can_mark_absent=g.me.can("lineup") and m.team_id == g.me.team_id and _can_mark_absent(m),
         formations=FORMATIONS, GROUP=GROUP, fmjson=fmjson, tab="quarters", first_come=_first_come_ranks(att),
         quarter_totals=pending_totals if pending_totals is not None else (m.quarter_totals or {}),
         full_keeper_id=keeper.id if keeper and not keeper.leave else None,
