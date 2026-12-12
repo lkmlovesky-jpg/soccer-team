@@ -429,6 +429,11 @@ details.more > .row h2{display:none}
 .played li.me{background:#fff9d6}
 
 .notes{display:flex;justify-content:flex-end;gap:4px}
+.absence-button{border:1px solid var(--r);border-radius:999px;padding:0 9px;background:transparent;color:var(--r);font-size:12px;cursor:pointer;white-space:nowrap}
+@media(max-width:440px){
+  .arrive.manages-absence li{grid-template-columns:auto minmax(0,1fr)}
+  .arrive.manages-absence .notes{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+}
 .arrive-player{display:grid;justify-items:start;min-width:0}
 .arrive .name-select{display:inline-flex;gap:4px;align-items:center;max-width:100%;min-height:44px;padding:4px 6px;border:2px solid transparent;border-radius:8px;white-space:normal;text-align:left;font-size:14px;font-weight:700}
 .arrive .name-select span:first-child{min-width:0;overflow-wrap:anywhere}
