@@ -20,6 +20,7 @@ class TeamPoll(db.Model):
     options = db.Column(db.JSON, nullable=False)
     deadline = db.Column(db.DateTime, nullable=False)
     closed = db.Column(db.Boolean, nullable=False, default=False)
+    deleted_at = db.Column(db.DateTime, nullable=True)
     multiple = db.Column(db.Boolean, nullable=False, default=False)
     live_results = db.Column(db.Boolean, nullable=False, default=False)
     roster_visible = db.Column(db.Boolean, nullable=False, default=False)

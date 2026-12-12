@@ -1,4 +1,5 @@
 import calendar as cal
+from collections import Counter
 from hashlib import sha256
 from secrets import compare_digest, token_hex
 from datetime import date, datetime, timedelta
@@ -837,7 +838,10 @@ def record(mid):
                  if g.me.can("lineup") and m.team_id == g.me.team_id else None)
     lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
               for q in range(1, 5)}
-    ours = sum(1 for x in goals if x.kind == "goal")
+    scored_goals = [goal for goal in goals if goal.kind == "goal"]
+    ours = len(scored_goals)
+    scorer_counts = Counter(goal.scorer_id for goal in scored_goals)
+    assist_counts = Counter(goal.assist_id for goal in scored_goals)
     tally = _mvp_tally(mid)
     attending_ids = {a.member_id for a in att}
     mvp_voting_complete = False
@@ -870,6 +874,7 @@ def record(mid):
                                   [(w.nickname, c) for w, c in winners], details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            theirs=len(goals) - ours, tally=tally, total=sum(tally.values()),
+                           scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
