@@ -144,8 +144,26 @@ def create_match():
         if ll:
             m.lat, m.lon = ll
     db.session.add(m)
+    db.session.flush()
+    if m.date_time.date() < _today():
+        next_url = url_for("views.record", mid=m.id)
+        share = None
+    else:
+        next_url = url_for("views.match", mid=m.id, _anchor="share")
+        share = None
+        if request.accept_mimetypes.best == "application/json":
+            team = db.session.get(Team, m.team_id)
+            version = card.share_version(m, team.name)
+            share = {
+                "url": url_for("views.match", mid=m.id, v=version),
+                "img": url_for("views.match_card", mid=m.id, v=version, n=0),
+                "title": f"{m.date_time:%m/%d %H:%M} 경기 투표",
+                "place": m.place,
+            }
     db.session.commit()
-    return redirect(url_for("views.record" if m.date_time.date() < _today() else "views.match", mid=m.id))
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(next_url=next_url, share=share), 201
+    return redirect(next_url)
 
 
 @bp.get("/places")

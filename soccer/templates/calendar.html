@@ -67,8 +67,13 @@
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option {{ 'selected' if last and f == last.formation }}>{{ f }}</option>{% endfor %}</select></div>
       <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="{{ last.max_attend if last else 20 }}" min="11" max="30"></div>
     </div>
-    <button class="btn" id="new-match-submit">경기 만들기</button>
+    <button class="btn" id="new-match-submit">등록하고 카카오톡 공유</button>
+    <p class="muted small" role="status" data-create-match-status></p>
   </form>
 </dialog>
 {% endif %}
 {% endblock %}
+{% block script %}{% if kakao_js_key and g.me.can('schedule') %}
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
+<script>Kakao.init({{ kakao_js_key|tojson }})</script>
+{% endif %}{% endblock %}

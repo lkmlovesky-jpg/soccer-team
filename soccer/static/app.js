@@ -728,7 +728,8 @@
       $("#newd").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 경기`;
       const past = b.hasAttribute("data-past");
       $("#new-match-past").hidden = !past;
-      $("#new-match-submit").textContent = past ? "등록하고 기록 입력" : "경기 만들기";
+      $("#new-match-submit").textContent = past ? "등록하고 기록 입력" : "등록하고 카카오톡 공유";
+      $("[data-create-match-status]", dlg).textContent = "";
       dlg.showModal();
     });
     $("[data-close]", dlg).onclick = () => dlg.close();
@@ -876,19 +877,53 @@
     catch { b.textContent = b.dataset.copy; }
   });
   // 카카오톡 공유: 투표 링크 / 참석 독려
+  const sendKakaoFeed = (data, url, title, description) => {
+    const link = {mobileWebUrl: url, webUrl: url};
+    return Kakao.Share.sendDefault({objectType: "feed",
+      content: {title, description, imageUrl: new URL(data.img, location.origin).href,
+        imageWidth: Number(data.width) || 800, imageHeight: Number(data.height) || 400, link},
+      buttons: [{title: data.btn || "투표하기", link}]});
+  };
   const share = async (b, title, desc) => {
     const url = b.dataset.url ? new URL(b.dataset.url, location.origin).href : location.href.split("#")[0];
-    const link = {mobileWebUrl: url, webUrl: url};
-    if (window.Kakao && Kakao.isInitialized()) {  // 경기 카드 이미지 + [투표하기] 버튼
-      return Kakao.Share.sendDefault({objectType: "feed",
-        content: {title, description: desc, imageUrl: location.origin + b.dataset.img,
-          imageWidth: Number(b.dataset.width) || 800, imageHeight: Number(b.dataset.height) || 400, link},
-        buttons: [{title: b.dataset.btn || "투표하기", link}]});
+    if (window.Kakao && Kakao.isInitialized()) {
+      return sendKakaoFeed(b.dataset, url, title, desc);
     } else {
       try { await navigator.clipboard.writeText(`${title}\n${desc}\n${url}`); b.textContent = "문구를 복사했어요"; }
       catch { b.textContent = url; }
     }
   };
+  const createMatch = $("#newm form");
+  if (createMatch) {
+    createMatch.addEventListener("submit", async event => {
+      const past = !$("#new-match-past").hidden;
+      if (event.defaultPrevented || past || !window.Kakao || !Kakao.isInitialized()) return;
+      event.preventDefault();
+      const submit = $("#new-match-submit");
+      const status = $("[data-create-match-status]", createMatch);
+      if (submit.disabled) return;
+      submit.disabled = true;
+      status.textContent = "경기를 등록하고 있어요.";
+      try {
+        const response = await fetch(createMatch.action, {
+          method: "POST", headers: {Accept: "application/json"}, body: new FormData(createMatch)
+        });
+        if (!response.ok || response.redirected) throw new Error();
+        const {next_url, share: message} = await response.json();
+        if (message && navigator.userActivation?.isActive !== false) {
+          try {
+            await sendKakaoFeed(message, new URL(message.url, location.origin).href, message.title, message.place);
+          } catch {
+            // The new match opens at the manual sharing button.
+          }
+        }
+        location.assign(next_url);
+      } catch {
+        status.textContent = "등록 결과를 확인하지 못했어요. 다시 등록하기 전에 일정을 확인해 주세요.";
+        submit.disabled = false;
+      }
+    });
+  }
   const sh = $("#share"), nd = $("#nudge");
   if (sh) sh.onclick = () => share(sh, sh.dataset.title, sh.dataset.place);
   const finishMatch = $("[data-finish-match]");
