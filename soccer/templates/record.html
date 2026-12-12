@@ -31,6 +31,14 @@
 {% endif %}
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
 </section>
+{% if mvp_open and g.me.can('lineup') %}
+  <button type="button" class="btn kakao" id="share"
+    data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
+    data-img="{{ url_for('static', filename='icon-512.png') }}" data-width="512" data-height="512"
+    data-title="{{ m.date_time|kday }} 경기 MVP 투표"
+    data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
+    data-btn="MVP 투표하기">카카오톡으로 MVP 투표 공유</button>
+{% endif %}
 <section class="card" id="mvp">
   <h2>오늘의 MVP</h2>
   {% if m.status != 'done' %}

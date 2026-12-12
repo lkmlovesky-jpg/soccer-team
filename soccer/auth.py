@@ -14,16 +14,21 @@ KAUTH, KAPI = "https://kauth.kakao.com", "https://kapi.kakao.com"
 def login_required(f):
     @wraps(f)
     def w(*a, **k):
+        is_record = request.endpoint == "views.record"
+        mvp_vote = is_record and request.args.get("mvp") == "vote"
+        vote_url = url_for("views.record", mid=request.view_args["mid"], mvp="vote", _anchor="mvp") if mvp_vote else None
         g.me = db.session.get(Member, session.get("member_id") or 0)
         if not g.me or g.me.deleted_at:
             session.pop("member_id", None)
             g.me = None
-            session["next"] = request.path
+            session["next"] = vote_url or request.path
             mid = (request.view_args or {}).get("mid")  # 링크 미리보기(카톡 등)가 경기 정보를 읽도록
-            mvp = 1 if request.endpoint == "views.record" else None
+            mvp = "vote" if mvp_vote else 1 if is_record else None
             return redirect(url_for("auth.login", m=mid, v=request.args.get("v"), notice=request.args.get("notice"), mvp=mvp,
                                     n=request.args.get("n", type=int)) if mid else url_for("auth.login"))
         if not g.me.age and request.endpoint != "auth.profile":
+            if vote_url:
+                session["next"] = vote_url
             return redirect(url_for("auth.profile"))
         return f(*a, **k)
     return w
@@ -52,7 +57,9 @@ def login():
     from .models import Match
     ogm = db.session.get(Match, request.args.get("m", 0, type=int) or 0)
     mvp_preview = ogm if request.args.get("mvp") and ogm and not ogm.cancelled and ogm.status == "done" and not ogm.mvp_open() else None
+    mvp_vote_preview = ogm if request.args.get("mvp") == "vote" and ogm and not ogm.cancelled and ogm.mvp_open() else None
     return render_template("login.html", dev=app.config["DEV_LOGIN"], ogm=ogm, mvp_preview=mvp_preview,
+                           mvp_vote_preview=mvp_vote_preview,
                            mvp_version=request.args.get("v", "mvp-details"),
                            members=Member.query.filter_by(is_guest=False).all())
 
@@ -126,7 +133,7 @@ def profile():
         g.me.foot = request.form.get("foot") if request.form.get("foot") in ("L", "R", "B") else None
         g.me.age = int(request.form["age"])
         db.session.commit()
-        return redirect(url_for("views.index"))
+        return redirect(session.pop("next", None) or url_for("views.index"))
     return render_template("profile.html", positions=POSITIONS)
 
 
