@@ -882,7 +882,6 @@ def record(mid):
     mvp_roster_height = 0
     mvp_result_height = 0
     mvp_recap_height = 0
-    mvp_quarter_height = 0
     if mvp_preview:
         details = _mvp_results(goals, att)
         roster = _mvp_roster(att)
@@ -890,7 +889,6 @@ def record(mid):
         team = db.session.get(Team, m.team_id)
         mvp_result_height = card.match_share_height(details[0], roster)
         mvp_recap_height = card.result_recap_height(details[0])
-        mvp_quarter_height = card.quarter_share_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
@@ -902,7 +900,6 @@ def record(mid):
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
                            mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
-                           mvp_quarter_height=mvp_quarter_height,
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
 
 
