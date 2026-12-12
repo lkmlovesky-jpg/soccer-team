@@ -10,7 +10,8 @@
 {% else %}
 {% set admin = g.me.can('lineup') %}
 {% set slot_tag = 'button' if admin else 'span' %}
-{% set show_board = rows or not admin %}
+{% set show_board = not admin or (rows and request.args.get('view') != 'members') %}
+{% set can_mark_absent = admin and m.team_id == g.me.team_id and m.date_time.date() == vote_today %}
 <div class="sqroot">
 <div class="vtabs" role="group" aria-label="스쿼드 보기">
   <button type="button" data-v="members" class="{{ 'on' if not show_board }}" aria-pressed="{{ 'false' if show_board else 'true' }}">참석 명단 <small>{{ n }}명</small></button>
@@ -117,10 +118,17 @@
 <section class="card">
   <div class="row between"><h2>참석 {{ n }}명</h2><span class="muted small" id="squad-arrival-summary" role="status">선착순 {{ first_come|length }}명 · 지각 {{ att|selectattr('note','equalto','late')|list|length }}명</span></div>
   <p class="muted small">이름을 누른 순서대로 선착순 번호가 붙어요. 지각 선수는 자동 배정에서 1쿼터를 쉬고, 이후 최대 2쿼터까지 출전해요.</p>
+  {% if can_mark_absent %}
+  <form id="roster-absence" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}" hidden
+    onsubmit="return confirm(event.submitter.dataset.playerName + ' 선수를 불참 처리할까요? 이 선수의 쿼터 자리가 비워지고 관련 MVP 표가 집계에서 제외됩니다.')">
+    <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
+    <input type="hidden" name="source" value="roster">
+  </form>
+  {% endif %}
   <form method="post" action="{{ url_for('views.do_assign', mid=m.id) }}" id="assign">
   <input type="hidden" name="q1_slots" id="q1slots">
   <input type="hidden" name="q1_mode" value="auto">
-  <ul class="arrive">
+  <ul class="arrive{{ ' manages-absence' if can_mark_absent else '' }}">
     {% set q1 = by_q[1].values()|map(attribute='member_id')|list %}
     {% set top11 = [] if m.lineup_cleared else (att|rejectattr('note', 'equalto', 'late')|map(attribute='member_id')|list)[:11] %}
     {% for a in roster %}
@@ -139,6 +147,10 @@
         <span class="qst">{% for q in range(1,5) if q in qs.get(a.member_id, ()) %}<i class="q{{ q }}">{{ q }}쿼</i>{% endfor %}</span>
       </div>
       <span class="notes">
+        {% if can_mark_absent %}
+        <button type="submit" class="absence-button" form="roster-absence" name="member_id" value="{{ a.member_id }}"
+          data-player-name="{{ a.member.nickname }}" aria-label="{{ a.member.nickname }} 불참 처리">불참</button>
+        {% endif %}
         <button type="button" value="late" data-label="지각" class="nt late {{ 'on' if a.note == 'late' }}"
           aria-label="{{ a.member.nickname }} 지각" aria-pressed="{{ 'true' if a.note == 'late' else 'false' }}">지각</button>
         <select class="nsel {{ 'on' if a.leave }}" aria-label="{{ a.member.nickname }} 조퇴" autocomplete="off">
