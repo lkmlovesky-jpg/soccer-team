@@ -505,12 +505,12 @@
           const position = $(".pos", player).textContent;
           button($(".tk", player).textContent, position, () => onDrop(player, slot), unavailable, player);
         }
-        if (slot.dataset.pid) {
-          const others = $$("button[data-slot]", sq).filter(other => other !== slot && other.dataset.pid && !other.hasAttribute("data-pinned"));
-          if (others.length) heading("출전 선수와 자리 교환");
-          for (const other of others) button($(".tk", other).textContent, other.dataset.slot, () => onDrop(other, slot), false, other);
-          button("대기석으로 이동", "", () => onDrop(slot, null));
-        }
+        const occupied = Boolean(slot.dataset.pid);
+        const others = $$("button[data-slot]", sq).filter(other =>
+          other !== slot && other.dataset.pid && !other.hasAttribute("data-pinned"));
+        if (others.length) heading(occupied ? "출전 선수와 자리 교환" : "출전 선수 이동");
+        for (const other of others) button($(".tk", other).textContent, other.dataset.slot, () => onDrop(other, slot), false, other);
+        if (occupied) button("대기석으로 이동", "", () => onDrop(slot, null));
       }
       if (onPin && slot.dataset.pid) button(pinned ? "포지션 고정 해제" : "포지션 고정", "", () => onPin(slot));
       picker.showModal();
