@@ -2,6 +2,7 @@
 {% from "_team_tabs.html" import team_tabs %}
 {% block body %}
 {{ team_tabs('members') }}
+{% if g.me.can('schedule') %}
 <details class="card more">
   <summary>역할별 권한</summary>
   <div class="scroll"><table class="perm">
@@ -18,7 +19,6 @@
   </table></div>
 </details>
 
-{% if g.me.can('schedule') %}
 <details class="card more">
   <summary>운영 설정</summary>
   <div class="team-admin-actions">
