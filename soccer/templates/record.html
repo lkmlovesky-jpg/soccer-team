@@ -7,6 +7,7 @@
     data-btn="MVP 투표하기"
 {% endmacro %}
 {% block body %}
+{% set can_share_record = g.me.can('lineup') and m.team_id == g.me.team_id %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
 {% if m.cancelled %}
 <section class="card"><h1>취소된 경기</h1><p class="muted">경기 취소를 해제하면 기록을 다시 볼 수 있어요.</p></section>
@@ -44,7 +45,7 @@
 {% endif %}
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
 </section>
-{% if mvp_open and g.me.can('lineup') %}
+{% if mvp_open and can_share_record %}
   <button type="button" class="btn kakao" id="share" {{ mvp_share_attrs(m) }}>카카오톡으로 MVP 투표 공유</button>
 {% endif %}
 {% if m.status == 'done' %}
@@ -59,7 +60,7 @@
     {% if winners %}<b>{% for w, c in winners %}{{ w.nickname }}{{ ' · ' if not loop.last }}{% endfor %}</b>
     <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
   </div>
-  {% if mvp_preview %}
+  {% if mvp_preview and can_share_record %}
   {% set result_image = url_for('views.mvp_card', mid=m.id, recap=1, v=mvp_version) %}
   {% set podium_image = url_for('views.mvp_card', mid=m.id, podium=1, v=mvp_version) %}
   {% set combined_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
