@@ -3,7 +3,7 @@ from functools import wraps
 from urllib.parse import urlencode, urlsplit
 
 import requests
-from flask import (Blueprint, abort, current_app as app, redirect, render_template,
+from flask import (Blueprint, abort, current_app as app, flash, redirect, render_template,
                    request, session, url_for, g)
 from .models import db, Member, Team, POSITIONS
 
@@ -117,24 +117,45 @@ def dev(mid):
     return _sign_in(db.get_or_404(Member, mid))
 
 
+def _update_profile(member):
+    name = request.form.get("nickname", "").strip()[:30]
+    if name:
+        member.nickname = name
+    member.position = request.form["position"]
+    p2 = request.form.get("position2") or None
+    p3 = request.form.get("position3") or None
+    p2 = p2 if p2 in POSITIONS and p2 != member.position else None
+    p3 = p3 if p3 in POSITIONS and p3 not in (member.position, p2) else None
+    member.position2, member.position3 = p2 or p3, p3 if p2 else None
+    member.foot = request.form.get("foot") if request.form.get("foot") in ("L", "R", "B") else None
+    member.age = int(request.form["age"])
+
+
 @bp.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
     if request.method == "POST":
-        name = request.form.get("nickname", "").strip()[:30]
-        if name:
-            g.me.nickname = name
-        g.me.position = request.form["position"]
-        p2 = request.form.get("position2") or None
-        p3 = request.form.get("position3") or None
-        p2 = p2 if p2 in POSITIONS and p2 != g.me.position else None
-        p3 = p3 if p3 in POSITIONS and p3 not in (g.me.position, p2) else None
-        g.me.position2, g.me.position3 = p2 or p3, p3 if p2 else None
-        g.me.foot = request.form.get("foot") if request.form.get("foot") in ("L", "R", "B") else None
-        g.me.age = int(request.form["age"])
+        _update_profile(g.me)
         db.session.commit()
         return redirect(session.pop("next", None) or url_for("views.index"))
     return render_template("profile.html", positions=POSITIONS)
+
+
+@bp.route("/team/members/<int:member_id>/profile", methods=["GET", "POST"])
+@perm_required("member_profile")
+def member_profile(member_id):
+    member = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False, deleted_at=None).first_or_404()
+    if request.method == "POST":
+        age = request.form.get("age", type=int)
+        if (not request.form.get("nickname", "").strip() or request.form.get("position") not in POSITIONS
+                or age is None or not 10 <= age <= 80):
+            return render_template("profile.html", positions=POSITIONS, subject=member,
+                                   error="이름, 기본 포지션, 나이(10~80세)를 확인해 주세요."), 400
+        _update_profile(member)
+        db.session.commit()
+        flash(f"{member.nickname}님의 프로필을 저장했어요.")
+        return redirect(url_for("views.team_page"))
+    return render_template("profile.html", positions=POSITIONS, subject=member)
 
 
 @bp.get("/logout")
