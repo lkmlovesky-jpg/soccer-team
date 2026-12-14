@@ -53,6 +53,7 @@ def create_app(config="config.Config"):
         team = db.session.get(Team, g.me.team_id) if g.get("me") else Team.query.first()
         nav_m = None
         next_vote_match = None
+        today_vote_match = None
         vote_today = None
         if team and g.get("me"):
             matches = Match.query.filter_by(team_id=team.id)
@@ -61,9 +62,11 @@ def create_app(config="config.Config"):
             active = matches.filter(Match.cancelled.is_(False), Match.status != "done")
             next_vote_match = active.filter(Match.date_time >= today + timedelta(days=1)) \
                 .order_by(Match.date_time, Match.id).first()
-            nav_m = (active.filter(Match.date_time >= today).order_by(Match.date_time, Match.id).first()
-                     or matches.order_by(Match.date_time.desc()).first())
-        return {"nav_m": nav_m, "next_vote_match": next_vote_match, "vote_today": vote_today,
+            today_vote_match = active.filter(Match.date_time >= today, Match.date_time < today + timedelta(days=1)) \
+                .order_by(Match.date_time, Match.id).first()
+            nav_m = today_vote_match or next_vote_match or matches.order_by(Match.date_time.desc()).first()
+        return {"nav_m": nav_m, "next_vote_match": next_vote_match,
+                "today_vote_match": today_vote_match, "vote_today": vote_today,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team}
 
     @app.get("/health")
