@@ -371,10 +371,6 @@ def vote(mid):
             mine.note = None
         db.session.commit()
         return redirect(url_for("views.match", mid=mid))
-    n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
-    if v == "attend" and not (mine and mine.vote == "attend") and n >= m.max_attend:
-        flash(f"정원 {m.max_attend}명이 다 찼어요")
-        return redirect(url_for("views.match", mid=mid))
     attendance = Attendance.cast(mid, g.me.id, v)
     if v == "absent" and attendance.note == "early":
         attendance.note = None
