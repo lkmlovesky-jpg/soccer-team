@@ -72,6 +72,9 @@
 {% set can_change_role = g.me.can('team') and x.id != g.me.id %}
 <dialog class="sheet member-sheet" id="member-{{ x.id }}" aria-labelledby="member-title-{{ x.id }}">
   <div class="row between"><h2 id="member-title-{{ x.id }}">{{ x.nickname }} 관리</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  {% if g.me.can('member_profile') and not x.is_guest %}
+  <a class="btn ghost" href="{{ url_for('auth.member_profile', member_id=x.id) }}">프로필 수정</a>
+  {% endif %}
   <form class="form" method="post" action="{{ url_for('views.team_status', member_id=x.id) }}">
     <label for="member-status-{{ x.id }}">상태</label>
     <select id="member-status-{{ x.id }}" name="status">

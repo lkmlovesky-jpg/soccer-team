@@ -1,14 +1,18 @@
 {% extends "base.html" %}{% set m = None %}
 {% block body %}
-<h1 class="h">프로필</h1>
-<p class="muted">팀에서 쓸 이름과 포지션, 나이를 알려주세요.</p>
+{% set editing_member = subject is defined %}
+{% set player = subject if editing_member else g.me %}
+{% if editing_member %}<a class="record-back" href="{{ url_for('views.team_page') }}">‹ 팀원 목록</a>{% endif %}
+<h1 class="h">{{ player.nickname ~ ' 프로필 수정' if editing_member else '프로필' }}</h1>
+{% if not editing_member %}<p class="muted">팀에서 쓸 이름과 포지션, 나이를 알려주세요.</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 <form method="post" class="card form">
   <label for="nick">이름 (팀원들에게 보이는 이름)</label>
-  <input id="nick" name="nickname" value="{{ g.me.nickname }}" maxlength="30" required placeholder="예: 홍길동">
-  <p class="muted small">카카오 닉네임을 미리 채워뒀어요. 실명으로 바꾸면 팀원들이 알아보기 쉬워요.</p>
+  <input id="nick" name="nickname" value="{{ player.nickname }}" maxlength="30" required placeholder="예: 홍길동">
+  {% if not editing_member %}<p class="muted small">카카오 닉네임을 미리 채워뒀어요. 실명으로 바꾸면 팀원들이 알아보기 쉬워요.</p>{% endif %}
   <label>선호 포지션</label>
   <p class="muted small">자동 스쿼드 배정 때 1순위부터 차례로 맞춰 넣어요.</p>
-  {% for k, lab, cur in [('position', '1순위', g.me.position), ('position2', '2순위', g.me.position2), ('position3', '3순위', g.me.position3)] %}
+  {% for k, lab, cur in [('position', '1순위', player.position), ('position2', '2순위', player.position2), ('position3', '3순위', player.position3)] %}
   <div class="prefrow"><b class="small">{{ lab }}</b>
   <div class="seg {{ 'five' if k != 'position' }}">{% for p in positions %}
     <input type="radio" name="{{ k }}" id="{{ k }}{{p}}" value="{{p}}" {{ 'checked' if cur==p }}><label for="{{ k }}{{p}}">{{p}}</label>
@@ -16,10 +20,10 @@
   </div>{% endfor %}
   <label>주발</label>
   <div class="seg three">{% for k, lab in [('R', '오른발'), ('L', '왼발'), ('B', '양발')] %}
-    <input type="radio" name="foot" id="f{{k}}" value="{{k}}" {{ 'checked' if g.me.foot==k }}><label for="f{{k}}">{{lab}}</label>
+    <input type="radio" name="foot" id="f{{k}}" value="{{k}}" {{ 'checked' if player.foot==k }}><label for="f{{k}}">{{lab}}</label>
   {% endfor %}</div>
   <label for="age">나이</label>
-  <input id="age" name="age" type="number" min="10" max="80" value="{{ g.me.age or '' }}" required>
+  <input id="age" name="age" type="number" min="10" max="80" value="{{ player.age or '' }}" required>
   <button class="btn">저장</button>
 </form>
 {% endblock %}
