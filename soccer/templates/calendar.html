@@ -18,7 +18,7 @@
     {% set cls = 'day' ~ (' out' if d.month != mo else '') ~ (' today' if d == today else '') ~ (' holiday' if holiday else '') %}
     {% set date_label = (d|kday) ~ (' · ' ~ holiday if holiday else '') %}
     {% set day_content %}{{ d.day }}{% if holiday %}<small class="holiday-name" title="{{ holiday }}">{{ holiday }}</small>{% endif %}{% endset %}
-    {%- if d in days %}{% set event = days[d] %}{% set finished = event.status == 'done' %}{% set show_record = not event.cancelled and (d <= today or finished) %}<a class="{{ cls }} has {{ 'cancelled-day' if event.cancelled else 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '취소 경기' if event.cancelled else '경기 기록' if show_record else '경기 투표' }}" href="{{ url_for('views.record' if show_record else 'views.match', mid=event.id, calendar=calendar_key) }}">{{ day_content }}</a>
+    {%- if d in days %}{% set event = days[d] %}{% set finished = event.status == 'done' %}{% set show_record = not event.cancelled and (d < today or finished) %}<a class="{{ cls }} has {{ 'cancelled-day' if event.cancelled else 'finished' if finished }}" data-calendar-link aria-label="{{ date_label }} · {{ '취소 경기' if event.cancelled else '경기 기록' if show_record else '경기 투표' }}" href="{{ url_for('views.record' if show_record else 'views.match', mid=event.id, calendar=calendar_key) }}">{{ day_content }}</a>
     {%- elif g.me.can('schedule') %}<button type="button" class="{{ cls }} pick" data-d="{{ d.isoformat() }}"{% if d < today %} data-past{% endif %} aria-label="{{ date_label }} · 경기 등록">{{ day_content }}</button>
     {%- else %}<span class="{{ cls }}">{{ day_content }}</span>{% endif %}{% endfor %}
   </div>{% endfor %}
