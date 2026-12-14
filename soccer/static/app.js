@@ -880,7 +880,7 @@
   const sendKakaoFeed = (data, url, title, description) => {
     const link = {mobileWebUrl: url, webUrl: url};
     return Kakao.Share.sendDefault({objectType: "feed",
-      content: {title, description, imageUrl: new URL(data.img, location.origin).href,
+      content: {title, ...(description ? {description} : {}), imageUrl: new URL(data.img, location.origin).href,
         imageWidth: Number(data.width) || 800, imageHeight: Number(data.height) || 400, link},
       buttons: [{title: data.btn || "투표하기", link}]});
   };
@@ -889,7 +889,7 @@
     if (window.Kakao && Kakao.isInitialized()) {
       return sendKakaoFeed(b.dataset, url, title, desc);
     } else {
-      try { await navigator.clipboard.writeText(`${title}\n${desc}\n${url}`); b.textContent = "문구를 복사했어요"; }
+      try { await navigator.clipboard.writeText([title, desc, url].filter(Boolean).join("\n")); b.textContent = "문구를 복사했어요"; }
       catch { b.textContent = url; }
     }
   };

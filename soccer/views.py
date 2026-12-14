@@ -162,8 +162,8 @@ def create_match():
             share = {
                 "url": url_for("views.match", mid=m.id, v=version),
                 "img": url_for("views.match_card", mid=m.id, v=version, n=0),
-                "title": f"{m.date_time:%m/%d %H:%M} 경기 투표",
-                "place": m.place,
+                "title": "경기 참석 여부를 알려주세요",
+                "btn": "참석 투표하기",
             }
     db.session.commit()
     if request.accept_mimetypes.best == "application/json":

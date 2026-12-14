@@ -48,7 +48,7 @@
 </section>
 
 {% if admin and attendance_open %}
-<button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ m.date_time|kdate }} 경기 투표" data-place="{{ m.place }}">카카오톡으로 투표 링크 보내기</button>
+<button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="경기 참석 여부를 알려주세요" data-btn="참석 투표하기">카카오톡으로 투표 링크 보내기</button>
 {% endif %}
 
 {% for poll, choices in poll_notices %}
