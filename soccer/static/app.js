@@ -871,12 +871,69 @@
     });
     preview();
   }
-  $$("[data-opponent-history]").forEach(history => {
-    const input = document.getElementById(history.dataset.opponentHistory);
-    history.addEventListener("change", () => {
-      if (history.value) input.value = history.value;
+  $$("[data-opponent-field]").forEach(field => {
+    const picker = $("dialog", field);
+    if (!picker) return;
+    const input = $('input[name="opponent"]', field);
+    const suggestions = $("[data-opponent-suggestions]", field);
+    const search = $("[data-opponent-search]", picker);
+    const choices = $$("[data-opponent-choice]", picker);
+    const empty = $("[data-opponent-empty]", picker);
+    const normalize = value => value.normalize("NFKC").trim().toLowerCase();
+    const matches = (choice, query) => normalize(choice.textContent).includes(query);
+    const choose = choice => {
+      input.value = choice.textContent;
+      suggestions.hidden = true;
+    };
+    input.addEventListener("input", () => {
+      const query = normalize(input.value);
+      suggestions.replaceChildren();
+      if (query) {
+        for (const choice of choices.filter(option => matches(option, query)).slice(0, 6)) {
+          const button = choice.cloneNode(true);
+          button.onclick = () => { choose(choice); input.focus(); };
+          suggestions.append(button);
+        }
+      }
+      suggestions.hidden = !suggestions.childElementCount;
     });
-    input.addEventListener("input", () => { history.value = ""; });
+    field.addEventListener("focusout", event => {
+      if (!field.contains(event.relatedTarget)) suggestions.hidden = true;
+    });
+    field.addEventListener("keydown", event => {
+      if (picker.open || suggestions.hidden) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        suggestions.hidden = true;
+        input.focus();
+      } else if (event.target === input && event.key === "ArrowDown") {
+        event.preventDefault();
+        suggestions.firstElementChild?.focus();
+      }
+    });
+    const filter = () => {
+      const query = normalize(search.value);
+      choices.forEach(choice => { choice.hidden = !matches(choice, query); });
+      empty.hidden = choices.some(choice => !choice.hidden);
+    };
+    $("[data-open]", field).addEventListener("click", () => {
+      suggestions.hidden = true;
+      search.value = "";
+      filter();
+      search.focus();
+    });
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", event => {
+      if (event.key === "Enter") event.preventDefault();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        picker.close();
+      }
+    });
+    choices.forEach(choice => choice.addEventListener("click", () => {
+      choose(choice);
+      picker.close();
+    }));
   });
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {

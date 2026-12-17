@@ -581,3 +581,14 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
 #mvp form + form,#mvp .kakao{margin-top:10px}
 #mvp{scroll-margin-top:68px}
+
+
+.opponent-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.opponent-input-row input{width:100%;min-width:0}
+.opponent-input-row button{min-height:44px;white-space:nowrap}
+.opponent-options{display:grid;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+.opponent-options:has(>button[hidden]):not(:has(>button:not([hidden]))){display:none}
+.opponent-options button{border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--action);text-align:left;min-height:44px;padding:8px 12px;cursor:pointer}
+.opponent-options button:last-child{border-bottom:0}
+.opponent-options button:is(:hover,:focus-visible){background:var(--g2)}
+.sheet.opponent-picker[open]{position:fixed;inset:0;margin:auto;width:calc(100% - 32px);max-width:460px;height:fit-content;border-radius:18px;max-height:calc(100svh - 32px)}
