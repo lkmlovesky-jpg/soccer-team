@@ -1,0 +1,23 @@
+{% macro venue_history_picker(id, venues) %}
+{% if venues %}
+<div data-venue-history>
+  <button type="button" class="btn ghost sm" data-open="{{ id }}">이전 경기장 보기</button>
+  <dialog id="{{ id }}" class="sheet opponent-picker" aria-labelledby="{{ id }}-title">
+    <div class="row between"><h2 id="{{ id }}-title">이전 경기장 선택</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <div class="form">
+      <label for="{{ id }}-query">경기장 이름 또는 주소</label>
+      <input type="search" id="{{ id }}-query" autocomplete="off">
+      <div class="opponent-options venue-history-options" aria-label="이전 경기장 목록">
+        {% for venue in venues %}
+        <button type="button" data-venue-name="{{ venue.name }}" data-venue-address="{{ venue.address }}"
+          data-venue-lat="{{ venue.lat if venue.lat is not none else '' }}" data-venue-lon="{{ venue.lon if venue.lon is not none else '' }}">
+          <b>{{ venue.name }}</b>{% if venue.address %}<span class="muted small">{{ venue.address }}</span>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+      <p class="muted small" role="status" hidden>일치하는 경기장이 없어요.</p>
+    </div>
+  </dialog>
+</div>
+{% endif %}
+{% endmacro %}

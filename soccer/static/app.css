@@ -596,3 +596,5 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .opponent-tally{grid-template-columns:repeat(3,minmax(0,1fr))}
 .opponent-total{padding-top:12px;border-top:1px solid var(--line)}
 .opponent-note{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.venue-history-options button{display:grid;gap:3px;overflow-wrap:anywhere}

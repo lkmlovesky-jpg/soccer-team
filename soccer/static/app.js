@@ -739,11 +739,19 @@
   $$(".psearch").forEach(w => {
     const inp = $("input[name=place]", w), ul = $(".plist", w), pk = $(".picked", w);
     const hid = n => $(`input[name=${n}]`, w);
+    const historySelected = $('input[name="venue_history_selected"]', w.closest("form"));
     let t, last = "";
-    const clear = () => { ["address", "lat", "lon"].forEach(n => hid(n).value = ""); pk.hidden = true; };
+    const clear = () => {
+      ["address", "lat", "lon"].forEach(n => hid(n).value = "");
+      if (historySelected) historySelected.value = "";
+      pk.hidden = true;
+    };
     const star = $(".star", pk), isFav = name => $$(".vchip.fav", w).some(c => c.dataset.name === name);
     const setStar = on => { star.textContent = on ? "★ 즐겨찾기됨" : "☆ 즐겨찾기"; star.classList.toggle("on", on); };
-    const choose = p => {
+    const choose = (p, fromHistory = false) => {
+      clearTimeout(t);
+      last = "";
+      if (historySelected) historySelected.value = fromHistory ? "1" : "";
       inp.value = p.name; hid("address").value = p.addr; hid("lat").value = p.lat; hid("lon").value = p.lon;
       $("b", pk).textContent = p.name; $("span", pk).textContent = p.addr;
       $("a", pk).hidden = !p.lat;
@@ -751,6 +759,7 @@
       setStar(isFav(p.name)); pk.hidden = false; ul.hidden = true;
       w.dispatchEvent(new Event("venue-selected", {bubbles: true}));
     };
+    w.addEventListener("venue-history-choice", event => choose(event.detail, true));
     $$(".vchip", w).forEach(c => c.onclick = () =>
       choose({name: c.dataset.name, addr: c.dataset.addr, lat: c.dataset.lat, lon: c.dataset.lon}));
     if (w.dataset.lname) choose({name: w.dataset.lname, addr: w.dataset.laddr, lat: w.dataset.llat, lon: w.dataset.llon});  // 최근 경기 구장
@@ -788,11 +797,13 @@
     const sync = () => {
       const selected = field("lat").value && field("lon").value;
       const oldCoordinates = room.dataset.llat && room.dataset.llon;
-      const venueChanged = selected && (oldCoordinates
+      const fromHistory = field("venue_history_selected")?.value === "1";
+      const venueChanged = (fromHistory && (field("place").value.trim() !== room.dataset.lname.trim()
+        || field("address").value.trim() !== room.dataset.laddr.trim())) || selected && (oldCoordinates
         ? Math.abs(Number(field("lat").value) - Number(room.dataset.llat)) >= 0.0001
           || Math.abs(Number(field("lon").value) - Number(room.dataset.llon)) >= 0.0001
         : field("address").value.trim() !== room.dataset.laddr.trim());
-      const venuePrompt = !selected && field("place").value.trim() !== room.dataset.lname.trim();
+      const venuePrompt = !fromHistory && !selected && field("place").value.trim() !== room.dataset.lname.trim();
       $("[data-venue-confirm]", form).hidden = !venuePrompt;
       manual.disabled = !venuePrompt;
       if (!venuePrompt) manual.checked = false;
@@ -871,6 +882,46 @@
     });
     preview();
   }
+  $$("[data-venue-history]").forEach(control => {
+    const form = control.closest("form");
+    const picker = $("dialog", control);
+    const search = $('input[type="search"]', picker);
+    const options = $$("[data-venue-name]", picker);
+    const empty = $("[role=status]", picker);
+    const normalize = value => value.normalize("NFKC").trim().toLowerCase();
+    const filter = () => {
+      const query = normalize(search.value);
+      for (const option of options) {
+        const {venueName, venueAddress} = option.dataset;
+        option.hidden = !normalize(venueName + " " + venueAddress).includes(query);
+      }
+      empty.hidden = options.some(option => !option.hidden);
+    };
+    $("[data-open]", control).addEventListener("click", () => {
+      search.value = "";
+      filter();
+      search.focus();
+    });
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", event => {
+      if (event.key === "Enter") event.preventDefault();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        picker.close();
+      }
+    });
+    options.forEach(option => option.addEventListener("click", () => {
+      const {venueName: name, venueAddress: addr, venueLat: lat, venueLon: lon} = option.dataset;
+      const locationFields = $(".psearch", form);
+      if (locationFields) {
+        locationFields.dispatchEvent(new CustomEvent("venue-history-choice", {detail: {name, addr, lat, lon}}));
+      } else {
+        form.elements.namedItem("place").value = name;
+        form.elements.namedItem("address").value = addr;
+      }
+      picker.close();
+    }));
+  });
   $$("[data-opponent-field]").forEach(field => {
     const picker = $("dialog", field);
     if (!picker) return;

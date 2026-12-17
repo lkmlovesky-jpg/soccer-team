@@ -7,6 +7,7 @@
     data-btn="MVP 투표하기"
 {% endmacro %}
 {% from "_opponent_field.html" import opponent_field %}
+{% from "_venue_history.html" import venue_history_picker %}
 {% block body %}
 {% set can_share_record = g.me.can('lineup') and m.team_id == g.me.team_id %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
@@ -58,6 +59,7 @@
     <input id="record-match-place" name="place" value="{{ m.place }}" maxlength="100" required>
     <label for="record-match-address">주소</label>
     <input id="record-match-address" name="address" value="{{ m.address or '' }}" maxlength="200">
+    {{ venue_history_picker('record-venue-history', venue_history) }}
     {{ opponent_field('record-opponent-name', m.opponent, opps) }}
     <button class="btn">저장</button>
   </form>

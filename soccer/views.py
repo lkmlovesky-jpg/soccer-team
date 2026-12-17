@@ -141,8 +141,23 @@ def home():
     return render_template("calendar.html", y=y, mo=mo, weeks=weeks, days=days, today=t, public_holidays=public_holidays,
                            upcoming=upcoming, cnt=cnt, mine=mine, prev=prev, nxt=nxt,
                            formations=FORMATIONS, venues=_venues(), tab="home",
+                           venue_history=_venue_history(g.me.team_id) if g.me.can("schedule") else (),
                            last=Match.query.filter_by(team_id=g.me.team_id).order_by(Match.id.desc()).first(),
                            opps=_opponents(g.me.team_id))
+
+
+def _venue_history(team_id):
+    rows = db.session.query(Match.place, Match.address, Match.lat, Match.lon).filter(
+        Match.team_id == team_id, Match.cancelled.is_(False),
+        (Match.date_time < match_now()) | (Match.status == "done")
+    ).order_by(Match.date_time.desc(), Match.id.desc())
+    venues = {}
+    for name, address, lat, lon in rows:
+        key = (_opponent_key(name), _opponent_key(address))
+        row = dict(name=name, address=address or "", lat=lat, lon=lon)
+        if key not in venues or (venues[key]["lat"] is None and lat is not None and lon is not None):
+            venues[key] = row
+    return venues.values()
 
 
 def _venues(n=8):
@@ -264,8 +279,16 @@ def settings(mid):
     elif f.get("date_time"):
         when = datetime.fromisoformat(f["date_time"])
     venue_changed = f.get("different_venue") == "1"
-    lookup_venue = venue_changed and not (f.get("lat") and f.get("lon"))
-    if f.get("lat") and f.get("lon"):
+    history_selected = f.get("venue_history_selected") == "1"
+    lookup_venue = venue_changed and not history_selected and not (f.get("lat") and f.get("lon"))
+    if history_selected:
+        address = f.get("address", "").strip()[:200] or None
+        lat, lon = (float(f["lat"]), float(f["lon"])) if f.get("lat") and f.get("lon") else (None, None)
+        venue_changed |= (place_name, address) != (m.place, m.address) or (
+            lat is not None and lon is not None and m.lat is not None and m.lon is not None
+            and (abs(lat - m.lat) >= 0.0001 or abs(lon - m.lon) >= 0.0001)
+        )
+    elif f.get("lat") and f.get("lon"):
         address, lat, lon = f.get("address") or None, float(f["lat"]), float(f["lon"])
         if m.lat is not None and m.lon is not None:
             venue_changed |= abs(lat - m.lat) >= 0.0001 or abs(lon - m.lon) >= 0.0001
@@ -369,6 +392,7 @@ def match(mid):
     return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            poll_notices=poll_notices, poll_history=poll_history,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR,
+                           venue_history=_venue_history(m.team_id) if g.me.can("schedule") and m.team_id == g.me.team_id else (),
                            formations=FORMATIONS, ogm=m, tab="vote", full_keeper=bool(keeper and not keeper.leave))
 
 
@@ -1012,6 +1036,8 @@ def record(mid):
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
                            mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
+                           venue_history=_venue_history(m.team_id) if m.status == "done" and m.team_id == g.me.team_id
+                           and g.me.can("schedule") else (),
                            opps=_opponents(m.team_id) if m.status == "done" and m.team_id == g.me.team_id
                            and g.me.can("schedule") else (),
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
@@ -1045,7 +1071,10 @@ def record_opponent(mid):
             match.date_time = when
         if (place_name, address) != (match.place, match.address):
             match.place, match.address = place_name, address
-            match.lat = match.lon = None
+            venue = Match.query.filter_by(team_id=match.team_id, place=place_name, address=address, cancelled=False).filter(
+                Match.id != mid, Match.lat.isnot(None), Match.lon.isnot(None)
+            ).order_by(Match.date_time.desc(), Match.id.desc()).first()
+            match.lat, match.lon = (venue.lat, venue.lon) if venue else (None, None)
     match.opponent = _opponent_name(match.team_id, form["opponent"])
     db.session.commit()
     flash("경기 정보를 저장했어요.")
