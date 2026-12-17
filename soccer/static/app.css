@@ -598,3 +598,5 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .opponent-note{white-space:pre-wrap;overflow-wrap:anywhere}
 
 .venue-history-options button{display:grid;gap:3px;overflow-wrap:anywhere}
+
+.sheet .venue-input-row input.big{margin-top:0}

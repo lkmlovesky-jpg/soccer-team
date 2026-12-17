@@ -7,13 +7,15 @@
     <div class="row between"><h2 id="{{ edit_id }}-title">경기 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
     <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
       data-lname="{{ m.place }}" data-laddr="{{ m.address or '' }}" data-llat="{{ m.lat or '' }}" data-llon="{{ m.lon or '' }}">
-      <input class="big" name="place" value="{{ m.place }}" placeholder="구장 검색" aria-label="구장 이름" autocomplete="off" required>
+      <div class="opponent-input-row venue-input-row">
+        <input class="big" name="place" value="{{ m.place }}" placeholder="구장 검색" aria-label="구장 이름" autocomplete="off" required>
+        {{ venue_history_picker(edit_id ~ '-venue-history', venue_history) }}
+      </div>
       <ul class="plist" hidden></ul>
       <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
       <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </div>
     <input type="hidden" name="venue_history_selected">
-    {{ venue_history_picker(edit_id ~ '-venue-history', venue_history) }}
     <label class="muted small" data-venue-confirm hidden><input type="checkbox" name="different_venue" value="1"> 이름 수정이 아니라 다른 운동장으로 변경했어요</label>
     {{ opponent_field(edit_id ~ '-sop', m.opponent, opps) }}
     <div class="two">

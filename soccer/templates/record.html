@@ -56,10 +56,12 @@
       <div><label for="record-match-time">시작 시간</label><input id="record-match-time" type="time" name="time" value="{{ m.date_time.strftime('%H:%M') }}" required></div>
     </div>
     <label for="record-match-place">경기장</label>
-    <input id="record-match-place" name="place" value="{{ m.place }}" maxlength="100" required>
+    <div class="opponent-input-row venue-input-row">
+      <input id="record-match-place" name="place" value="{{ m.place }}" maxlength="100" required>
+      {{ venue_history_picker('record-venue-history', venue_history) }}
+    </div>
     <label for="record-match-address">주소</label>
     <input id="record-match-address" name="address" value="{{ m.address or '' }}" maxlength="200">
-    {{ venue_history_picker('record-venue-history', venue_history) }}
     {{ opponent_field('record-opponent-name', m.opponent, opps) }}
     <button class="btn">저장</button>
   </form>
