@@ -1,0 +1,11 @@
+{% macro opponent_field(field_id, value, opponents) %}
+{% if opponents %}
+<label for="{{ field_id }}-history">이전 상대팀 선택</label>
+<select id="{{ field_id }}-history" data-opponent-history="{{ field_id }}">
+  <option value="">이전에 경기한 팀 선택</option>
+  {% for opponent in opponents %}<option value="{{ opponent }}">{{ opponent }}</option>{% endfor %}
+</select>
+{% endif %}
+<label for="{{ field_id }}">상대팀 이름</label>
+<input id="{{ field_id }}" name="opponent" value="{{ value or '' }}" placeholder="상대팀 직접 입력" maxlength="40" autocomplete="off">
+{% endmacro %}
