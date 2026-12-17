@@ -146,6 +146,14 @@ class Member(db.Model):
         return self.role in PERMS.get("lineup", ())
 
 
+class OpponentProfile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False, index=True)
+    name = db.Column(db.String(40), nullable=False)
+    aliases = db.Column(db.JSON, nullable=False, default=list)
+    notes = db.Column(db.Text, nullable=False, default="")
+
+
 class Match(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)

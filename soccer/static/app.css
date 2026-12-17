@@ -592,3 +592,7 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .opponent-options button:last-child{border-bottom:0}
 .opponent-options button:is(:hover,:focus-visible){background:var(--g2)}
 .sheet.opponent-picker[open]{position:fixed;inset:0;margin:auto;width:calc(100% - 32px);max-width:460px;height:fit-content;border-radius:18px;max-height:calc(100svh - 32px)}
+
+.opponent-tally{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opponent-total{padding-top:12px;border-top:1px solid var(--line)}
+.opponent-note{white-space:pre-wrap;overflow-wrap:anywhere}

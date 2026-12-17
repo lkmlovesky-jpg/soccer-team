@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_record_tabs.html" import record_tabs %}
+{% from "_record_match_card.html" import record_card %}
+{% block body %}
+{{ record_tabs('opponents') }}
+{% if opponent is defined %}
+<a class="record-back" href="{{ url_for('views.opponent_records') }}">‹ 상대팀 전적</a>
+<section class="card result-card">
+  <div class="row between"><h1>{{ opponent.name }}</h1>
+  {% if can_edit %}<button class="btn ghost sm" type="button" data-open="edit-opponent">팀 정보 수정</button>{% endif %}</div>
+  <div class="result-score opponent-tally">
+    <div><strong>{{ opponent.wins }}</strong><span>승</span></div>
+    <div><strong>{{ opponent.draws }}</strong><span>무</span></div>
+    <div><strong>{{ opponent.losses }}</strong><span>패</span></div>
+  </div>
+  <div class="row between opponent-total"><b>{{ opponent.rows|length }}경기</b><span class="muted">득점 {{ opponent.ours }} · 실점 {{ opponent.theirs }}</span></div>
+</section>
+<h2 class="sec">맞대결 기록</h2>
+{% for row in opponent.rows %}
+{% if loop.first or row.match.date_time.year != loop.previtem.match.date_time.year or row.match.date_time.month != loop.previtem.match.date_time.month %}
+<h3 class="record-month">{{ row.match.date_time.year }}년 {{ row.match.date_time.month }}월</h3>
+{% endif %}
+{{ record_card(row, opponent_name=opponent.name) }}
+{% endfor %}
+{% if can_edit %}
+{% if opponent.notes %}<details class="card more"><summary>운영자 메모</summary><p class="opponent-note">{{ opponent.notes }}</p></details>{% endif %}
+<dialog class="sheet opponent-picker" id="edit-opponent" aria-labelledby="edit-opponent-title">
+  <div class="row between"><h2 id="edit-opponent-title">팀 정보 수정</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  <form class="form poll-create" method="post" action="{{ url_for('views.opponent_detail', name=opponent.name) }}">
+    <label for="opponent-name">팀 이름</label><input id="opponent-name" name="name" value="{{ opponent.name }}" required maxlength="40">
+    <p class="muted small">이름을 바꿔도 맞대결 기록은 이어집니다.</p>
+    <label for="opponent-notes">운영자 메모</label><textarea id="opponent-notes" name="notes" rows="3" maxlength="1000">{{ opponent.notes }}</textarea>
+    <button class="btn">저장</button>
+  </form>
+</dialog>
+{% endif %}
+{% else %}
+<h1 class="h">상대팀 전적</h1>
+<form class="form" method="get">
+  <label for="opponent-filter">상대팀 검색</label>
+  <div class="opponent-input-row"><input id="opponent-filter" name="q" type="search" value="{{ query }}" maxlength="40" placeholder="팀 이름 검색"><button class="btn ghost sm">검색</button></div>
+</form>
+{% for team in opponents %}
+<a class="card lineup-link" href="{{ url_for('views.opponent_detail', name=team.name) }}">
+  <b>{{ team.name }}</b><span class="muted small">{{ team.rows|length }}경기 · {{ team.wins }}승 {{ team.draws }}무 {{ team.losses }}패</span>
+  <span class="muted small">득점 {{ team.ours }} · 실점 {{ team.theirs }} ›</span>
+</a>
+{% else %}<p class="card muted record-empty">{{ '일치하는 상대팀이 없어요.' if query else '상대팀이 기록된 종료 경기가 없어요.' }}</p>{% endfor %}
+{% endif %}
+{% endblock %}
