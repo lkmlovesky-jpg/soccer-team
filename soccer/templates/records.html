@@ -1,10 +1,8 @@
 {% extends "base.html" %}
-{% from "_match_time.html" import match_time %}
+{% from "_record_tabs.html" import record_tabs %}
+{% from "_record_match_card.html" import record_card %}
 {% block body %}
-<nav class="record-tabs" aria-label="기록 보기">
-  <a href="{{ url_for('views.records') }}" {% if not player_records %}aria-current="page"{% endif %}>경기 기록</a>
-  <a href="{{ url_for('views.records', view='players') }}" {% if player_records %}aria-current="page"{% endif %}>선수 기록</a>
-</nav>
+{{ record_tabs('players' if player_records else 'matches') }}
 <div class="row between record-heading">
   <h1>{{ '선수 기록' if player_records else '경기 기록' }}</h1>
   {% if not player_records %}
@@ -24,20 +22,7 @@
 </section>
 {% else %}<p class="card muted record-empty">표시할 선수가 없어요.</p>{% endif %}
 {% else %}
-{% macro record_card(row, is_today) %}{% set x = row.match %}
-<a class="ticket record-ticket" data-record-order="{{ order }}" href="{{ url_for('views.record', mid=x.id) }}">
-  {{ match_time(x.date_time) }}
-  <div class="info">
-    {% if is_today %}<span class="record-today small">오늘 경기</span>{% endif %}
-    <strong>{{ x.opponent or '상대팀 미입력' }}</strong><span class="muted small">{{ x.place }}</span>
-    {% if row.scorers %}<span class="muted small">{% for name, count in row.scorers[:2] %}{{ name }} {{ count }}골{{ ' · ' if not loop.last }}{% endfor %}{% if row.scorers|length > 2 %} 외 {{ row.scorers|length - 2 }}명{% endif %}</span>{% endif %}
-  </div>
-  <div class="side">
-    {% if row.result %}<strong>{{ row.ours }}–{{ row.theirs }}</strong><span class="dd">{{ row.result }}</span>
-    {% else %}<span class="small muted">{{ row.pending_label }}</span>{% endif %}
-  </div>
-</a>
-{% endmacro %}
+
 {% set period = namespace(year=none, month=none) %}
 {% for row in today_rows + rows %}
   {% set dt = row.match.date_time %}
@@ -50,7 +35,7 @@
   <h3 class="record-month">{{ dt.month }}월</h3>
   {% set period.month = dt.month %}
   {% endif %}
-  {{ record_card(row, loop.index <= today_rows|length) }}
+  {{ record_card(row, loop.index <= today_rows|length, order) }}
 {% else %}<p class="card muted record-empty">아직 경기 기록이 없어요.</p>{% endfor %}
 {% endif %}
 {% endblock %}

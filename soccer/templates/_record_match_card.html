@@ -1,0 +1,15 @@
+{% from "_match_time.html" import match_time %}
+{% macro record_card(row, is_today=False, order=none, opponent_name=none) %}{% set x = row.match %}
+<a class="ticket record-ticket"{% if order %} data-record-order="{{ order }}"{% endif %} href="{{ url_for('views.record', mid=x.id) }}">
+  {{ match_time(x.date_time) }}
+  <div class="info">
+    {% if is_today %}<span class="record-today small">오늘 경기</span>{% endif %}
+    <strong>{{ opponent_name or x.opponent or '상대팀 미입력' }}</strong><span class="muted small">{{ x.place }}</span>
+    {% if row.scorers %}<span class="muted small">{% for name, count in row.scorers[:2] %}{{ name }} {{ count }}골{{ ' · ' if not loop.last }}{% endfor %}{% if row.scorers|length > 2 %} 외 {{ row.scorers|length - 2 }}명{% endif %}</span>{% endif %}
+  </div>
+  <div class="side">
+    {% if row.result %}<strong>{{ row.ours }}–{{ row.theirs }}</strong><span class="dd">{{ row.result }}</span>
+    {% else %}<span class="small muted">{{ row.pending_label }}</span>{% endif %}
+  </div>
+</a>
+{% endmacro %}

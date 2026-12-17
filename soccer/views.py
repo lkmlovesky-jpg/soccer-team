@@ -3,6 +3,7 @@ from collections import Counter
 from hashlib import sha256
 from secrets import compare_digest, token_hex
 from datetime import date, datetime, timedelta
+from unicodedata import normalize
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
@@ -13,7 +14,7 @@ from .assign import AssignError, Player, assign, MIN_N, partial_lineup, starting
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
-                     QuarterAssignment, Team, TeamBallot, POSITIONS, ROLES, NOTES, STATUSES, match_now)
+                     OpponentProfile, QuarterAssignment, Team, TeamBallot, POSITIONS, ROLES, NOTES, STATUSES, match_now)
 from . import card
 from .polls import active_poll_notices
 
@@ -36,15 +37,35 @@ def _first_come_ranks(attendees):
     return {str(a.member_id): index for index, a in enumerate(selected, 1)}
 
 
+def _opponent_key(name):
+    return normalize("NFKC", name or "").strip().casefold()
+
+
+def _opponent_profiles(team_id):
+    profiles = OpponentProfile.query.filter_by(team_id=team_id).all()
+    return {_opponent_key(name): profile for profile in profiles for name in [profile.name, *profile.aliases]}
+
+
+def _opponent_name(team_id, value):
+    name = value.strip()[:40]
+    if not name:
+        return None
+    profile = _opponent_profiles(team_id).get(_opponent_key(name))
+    return profile.name if profile else name
+
+
 def _opponents(team_id):
     names = db.session.query(Match.opponent).filter(
         Match.team_id == team_id, Match.status == "done", Match.cancelled.is_(False), Match.opponent.isnot(None)
     ).group_by(Match.opponent).order_by(func.max(Match.date_time).desc(), Match.opponent)
+    profiles = _opponent_profiles(team_id)
     unique = {}
     for (name,) in names:
         name = name.strip()
         if name:
-            unique.setdefault(name.casefold(), name)
+            profile = profiles.get(_opponent_key(name))
+            canonical = profile.name if profile else name
+            unique.setdefault(_opponent_key(canonical), canonical)
     return list(unique.values())
 
 
@@ -143,7 +164,7 @@ def create_match():
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
               formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
-              opponent=(f.get("opponent") or "").strip()[:40] or None)
+              opponent=_opponent_name(g.me.team_id, f.get("opponent", "")))
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
     else:
@@ -264,7 +285,7 @@ def settings(mid):
     m.place, m.max_attend = place_name, int(f["max_attend"])
     m.date_time, m.address, m.lat, m.lon = when, address, lat, lon
     if "opponent" in f:
-        m.opponent = f["opponent"].strip()[:40] or None
+        m.opponent = _opponent_name(m.team_id, f["opponent"])
     if f.get("formation") in FORMATIONS and f["formation"] != m.formation:
         new_slots = {slot for line in FORMATIONS[f["formation"]] for slot in line}
         if not schedule_changed and any(r.position_slot not in new_slots for r in QuarterAssignment.query.filter_by(match_id=mid, pinned=True)):
@@ -799,6 +820,100 @@ def _result(ours, theirs):
     return "승리" if ours > theirs else "무승부" if ours == theirs else "패배"
 
 
+def _record_scores(match_ids):
+    scores = {}
+    if match_ids:
+        counts = db.session.query(Goal.match_id, Goal.kind, func.count()).filter(
+            Goal.match_id.in_(match_ids), Goal.deleted_at.is_(None)
+        ).group_by(Goal.match_id, Goal.kind)
+        for mid, kind, count in counts:
+            score = scores.setdefault(mid, [0, 0])
+            score[0 if kind == "goal" else 1] += count
+    return scores
+
+
+def _opponent_records(team_id):
+    profiles = _opponent_profiles(team_id)
+    matches = Match.query.filter(
+        Match.team_id == team_id, Match.status == "done", Match.cancelled.is_(False),
+        Match.opponent.isnot(None)
+    ).order_by(Match.date_time.desc(), Match.id.desc()).all()
+    scores = _record_scores([match.id for match in matches])
+    teams = {}
+    for match in matches:
+        key = _opponent_key(match.opponent)
+        if not key:
+            continue
+        profile = profiles.get(key)
+        name = profile.name if profile else match.opponent.strip()
+        team = teams.setdefault(_opponent_key(name), dict(
+            name=name, notes=profile.notes if profile else "", wins=0, draws=0, losses=0,
+            ours=0, theirs=0, rows=[]
+        ))
+        ours, theirs = scores.get(match.id, (0, 0))
+        team["rows"].append(dict(match=match, ours=ours, theirs=theirs, result=_result(ours, theirs)))
+        team["ours"] += ours
+        team["theirs"] += theirs
+        team["wins" if ours > theirs else "draws" if ours == theirs else "losses"] += 1
+    return teams
+
+
+@bp.get("/records/opponents")
+@login_required
+def opponent_records():
+    teams = _opponent_records(g.me.team_id)
+    query = request.args.get("q", "").strip()[:40]
+    if query:
+        profiles = _opponent_profiles(g.me.team_id)
+        key = _opponent_key(query)
+        matches = {profile.name for alias, profile in profiles.items() if key in alias}
+        teams = {team_key: team for team_key, team in teams.items() if key in team_key or team["name"] in matches}
+    return render_template("opponent_records.html", opponents=teams.values(), query=query, tab="record")
+
+
+@bp.route("/records/opponents/detail", methods=["GET", "POST"])
+@login_required
+def opponent_detail():
+    team_id = g.me.team_id
+    can_edit = g.me.can("schedule")
+    if request.method == "POST":
+        if not can_edit:
+            abort(403)
+        Team.query.filter_by(id=team_id).with_for_update().one()
+    requested = _opponent_key(request.args.get("name"))
+    profiles = _opponent_profiles(team_id)
+    profile = profiles.get(requested)
+    key = _opponent_key(profile.name) if profile else requested
+    teams = _opponent_records(team_id)
+    opponent = teams.get(key)
+    if opponent is None:
+        abort(404)
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        notes = request.form.get("notes", "").strip()
+        new_key = _opponent_key(name)
+        conflicting_profile = profiles.get(new_key)
+        if not name or len(name) > 40 or len(notes) > 1000:
+            flash("팀 이름은 1~40자, 메모는 1,000자 이내로 입력해 주세요.")
+        elif (conflicting_profile and conflicting_profile is not profile) or (new_key in teams and new_key != key):
+            flash("이미 등록된 상대팀 이름이에요.")
+        else:
+            if profile is None:
+                profile = OpponentProfile(team_id=team_id, name=opponent["name"], aliases=[])
+                db.session.add(profile)
+            old_keys = {_opponent_key(alias) for alias in [profile.name, *profile.aliases]}
+            profile.aliases = list(dict.fromkeys([*profile.aliases, profile.name])) if profile.name != name else profile.aliases
+            profile.name, profile.notes = name, notes
+            matches = Match.query.filter(Match.team_id == team_id, Match.opponent.isnot(None))
+            for match in matches:
+                if _opponent_key(match.opponent) in old_keys:
+                    match.opponent = name
+            db.session.commit()
+            flash("상대팀 정보를 저장했어요.")
+            return redirect(url_for("views.opponent_detail", name=name))
+    return render_template("opponent_records.html", opponent=opponent, can_edit=can_edit, tab="record")
+
+
 @bp.get("/records")
 @login_required
 def records():
@@ -817,15 +932,10 @@ def records():
     matches = Match.query.filter(Match.team_id == team_id, Match.cancelled.is_(False),
                                 (Match.status == "done") | (Match.date_time <= end_of_today)) \
         .order_by(*ordering).all()
-    scores = {}
     scorers = {}
     match_ids = [m.id for m in matches if m.status == "done"]
+    scores = _record_scores(match_ids)
     if match_ids:
-        counts = db.session.query(Goal.match_id, Goal.kind, func.count()).filter(Goal.match_id.in_(match_ids), Goal.deleted_at.is_(None)) \
-            .group_by(Goal.match_id, Goal.kind)
-        for mid, kind, count in counts:
-            score = scores.setdefault(mid, [0, 0])
-            score[0 if kind == "goal" else 1] += count
         scoring = db.session.query(Goal.match_id, Member.nickname, func.count()) \
             .join(Member, Goal.scorer_id == Member.id).filter(Goal.match_id.in_(match_ids), Goal.kind == "goal", Goal.deleted_at.is_(None)) \
             .group_by(Goal.match_id, Member.id, Member.nickname).order_by(func.count().desc(), Member.nickname)
@@ -913,7 +1023,7 @@ def record_opponent(mid):
     match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
     if match.cancelled or match.status != "done":
         abort(409)
-    match.opponent = request.form["opponent"].strip()[:40] or None
+    match.opponent = _opponent_name(match.team_id, request.form["opponent"])
     db.session.commit()
     flash("상대팀을 저장했어요.")
     return redirect(url_for("views.record", mid=mid))
