@@ -37,9 +37,15 @@ def _first_come_ranks(attendees):
 
 
 def _opponents(team_id):
-    """예전에 입력한 상대팀 이름들 (입력 자동완성용)."""
-    return [x for (x,) in db.session.query(Match.opponent).filter(Match.team_id == team_id, Match.opponent.isnot(None))
-            .group_by(Match.opponent).order_by(func.max(Match.date_time).desc()).limit(20)]
+    names = db.session.query(Match.opponent).filter(
+        Match.team_id == team_id, Match.status == "done", Match.cancelled.is_(False), Match.opponent.isnot(None)
+    ).group_by(Match.opponent).order_by(func.max(Match.date_time).desc(), Match.opponent)
+    unique = {}
+    for (name,) in names:
+        name = name.strip()
+        if name:
+            unique.setdefault(name.casefold(), name)
+    return list(unique.values())
 
 
 def _h2h(m):
@@ -896,7 +902,21 @@ def record(mid):
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
                            mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
+                           opps=_opponents(m.team_id) if m.status == "done" and m.team_id == g.me.team_id
+                           and g.me.can("schedule") else (),
                            kakao_js_key=app.config.get("KAKAO_JS_KEY"))
+
+
+@bp.post("/m/<int:mid>/record/opponent")
+@perm_required("schedule")
+def record_opponent(mid):
+    match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
+    if match.cancelled or match.status != "done":
+        abort(409)
+    match.opponent = request.form["opponent"].strip()[:40] or None
+    db.session.commit()
+    flash("상대팀을 저장했어요.")
+    return redirect(url_for("views.record", mid=mid))
 
 
 @bp.post("/m/<int:mid>/historical-attendance")

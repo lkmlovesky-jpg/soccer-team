@@ -871,6 +871,13 @@
     });
     preview();
   }
+  $$("[data-opponent-history]").forEach(history => {
+    const input = document.getElementById(history.dataset.opponentHistory);
+    history.addEventListener("change", () => {
+      if (history.value) input.value = history.value;
+    });
+    input.addEventListener("input", () => { history.value = ""; });
+  });
   // 주소 복사
   $$(".copy").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사했어요"; }

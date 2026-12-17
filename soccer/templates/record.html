@@ -6,6 +6,7 @@
     data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
     data-btn="MVP 투표하기"
 {% endmacro %}
+{% from "_opponent_field.html" import opponent_field %}
 {% block body %}
 {% set can_share_record = g.me.can('lineup') and m.team_id == g.me.team_id %}
 <a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
@@ -44,6 +45,16 @@
 <a class="btn ghost sm" href="{{ url_for('views.match', mid=m.id, _anchor='match-attendance') }}">당일 불참 처리</a>
 {% endif %}
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
+{% if result and g.me.can('schedule') and m.team_id == g.me.team_id %}
+<button type="button" class="btn ghost sm" data-open="record-opponent">상대팀 수정</button>
+<dialog class="sheet" id="record-opponent" aria-labelledby="record-opponent-title">
+  <div class="row between"><h2 id="record-opponent-title">상대팀 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+  <form class="form" method="post" action="{{ url_for('views.record_opponent', mid=m.id) }}">
+    {{ opponent_field('record-opponent-name', m.opponent, opps) }}
+    <button class="btn">저장</button>
+  </form>
+</dialog>
+{% endif %}
 </section>
 {% if mvp_open and can_share_record %}
   <button type="button" class="btn kakao" id="share" {{ mvp_share_attrs(m) }}>카카오톡으로 MVP 투표 공유</button>
