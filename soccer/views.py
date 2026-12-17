@@ -1023,10 +1023,33 @@ def record_opponent(mid):
     match = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
     if match.cancelled or match.status != "done":
         abort(409)
-    match.opponent = _opponent_name(match.team_id, request.form["opponent"])
+    form = request.form
+    back = url_for("views.record", mid=mid)
+    if "date" in form:
+        try:
+            when = datetime.combine(date.fromisoformat(form["date"]), datetime.strptime(form["time"], "%H:%M").time())
+        except (KeyError, ValueError):
+            flash("경기 날짜와 시작 시간을 확인해 주세요.")
+            return redirect(back)
+        place_name = form.get("place", "").strip()
+        address = form.get("address", "").strip() or None
+        if when.date() > _today() or not place_name or len(place_name) > 100 or len(address or "") > 200:
+            flash("경기 날짜, 경기장, 주소를 확인해 주세요.")
+            return redirect(back)
+        was_open = match.mvp_open()
+        if when.date() != match.date_time.date():
+            match.date_time = when
+            if not was_open and match.mvp_open():
+                match.mvp_state = "closed"
+        elif when.time() != match.date_time.time().replace(second=0, microsecond=0):
+            match.date_time = when
+        if (place_name, address) != (match.place, match.address):
+            match.place, match.address = place_name, address
+            match.lat = match.lon = None
+    match.opponent = _opponent_name(match.team_id, form["opponent"])
     db.session.commit()
-    flash("상대팀을 저장했어요.")
-    return redirect(url_for("views.record", mid=mid))
+    flash("경기 정보를 저장했어요.")
+    return redirect(back)
 
 
 @bp.post("/m/<int:mid>/historical-attendance")
