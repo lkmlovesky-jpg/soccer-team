@@ -1,3 +1,4 @@
+{% from "_venue_history.html" import venue_history_picker %}
 {% from "_opponent_field.html" import opponent_field %}
 <dialog id="{{ edit_id }}" aria-labelledby="{{ edit_id }}-title" class="sheet">
   <form method="post" action="{{ url_for('views.settings', mid=m.id) }}" class="form" data-match-settings>
@@ -11,6 +12,8 @@
       <div class="picked" hidden><b></b><span class="muted small"></span><div class="row between"><a class="small" target="_blank" rel="noopener">지도에서 위치 확인</a><button type="button" class="star">☆ 즐겨찾기</button></div></div>
       <input type="hidden" name="address"><input type="hidden" name="lat"><input type="hidden" name="lon">
     </div>
+    <input type="hidden" name="venue_history_selected">
+    {{ venue_history_picker(edit_id ~ '-venue-history', venue_history) }}
     <label class="muted small" data-venue-confirm hidden><input type="checkbox" name="different_venue" value="1"> 이름 수정이 아니라 다른 운동장으로 변경했어요</label>
     {{ opponent_field(edit_id ~ '-sop', m.opponent, opps) }}
     <div class="two">
