@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-13"
+EMBLEM_VERSION = "emblem-14"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -52,6 +52,7 @@ class ShareTheme:
     line: str
     muted: str
     steps: tuple
+    pop: str = ""  # 썸네일 강조 글자("누구?") 색. 비면 accent
 
 
 SHARE_THEMES = (
@@ -93,19 +94,19 @@ THEME_SHARE = {
     "d": ShareTheme("#111111", "#1c1c1c", "#ffffff", "#ffd400", "#333333", "#b5b5b5",
                     (("#2b2600", "#ffd400"), ("#262626", "#e6e6e6"), ("#2b1d12", "#f0b98a"))),
     "e": ShareTheme("#eef7f0", "#ffffff", "#1f3b2c", "#1f7f47", "#cfe6d7", "#55705f",
-                    (("#dbf2e3", "#1f7f47"), ("#eaf0ec", "#3d5a49"), ("#fff3cc", "#8a6400"))),
+                    (("#dbf2e3", "#1f7f47"), ("#eaf0ec", "#3d5a49"), ("#fff3cc", "#8a6400")), "#e67700"),
     "k": ShareTheme("#2a0030", "#38003c", "#ffffff", "#04f5ff", "#5a2a60", "#cdb6d2",
                     (("#4a0a52", "#04f5ff"), ("#3d1444", "#f3e6f5"), ("#4a0a2c", "#ff7aa8"))),
     "l": ShareTheme("#050d2e", "#0c1a4d", "#eef2fb", "#c9d3e6", "#1d2c66", "#a9b6d6",
-                    (("#132463", "#e6ecf8"), ("#0f1f57", "#b9c6e0"), ("#1d2440", "#d8c08a"))),
+                    (("#132463", "#e6ecf8"), ("#0f1f57", "#b9c6e0"), ("#1d2440", "#d8c08a")), "#8fb3ff"),
     "m": ShareTheme("#000a2e", "#061445", "#f2f5ff", "#e6ecff", "#1a2a7a", "#a5b4dc",
-                    (("#0a1a5c", "#e6ecff"), ("#0a1f6e", "#ffffff"), ("#141a3a", "#c9d3e6"))),
+                    (("#0a1a5c", "#e6ecff"), ("#0a1f6e", "#ffffff"), ("#141a3a", "#c9d3e6")), "#e8c66a"),
     "f": ShareTheme("#fff6f1", "#ffffff", "#3a1d2e", "#c23a22", "#f6dfd4", "#8a6a78",
                     (("#ffe6dc", "#c23a22"), ("#f6ece8", "#6e4a5a"), ("#fff0d0", "#8a5a00"))),
     "g": ShareTheme("#eef6fc", "#ffffff", "#10223a", "#1572b6", "#d6e7f5", "#5a6e85",
                     (("#e1f1fc", "#1572b6"), ("#e9eef3", "#3d5068"), ("#ffe9d9", "#a94e0a"))),
     "h": ShareTheme("#f4ecd8", "#fbf6e9", "#1f2a1f", "#1e4d2b", "#d9cba6", "#6b6450",
-                    (("#e6dcc0", "#1e4d2b"), ("#ece6d6", "#4a4638"), ("#f1e2bf", "#7a5a12"))),
+                    (("#e6dcc0", "#1e4d2b"), ("#ece6d6", "#4a4638"), ("#f1e2bf", "#7a5a12")), "#b5462a"),
     "i": ShareTheme("#1a1446", "#241c5c", "#f3f1ff", "#7af0d0", "#3a3172", "#c3bde8",
                     (("#2b2470", "#7af0d0"), ("#2a2560", "#e6e2ff"), ("#3a2350", "#f3a9e8"))),
     "j": ShareTheme("#0d0d0d", "#171717", "#f7f6f3", "#c8a45a", "#2e2a22", "#a9a398",
@@ -373,7 +374,7 @@ def render_mvp_vote(match, team_name, theme, crest=None):
     t1 = _fit(d, "오늘의 발롱도르", display, 64, 420)
     d.text((48, 96), "오늘의 발롱도르", font=t1, fill=theme.text, anchor="lt")
     d.text((48, 168), "위너는", font=t1, fill=theme.text, anchor="lt")
-    d.text((48 + d.textlength("위너는 ", font=t1), 168), "누구?", font=t1, fill=theme.accent, anchor="lt")
+    d.text((48 + d.textlength("위너는 ", font=t1), 168), "누구?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
