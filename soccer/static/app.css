@@ -617,6 +617,7 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .mpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .mpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
 .mpick .emblem{width:40px;height:40px}
+.crest-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.crest-row{gap:10px;align-items:center}.crest-row .emblem{flex:none;object-fit:contain}.crest-row input{min-width:0;flex:1}
 .tpick input{position:absolute;opacity:0;width:0;height:0}
 .tpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .tpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}

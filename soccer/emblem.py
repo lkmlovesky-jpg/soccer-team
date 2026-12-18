@@ -105,6 +105,11 @@ def _mascot_layers(team, skin, c1, c2):
 def svg(team, size=28, label=None):
     skin, c1, c2, ch = _team_args(team)
     aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
+    if getattr(team, "crest_v", None) and getattr(team, "id", None):
+        from flask import url_for
+        src = url_for("views.team_crest", tid=team.id, v=team.crest_v)
+        alt = escape(label) if label else ""
+        return Markup(f'<img class="emblem" src="{src}" width="{size}" height="{size}" alt="{alt}">')
     mascot = _mascot_layers(team, skin, c1, c2)
     if mascot:
         out = []
@@ -129,6 +134,12 @@ def svg(team, size=28, label=None):
 
 def draw(image, cx, cy, size, team):
     """Pillow 이미지에 엠블럼을 (cx, cy) 중심, 지름 size로 그림 (4배로 그려 줄여서 매끈하게)."""
+    crest = getattr(team, "crest_png", None) if team else None
+    if crest:  # 팀이 올린 엠블럼 이미지
+        img = Image.open(io.BytesIO(crest)).convert("RGBA")
+        img.thumbnail((size, size), Image.LANCZOS)
+        image.paste(img, (round(cx - img.width / 2), round(cy - img.height / 2)), img)
+        return
     skin, c1, c2, ch = _team_args(team)
     s = 4 * size
     mascot = _mascot_layers(team, skin, c1, c2)

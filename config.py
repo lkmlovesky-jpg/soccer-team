@@ -6,6 +6,7 @@ load_dotenv()
 
 
 class Config:
+    MAX_CONTENT_LENGTH = 4 * 1024 * 1024
     SECRET_KEY = os.getenv("SECRET_KEY", "dev")
     # Render는 postgres:// 또는 postgresql:// 로 줌 → psycopg(v3) 드라이버로 통일
     SQLALCHEMY_DATABASE_URI = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://",

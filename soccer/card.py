@@ -161,7 +161,8 @@ def team_match_palette(team):
     if skin == "c":
         c1, c2 = _team_colors(team)
         ink = "#141414" if _light(c1) else "#ffffff"
-        return MatchPalette(c1, _mix(c1, ink, .06), "#ffcf3f" if ink == "#ffffff" else "#141414", ink,
+        acc = c2 if _light(c2) != _light(c1) else ("#ffcf3f" if ink == "#ffffff" else "#141414")
+        return MatchPalette(c1, _mix(c1, ink, .06), acc, ink,
                             _mix(c1, ink, .8), c1 if ink == "#ffffff" else "#ffffff", ink, ("stripes", c2, c2))
     return THEME_MATCH.get(skin, THEME_MATCH[""])
 
@@ -383,7 +384,7 @@ def share_version(match, team_name, notice=False):
     team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
-              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None))
+              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None))
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -486,7 +487,9 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     big = _f("BlackHanSans-Regular.ttf", 120 if len(tag) <= 3 else 92)
     tw = d.textlength(tag, font=big)
     _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
-    if crest is not None:
+    if crest is not None and getattr(crest, "crest_png", None):  # 올린 엠블럼은 크게, 테두리 없이
+        emblem.draw(img, 668, 262, 196, crest)
+    elif crest is not None:
         d.ellipse((598, 190, 762, 354), fill=p.bg, outline=p.text, width=5)
         emblem.draw(img, 680, 268, 132, crest)
     tx = 40

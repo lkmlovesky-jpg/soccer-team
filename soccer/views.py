@@ -1419,6 +1419,57 @@ def rename_team():
     return redirect(url_for("views.team_page"))
 
 
+@bp.post("/team/crest")
+@perm_required("team")
+def save_team_crest():
+    """팀 엠블럼 이미지 올리기/지우기. 받은 파일은 512px PNG로 다시 그려 저장(원본 그대로 두지 않음)."""
+    from io import BytesIO
+    from PIL import Image, UnidentifiedImageError
+    team = db.get_or_404(Team, g.me.team_id)
+    if request.form.get("action") == "remove":
+        team.crest = team.crest_v = None
+        db.session.commit()
+        flash("팀 엠블럼 이미지를 지웠어요.")
+        return redirect(url_for("views.team_page"))
+    f = request.files.get("crest")
+    data = f.read(3 * 1024 * 1024 + 1) if f else b""
+    if not data or len(data) > 3 * 1024 * 1024:
+        flash("3MB 이하 PNG·JPG 이미지를 골라 주세요.")
+        return redirect(url_for("views.team_page"))
+    try:
+        img = Image.open(BytesIO(data))
+        if img.width * img.height > 40_000_000:
+            raise ValueError
+        img = img.convert("RGBA")
+    except (UnidentifiedImageError, ValueError, OSError):
+        flash("이미지 파일을 읽을 수 없어요.")
+        return redirect(url_for("views.team_page"))
+    if img.getbbox():
+        img = img.crop(img.getbbox())
+    side = max(img.size)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    sq = sq.resize((512, 512), Image.LANCZOS)
+    out = BytesIO()
+    sq.save(out, "PNG", optimize=True)
+    team.crest = out.getvalue()
+    team.crest_v = sha256(team.crest).hexdigest()[:12]
+    db.session.commit()
+    flash("팀 엠블럼을 바꿨어요.")
+    return redirect(url_for("views.team_page"))
+
+
+@bp.get("/t/<int:tid>/crest.png")
+def team_crest(tid):
+    t = db.get_or_404(Team, tid)
+    if not t.crest:
+        abort(404)
+    r = make_response(t.crest)
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
 @bp.post("/team/theme")
 @perm_required("team")
 def save_team_theme():
