@@ -6,14 +6,16 @@ from PIL import Image
 
 _DIR = os.path.join(os.path.dirname(__file__), "static", "emblem")
 # (Team.mascot 값, 이름, 파일). 첫 줄이 기본.
-BAEKHO = [("", "기본", "baekho.png"), ("b2", "포효", "baekho2.png"), ("b3", "갈기", "baekho3.png"),
+BAEKHO = [("b1", "기본", "baekho.png"), ("b2", "포효", "baekho2.png"), ("b3", "갈기", "baekho3.png"),
           ("b4", "옆모습", "baekho4.png"), ("b5", "질주", "baekho5.png"), ("b6", "육중", "baekho6.png"),
           ("b7", "정면", "baekho7.png")]
 # 같은 6종을 기본 백호 색(남색·크림·청록)으로 칠한 고정 그림. 테마를 따라가지 않음.
-BAEKHO_CLASSIC = [(k + "c", n, f.replace(".png", "c.png")) for k, n, f in BAEKHO[1:]]
+BAEKHO_CLASSIC = [("b1c", "기본", "baekho.png")] + [(k + "c", n, f.replace(".png", "c.png")) for k, n, f in BAEKHO[1:]]
 # 같은 6종 원본 보라색 그림. 테마를 따라가지 않음.
-BAEKHO_PURPLE = [(k + "p", n, f) for k, n, f in BAEKHO[1:]]
-TINT_KEYS = {k for k, _, _ in BAEKHO if k}
+# 기본 모양(b1p)은 원본이 없어 보라로 칠해서 씀.
+PURPLE = "#470a45"
+BAEKHO_PURPLE = [("b1p", "기본", "baekho.png")] + [(k + "p", n, f) for k, n, f in BAEKHO[1:]]
+TINT_KEYS = {k for k, _, _ in BAEKHO}
 KEYS = TINT_KEYS | {k for k, _, _ in BAEKHO_CLASSIC + BAEKHO_PURPLE}
 _FILES = {k: f for k, _, f in BAEKHO + BAEKHO_CLASSIC + BAEKHO_PURPLE}
 _cache = {}
@@ -48,11 +50,6 @@ def tinted(key, color):
     return _cache[ck]
 
 
-def _file(team):
-    key = getattr(team, "mascot", None) if team is not None else None
-    return _FILES.get(key if key in KEYS else "")
-
-
 def _bytes(name):
     if name not in _cache:
         with open(os.path.join(_DIR, name), "rb") as f:
@@ -61,31 +58,41 @@ def _bytes(name):
 
 
 def kind(team):
-    """'crest'(올린 이미지) / 'baekho'(고른 백호) / 'default'(기본 백호)."""
+    """'crest'(올린 이미지) / 'baekho'(고른 백호)."""
     if team is not None and getattr(team, "crest_png", None):
         return "crest"
-    if team is not None and getattr(team, "mascot", None) in TINT_KEYS:
-        return "baekho"
-    return "default"
+    return "baekho"
+
+
+def _spec(team):
+    """('tint', key, color) 또는 ('file', 파일 이름). 고른 게 없거나 옛 값이면 기본 백호 원본."""
+    key = getattr(team, "mascot", None) if team is not None else None
+    if key in TINT_KEYS:
+        return ("tint", key, ink(team))
+    if key == "b1p":
+        return ("tint", "b1", PURPLE)
+    return ("file", _FILES[key] if key in KEYS else "baekho.png")
 
 
 def svg(team, size=28, label=None):
     """웹용 엠블럼 <img>."""
     from flask import url_for
     alt = escape(label) if label else ""
+    spec = _spec(team)
     if kind(team) == "crest" and getattr(team, "id", None):
         src = url_for("views.team_crest", tid=team.id, v=team.crest_v)
-    elif kind(team) == "baekho":
-        src = url_for("views.emblem_image", key=team.mascot, c=ink(team)[1:])
+    elif spec[0] == "tint":
+        src = url_for("views.emblem_image", key=spec[1], c=spec[2][1:])
     else:
-        src = url_for("static", filename="emblem/" + _file(team))
+        src = url_for("static", filename="emblem/" + spec[1])
     return Markup(f'<img class="emblem" src="{src}" width="{size}" height="{size}" alt="{alt}">')
 
 
 def draw(image, cx, cy, size, team):
     """Pillow 이미지에 엠블럼을 (cx, cy) 중심, size 상자 안에 맞춰 붙임."""
-    k = kind(team)
-    data = team.crest_png if k == "crest" else tinted(team.mascot, ink(team)) if k == "baekho" else _bytes(_file(team))
+    spec = _spec(team)
+    data = (team.crest_png if kind(team) == "crest" else tinted(spec[1], spec[2]) if spec[0] == "tint"
+            else _bytes(spec[1]))
     img = Image.open(io.BytesIO(data)).convert("RGBA")
     img.thumbnail((size, size), Image.LANCZOS)
     image.paste(img, (round(cx - img.width / 2), round(cy - img.height / 2)), img)

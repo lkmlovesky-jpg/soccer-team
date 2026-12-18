@@ -113,6 +113,6 @@ def test_emblem_shape_and_color_are_saved_together(app):
     owner.post("/team/theme", data={"skin": "", "mascot": "b4", "ecolor": "purple"})
     with app.app_context():
         assert Team.query.first().mascot == "b4p"
-    owner.post("/team/theme", data={"skin": "k", "mascot": "", "ecolor": "classic"})
+    owner.post("/team/theme", data={"skin": "k", "mascot": "b1", "ecolor": "classic"})
     with app.app_context():
         assert Team.query.first().mascot is None

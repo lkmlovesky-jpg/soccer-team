@@ -1528,6 +1528,8 @@ def save_team_theme():
     suffix = {"classic": "c", "purple": "p"}.get(request.form.get("ecolor"), "")
     if mascot:
         mascot += suffix
+    if mascot == "b1c":  # 기본 모양·기본 색 = 처음 상태
+        mascot = ""
     if mascot and mascot not in BAEKHO_KEYS:
         abort(400)
     team.mascot = mascot or None

@@ -4,7 +4,7 @@ from soccer import emblem
 
 def test_default_is_baekho():
     base = N(skin="", color1=None, color2=None, name="FC", mascot=None, crest_png=None)
-    assert emblem.kind(base) == "default" and emblem.png(base, 64)[:4] == b"\x89PNG"
+    assert emblem._spec(base) == ("file", "baekho.png") and emblem.png(base, 64)[:4] == b"\x89PNG"
 
 
 def test_every_baekho_draws_and_old_keys_fall_back():
@@ -12,7 +12,9 @@ def test_every_baekho_draws_and_old_keys_fall_back():
         team = N(skin="k", color1=None, color2=None, name="FC", mascot=key or None, crest_png=None)
         assert emblem.png(team, 48)[:4] == b"\x89PNG"
     old = N(skin="", color1=None, color2=None, name="FC", mascot="tiger", crest_png=None)
-    assert emblem.kind(old) == "default"
+    assert emblem._spec(old) == ("file", "baekho.png")
+    purple = N(skin="", color1=None, color2=None, name="FC", mascot="b1p", crest_png=None)
+    assert emblem._spec(purple) == ("tint", "b1", "#470a45") and emblem.png(purple, 48)[:4] == b"\x89PNG"
 
 
 def test_baekho_follows_theme_color(client=None):
@@ -30,5 +32,5 @@ def test_baekho_follows_theme_color(client=None):
 def test_classic_baekho_is_fixed_color():
     a = N(skin="k", color1=None, color2=None, name="FC", mascot="b2c", crest_png=None)
     b = N(skin="", color1=None, color2=None, name="FC", mascot="b2c", crest_png=None)
-    assert emblem.kind(a) == "default" or emblem.png(a, 48) == emblem.png(b, 48)
-    assert "baekho2c.png" in emblem._file(a)
+    assert emblem.png(a, 48) == emblem.png(b, 48)
+    assert emblem._spec(a) == ("file", "baekho2c.png")
