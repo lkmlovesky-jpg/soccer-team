@@ -98,3 +98,21 @@ def test_coach_can_change_theme_but_treasurer_cannot(app):
     treasurer = login(app, "4")
     assert "id=\"team-theme\"" not in treasurer.get("/team").get_data(as_text=True)
     assert treasurer.post("/team/theme", data={"skin": "a"}).status_code == 403
+
+
+def test_emblem_shape_and_color_are_saved_together(app):
+    owner = login(app, "1")
+    owner.post("/team/theme", data={"skin": "k", "mascot": "b3", "ecolor": "classic"})
+    with app.app_context():
+        assert Team.query.first().mascot == "b3c"
+    page = owner.get("/team").get_data(as_text=True)
+    assert 'value="classic" checked' in page and 'value="b3" checked' in page
+    owner.post("/team/theme", data={"skin": "k", "mascot": "b3", "ecolor": "theme"})
+    with app.app_context():
+        assert Team.query.first().mascot == "b3"
+    owner.post("/team/theme", data={"skin": "", "mascot": "b4", "ecolor": "purple"})
+    with app.app_context():
+        assert Team.query.first().mascot == "b4p"
+    owner.post("/team/theme", data={"skin": "k", "mascot": "", "ecolor": "classic"})
+    with app.app_context():
+        assert Team.query.first().mascot is None

@@ -11,9 +11,11 @@ BAEKHO = [("", "기본", "baekho.png"), ("b2", "포효", "baekho2.png"), ("b3", 
           ("b7", "정면", "baekho7.png")]
 # 같은 6종을 기본 백호 색(남색·크림·청록)으로 칠한 고정 그림. 테마를 따라가지 않음.
 BAEKHO_CLASSIC = [(k + "c", n, f.replace(".png", "c.png")) for k, n, f in BAEKHO[1:]]
+# 같은 6종 원본 보라색 그림. 테마를 따라가지 않음.
+BAEKHO_PURPLE = [(k + "p", n, f) for k, n, f in BAEKHO[1:]]
 TINT_KEYS = {k for k, _, _ in BAEKHO if k}
-KEYS = TINT_KEYS | {k for k, _, _ in BAEKHO_CLASSIC}
-_FILES = {k: f for k, _, f in BAEKHO + BAEKHO_CLASSIC}
+KEYS = TINT_KEYS | {k for k, _, _ in BAEKHO_CLASSIC + BAEKHO_PURPLE}
+_FILES = {k: f for k, _, f in BAEKHO + BAEKHO_CLASSIC + BAEKHO_PURPLE}
 _cache = {}
 # 새 백호(보라+흰색 두 색 그림)는 보라 부분을 테마 주색으로 바꿔 칠함. 팀 컬러(c)는 고른 주색.
 INK = {"": "#0b6b37", "a": "#14532d", "b": "#0b6b37", "d": "#111111", "e": "#1f7a45", "k": "#38003c",

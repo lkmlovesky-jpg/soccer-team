@@ -1525,6 +1525,9 @@ def save_team_theme():
     team.skin = skin or None
     from .emblem import KEYS as BAEKHO_KEYS
     mascot = request.form.get("mascot", "")
+    suffix = {"classic": "c", "purple": "p"}.get(request.form.get("ecolor"), "")
+    if mascot:
+        mascot += suffix
     if mascot and mascot not in BAEKHO_KEYS:
         abort(400)
     team.mascot = mascot or None

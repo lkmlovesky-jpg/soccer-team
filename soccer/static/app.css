@@ -621,7 +621,18 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .crest-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.crest-row{gap:10px;align-items:center}.crest-row .emblem{flex:none;object-fit:contain}.crest-row input{min-width:0;flex:1}
 .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;margin:0 0 8px;padding:0}
 .mpick{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink)}
-.mgrid-cap{grid-column:1/-1;margin:6px 0 0}
+.mpick .em-t{display:contents}
+.mpick .em-c,.mpick .em-p{display:none}
+.theme-set:has(input[name=ecolor]:not([value=theme]):checked) .mpick .em-t{display:none}
+.theme-set:has(input[name=ecolor][value=classic]:checked) .mpick .em-c{display:contents}
+.theme-set:has(input[name=ecolor][value=purple]:checked) .mpick .em-p{display:contents}
+.ecolors{display:flex;gap:8px;margin:4px 0}
+.epick{display:flex;align-items:center;gap:6px;flex:1;padding:10px 8px;border:1.5px solid var(--line);border-radius:12px;font-weight:700;font-size:14px}
+.epick input{position:absolute;opacity:0;width:0;height:0}
+.epick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
+.epick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
+.sw-ink{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw-classic{background:conic-gradient(#041b36 0 60%,#02a8aa 60% 80%,#fbfbf8 80%)}
 .mpick input{position:absolute;opacity:0;width:0;height:0}
 .mpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .mpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
