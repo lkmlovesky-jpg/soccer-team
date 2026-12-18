@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-6"
+EMBLEM_VERSION = "emblem-7"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -150,7 +150,7 @@ THEME_MATCH = {
     "k": MatchPalette("#38003c", "#3f0044", "#04f5ff", "#ffffff", "#e6d3ea", "#38003c", "#ffffff",
                       ("stripes", "#e90052", "#04f5ff")),
     "l": MatchPalette("#06123d", "#0a1848", "#c9d3e6", "#ffffff", "#c9d3e6", "#06123d", "#c9d3e6", ("stars",)),
-    "m": MatchPalette("#000a2e", "#04124a", "#e6ecff", "#ffffff", "#e8c66a", "#000a2e", "#e8c66a", ("stars",)),
+    "m": MatchPalette("#000a2e", "#04124a", "#e6ecff", "#ffffff", "#e8c66a", "#000a2e", "#e8c66a", ("bigstars",)),
     "f": MatchPalette("#b8333d", "#c23a3f", "#ffe3a3", "#ffffff", "#ffe0d6", "#3a1d2e", "#ffffff"),
     "g": MatchPalette("#1665a3", "#1a6fb0", "#ffd9b8", "#ffffff", "#d9ecfa", "#10223a", "#ffffff"),
     "h": MatchPalette("#1e4d2b", "#245a33", "#e2c06a", "#f4ecd8", "#e6dcc0", "#1f2a1f", "#c9a24a"),
@@ -474,6 +474,25 @@ def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
     return w - 16
 
 
+def _star(cx, cy, r, rot=0.0, inner=.42):
+    import math
+    pts = []
+    for k in range(10):
+        rr = r if k % 2 == 0 else r * inner
+        a = rot + k * math.pi / 5 - math.pi / 2
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return pts
+
+
+def _big_stars(img, spots, fill):
+    """크게 겹친 흰 별 무늬 (밤 경기 느낌). spots: (x, y, 반지름, 회전)."""
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for x, y, r, rot in spots:
+        d.polygon(_star(x, y, r, rot), fill=fill)
+    img.paste(layer, (0, 0), layer)
+
+
 def _ribbon(img, cx, cy, text, p):
     """엠블럼 아래 팀 이름 리본 (양끝 제비꼬리)."""
     d = ImageDraw.Draw(img, "RGBA")
@@ -493,7 +512,11 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     d = ImageDraw.Draw(img, "RGBA")
     for x in range(-400, 800, 26):  # 속도선
         d.line([(x, 400), (x + 230, 0)], fill=p.stripe, width=10)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(110, 330, 120, .2), (330, 60, 90, -.3), (250, 260, 60, .5), (20, 90, 70, .1)], (255, 255, 255, 30))
     d.polygon([(540, 0), (800, 0), (800, 400), (400, 400)], fill=p.accent)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(800, 40, 110, .15), (520, 390, 80, -.2)], (10, 31, 110, 30))
     d.polygon([(500, 0), (528, 0), (388, 400), (360, 400)], fill=p.accent + "88")
     if p.deco[:1] == ("stripes",):
         d.polygon([(418, 400), (440, 400), (562, 0), (540, 0)], fill=p.deco[1])
