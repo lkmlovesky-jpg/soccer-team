@@ -6,6 +6,7 @@ load_dotenv()
 
 
 class Config:
+    MAX_CONTENT_LENGTH = 4 * 1024 * 1024
     SECRET_KEY = os.getenv("SECRET_KEY", "")  # 비어 있으면 로컬(sqlite)·개발 로그인에서만 "dev" 사용
     SESSION_COOKIE_SAMESITE = "Lax"  # 다른 사이트에서 보낸 POST에는 로그인 쿠키를 싣지 않음
     SESSION_COOKIE_HTTPONLY = True

@@ -37,7 +37,24 @@
       </div>
       <div class="row tcolors"><label class="cpick">주색 <input type="color" name="color1" value="{{ c1 }}"></label><label class="cpick">보조색 <input type="color" name="color2" value="{{ c2 }}"></label></div>
     </div>
+    <b class="small">엠블럼</b>
+    {% if team.crest_v %}<p class="muted small">올린 이미지를 쓰는 중이에요. 아래에서 고르려면 먼저 이미지를 지워 주세요.</p>{% endif %}
+    <fieldset class="mgrid"><legend class="sr">엠블럼</legend>
+      <label class="mpick"><input type="radio" name="mascot" value="" {{ 'checked' if not team.mascot }}>{{ emblem(emblem_preview(team, '')) }}<span>백호</span></label>
+    {% for key, name in MASCOTS %}
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if team.mascot == key }}>{{ emblem(emblem_preview(team, key)) }}<span>{{ name }}</span></label>
+    {% endfor %}
+    </fieldset>
     <button class="btn">테마 저장</button>
+  </form>
+  <form class="form crest-form" method="post" action="{{ url_for('views.save_team_crest') }}" enctype="multipart/form-data">
+    <b class="small">팀 엠블럼 이미지</b>
+    <div class="row crest-row">
+      {% if team.crest_v %}{{ emblem(team, 64, team.name ~ ' 엠블럼') }}{% endif %}
+      <input type="file" name="crest" accept="image/png,image/jpeg,image/webp" aria-label="엠블럼 이미지 파일">
+    </div>
+    <p class="muted small">배경이 투명한 PNG가 가장 깔끔해요. 투표 화면과 카톡 카드에 들어가요.</p>
+    <div class="row"><button class="btn" name="action" value="upload">이미지 올리기</button>{% if team.crest_v %}<button class="btn ghost" name="action" value="remove">지우기</button>{% endif %}</div>
   </form>
 </details>
 {% endif %}

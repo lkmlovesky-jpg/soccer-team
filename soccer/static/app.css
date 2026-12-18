@@ -45,6 +45,7 @@ button,input,select{font:inherit;color:inherit}
 .hero{background:var(--pitch-surface);color:#fff;border:1px solid #ffffff20;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-55px;top:-70px;width:190px;height:190px;border:2px solid #ffffff26;border-radius:50%;pointer-events:none}
 .hero .label{color:var(--y)}
+.hero-crest{display:flex;align-items:center;gap:8px}.hero-crest .emblem{flex:none;filter:drop-shadow(0 1px 2px #0006)}
 .hero .dd{font-size:15px;padding:6px 9px}
 .hero h1{font-size:34px}
 .place{margin:0;opacity:.9}
@@ -617,6 +618,13 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}
 .tpick{position:relative;display:grid;gap:6px;justify-items:center;padding:10px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;font-size:13px;text-align:center;cursor:pointer;min-height:44px}
+.crest-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.crest-row{gap:10px;align-items:center}.crest-row .emblem{flex:none;object-fit:contain}.crest-row input{min-width:0;flex:1}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border:0;margin:0 0 8px;padding:0}
+.mpick{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pitch-surface,#0b6b37);font-size:12px;font-weight:700;color:#fff}
+.mpick input{position:absolute;opacity:0;width:0;height:0}
+.mpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
+.mpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
+.mpick .emblem{width:40px;height:40px;object-fit:contain}
 .tpick input{position:absolute;opacity:0;width:0;height:0}
 .tpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .tpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
@@ -652,6 +660,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 /* 회비 납부 요약·미납 필터 */
 .dues-meter{height:10px;border-radius:99px;background:var(--g2);overflow:hidden}
 .dues-meter i{display:block;height:100%;background:var(--g)}
+.dues-notice{display:grid;gap:6px;margin:10px 0 4px}.dues-notice p{margin:0}
 .neg{color:var(--r)}
 .dues-filter{display:flex;gap:6px}
 .dues-filter button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}

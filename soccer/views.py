@@ -1,4 +1,5 @@
 import calendar as cal
+import hmac
 from collections import Counter
 from hashlib import sha256
 from secrets import compare_digest, token_hex
@@ -17,7 +18,7 @@ from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
                      OpponentProfile, QuarterAssignment, Team, TeamBallot, POSITIONS, ROLES, NOTES, STATUSES, match_now)
-from . import card
+from . import card, emblem
 from .polls import active_poll_notices
 
 bp = Blueprint("views", __name__)
@@ -389,8 +390,10 @@ def match_card(mid):
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
-    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision),
-                                  palette=card.team_match_palette(t)))
+    notice = bool(request.args.get("notice") and m.schedule_revision)
+    render = card.render if notice else card.render_dynamic
+    kw = {"notice": True} if notice else {}
+    r = make_response(render(m, t.name if t else "", n, _today(), palette=card.team_match_palette(t), crest=t, **kw))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -405,7 +408,7 @@ def mvp_vote_card(mid):
     theme = card.team_share_theme(t)
     if not theme:
         return redirect(url_for("static", filename=card.mvp_vote_image(m)))
-    r = make_response(card.render_mvp_vote(m, t.name, theme))
+    r = make_response(card.render_mvp_vote(m, t.name, theme, crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -1457,6 +1460,57 @@ def rename_team():
     return redirect(url_for("views.team_page"))
 
 
+@bp.post("/team/crest")
+@perm_required("theme")
+def save_team_crest():
+    """팀 엠블럼 이미지 올리기/지우기. 받은 파일은 512px PNG로 다시 그려 저장(원본 그대로 두지 않음)."""
+    from io import BytesIO
+    from PIL import Image, UnidentifiedImageError
+    team = db.get_or_404(Team, g.me.team_id)
+    if request.form.get("action") == "remove":
+        team.crest = team.crest_v = None
+        db.session.commit()
+        flash("팀 엠블럼 이미지를 지웠어요.")
+        return redirect(url_for("views.team_page"))
+    f = request.files.get("crest")
+    data = f.read(3 * 1024 * 1024 + 1) if f else b""
+    if not data or len(data) > 3 * 1024 * 1024:
+        flash("3MB 이하 PNG·JPG 이미지를 골라 주세요.")
+        return redirect(url_for("views.team_page"))
+    try:
+        img = Image.open(BytesIO(data))
+        if img.width * img.height > 40_000_000:
+            raise ValueError
+        img = img.convert("RGBA")
+    except (UnidentifiedImageError, ValueError, OSError):
+        flash("이미지 파일을 읽을 수 없어요.")
+        return redirect(url_for("views.team_page"))
+    if img.getbbox():
+        img = img.crop(img.getbbox())
+    side = max(img.size)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    sq = sq.resize((512, 512), Image.LANCZOS)
+    out = BytesIO()
+    sq.save(out, "PNG", optimize=True)
+    team.crest = out.getvalue()
+    team.crest_v = sha256(team.crest).hexdigest()[:12]
+    db.session.commit()
+    flash("팀 엠블럼을 바꿨어요.")
+    return redirect(url_for("views.team_page"))
+
+
+@bp.get("/t/<int:tid>/crest.png")
+def team_crest(tid):
+    t = db.get_or_404(Team, tid)
+    if not t.crest:
+        abort(404)
+    r = make_response(t.crest)
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
 @bp.post("/team/theme")
 @perm_required("theme")
 def save_team_theme():
@@ -1466,6 +1520,11 @@ def save_team_theme():
         abort(400)
     team = db.get_or_404(Team, g.me.team_id)
     team.skin = skin or None
+    from .mascots import KEYS as MASCOT_KEYS
+    mascot = request.form.get("mascot", "")
+    if mascot and mascot not in MASCOT_KEYS:
+        abort(400)
+    team.mascot = mascot or None
     if skin == "c":
         team.color1 = valid_color(request.form.get("color1")) or DEFAULT_COLORS[0]
         team.color2 = valid_color(request.form.get("color2")) or DEFAULT_COLORS[1]
@@ -1623,7 +1682,28 @@ def team_dues():
                            expense_key=token_hex(16) if view == "expenses" else None,
                            income=totals.get("payment", 0) - totals.get("payment_reversal", 0),
                            expenses=totals.get("expense", 0) - totals.get("expense_reversal", 0),
-                           opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team")
+                           opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team",
+                           team=db.session.get(Team, team_id),
+                           notice_sig=_dues_notice_sig(team_id, year) if manager and view == "payments" else None)
+
+
+def _dues_notice_sig(team_id, year):
+    return hmac.new(app.secret_key.encode(), f"dues:{team_id}:{year}".encode(), "sha256").hexdigest()[:16]
+
+
+@bp.get("/t/<int:tid>/dues/<int:year>.png")
+def dues_notice_card(tid, year):
+    """미납 알림 카톡 썸네일. 카카오 서버가 로그인 없이 가져가므로 서명으로 확인."""
+    if not compare_digest(request.args.get("s", ""), _dues_notice_sig(tid, year)):
+        abort(404)
+    t = db.get_or_404(Team, tid)
+    total = Member.query.filter_by(team_id=tid, is_guest=False, is_active=True).count()
+    paid = _annual_payments(tid, year).join(Member, Member.id == DuesHistory.member_id) \
+        .filter(Member.is_guest.is_(False), Member.is_active.is_(True)).count()
+    r = make_response(card.render_dues_notice(t.name, year, ANNUAL_DUES_AMOUNT, paid, total, card.team_share_theme(t), crest=t))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
 
 
 @bp.post("/team/dues")
