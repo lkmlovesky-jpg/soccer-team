@@ -61,7 +61,6 @@
 <details class="card more">
   <summary>운영 설정</summary>
   <div class="team-admin-actions">
-  <a href="{{ url_for('polls.index', manage=1) }}">팀 투표 관리</a>
   <details id="team-match-settings">
   <summary>경기 설정 · 적정 {{ team.target_attendance }}명</summary>
   <form class="form" method="post" action="{{ url_for('views.save_team_match_settings') }}">
@@ -83,8 +82,9 @@
 {% endif %}
   </div>
 </details>
-{% elif g.me.is_active and not g.me.is_guest %}
-<a class="card lineup-link" href="{{ url_for('polls.index') }}"><b>팀 투표 내역</b><span class="muted small">진행 중인 투표 · 마감 결과 ›</span></a>
+{% endif %}
+{% if g.me.is_active and not g.me.is_guest %}
+<a class="card lineup-link" href="{{ url_for('polls.index', manage=1 if g.me.can('schedule') else none) }}"><b>팀 투표</b><span class="muted small">{{ '투표 만들기 · ' if g.me.can('schedule') }}진행 중인 투표 · 마감 결과 ›</span></a>
 {% endif %}
 <section class="card">
   {% set away = members|selectattr('status')|list %}
@@ -100,7 +100,7 @@
       <span class="nm2"><b>{{ x.nickname }}</b>{% if x.id == g.me.id %}<a class="profile-link" href="{{ url_for('auth.profile') }}">프로필</a>{% endif %}
         <span class="muted small">{{ (x.age ~ '세') if x.age }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
       <span class="roster-role"><span class="role r-{{ x.role }}">{{ x.role_name }}</span>{% if g.me.can('lineup') and x.status %}<span class="muted small">{{ STATUSES[x.status] }}</span>{% endif %}</span>
-      {% if g.me.can('lineup') %}<button class="member-manage" type="button" data-open="member-{{ x.id }}" aria-label="{{ x.nickname }} 관리">관리</button>{% endif %}
+      {% if g.me.can('lineup') %}<button class="member-manage" type="button" data-open="member-{{ x.id }}" aria-label="{{ x.nickname }} 관리"><span aria-hidden="true">›</span></button>{% endif %}
     </li>
     {% endfor %}
   </ul>

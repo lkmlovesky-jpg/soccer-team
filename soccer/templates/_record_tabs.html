@@ -1,14 +1,8 @@
 {% macro record_tabs(active) %}
-<nav class="record-tabs" aria-label="기록 보기">
+<nav class="record-chips" aria-label="기록 보기">
   <a href="{{ url_for('views.records') }}" {% if active == 'matches' %}aria-current="page"{% endif %}>경기 기록</a>
   <a href="{{ url_for('views.records', view='players') }}" {% if active == 'players' %}aria-current="page"{% endif %}>선수 기록</a>
-  <a href="{{ url_for('views.opponent_records') }}" {% if active == 'standings' %}aria-current="page"{% endif %}>전적</a>
-</nav>
-{% endmacro %}
-
-{% macro standings_tabs(active) %}
-<nav class="record-order standings-tabs" aria-label="전적 보기">
-  <a href="{{ url_for('views.opponent_records') }}"{% if active == 'opponents' %} aria-current="page"{% endif %}>상대팀별</a>
-  <a href="{{ url_for('views.venue_records') }}"{% if active == 'venues' %} aria-current="page"{% endif %}>경기장별</a>
+  <a href="{{ url_for('views.opponent_records') }}" {% if active == 'opponents' %}aria-current="page"{% endif %}>상대팀 전적</a>
+  <a href="{{ url_for('views.venue_records') }}" {% if active == 'venues' %}aria-current="page"{% endif %}>경기장 전적</a>
 </nav>
 {% endmacro %}

@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% from "_record_tabs.html" import record_tabs, standings_tabs %}
+{% from "_record_tabs.html" import record_tabs %}
 {% from "_record_match_card.html" import record_card %}
 {% block body %}
-{{ record_tabs('standings') }}
-{{ standings_tabs('venues') }}
+{{ record_tabs('venues') }}
 {% if venue is defined %}
 <a class="record-back" href="{{ url_for('views.venue_records') }}">‹ 경기장별 전적</a>
 <section class="card result-card">
