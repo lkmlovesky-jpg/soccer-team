@@ -6,7 +6,7 @@ import requests
 
 from config import TestConfig
 from soccer import create_app, share_signature
-from soccer.models import db, Match, Member, Team
+from soccer.models import db, Attendance, Match, Member, Team
 
 
 @pytest.fixture
@@ -134,3 +134,56 @@ def test_secret_key_required_outside_local(monkeypatch):
         SQLALCHEMY_DATABASE_URI = "postgresql+psycopg://x@localhost/none"
     with pytest.raises(RuntimeError):
         create_app(Prod)
+
+
+def _client(app, member_id):
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["member_id"] = member_id
+    return c
+
+
+def test_other_team_match_is_hidden(app):
+    with app.app_context():
+        other = Team(name="남의팀")
+        db.session.add(other); db.session.flush()
+        db.session.add(Match(team_id=other.id, date_time=datetime.now() + timedelta(days=1), place="남의구장"))
+        db.session.commit()
+        other_mid = Match.query.filter_by(team_id=other.id).one().id
+    c = _client(app, 1)
+    for url in (f"/m/{other_mid}", f"/m/{other_mid}/quarters", f"/m/{other_mid}/record"):
+        assert c.get(url).status_code == 404
+    for url in (f"/m/{other_mid}/delete", f"/m/{other_mid}/publish", f"/m/{other_mid}/mvp/close"):
+        assert c.post(url).status_code == 404
+    assert c.post(f"/m/{other_mid}/goal", data={"quarter": "1", "kind": "conceded"}).status_code == 404
+    with app.app_context():
+        assert db.session.get(Match, other_mid) is not None
+
+
+def test_bad_inputs_return_400(app):
+    c = _client(app, 1)
+    assert c.post("/m/1/vote", data={"vote": "maybe", "schedule_revision": "0"}).status_code == 400
+    for data in ({"quarter": "x"}, {"quarter": "9"}, {"quarter": "1", "kind": "hack"}, {"quarter": "1", "minute": "abc"}):
+        assert c.post("/m/1/goal", data=data).status_code == 400
+    assert c.post("/m/1/goal", data={"quarter": "2", "kind": "conceded"}).status_code == 302
+    assert c.post("/profile", data={"position": "MF", "age": "abc"}).status_code == 400
+
+
+def test_attendance_capped_at_20(app):
+    with app.app_context():
+        team = Team.query.first()
+        match = db.session.get(Match, 1)
+        match.max_attend = 30  # 예전 경기에 남은 큰 정원도 20명으로 제한
+        for i in range(20):
+            x = Member(team_id=team.id, kakao_id=f"p{i}", nickname=f"선수{i}", position="MF", age=30)
+            db.session.add(x); db.session.flush()
+            db.session.add(Attendance(match_id=1, member_id=x.id, vote="attend", voted_at=datetime.now()))
+        late = Member(team_id=team.id, kakao_id="late", nickname="늦은사람", position="MF", age=30)
+        db.session.add(late); db.session.commit()
+        late_id = late.id
+    c = _client(app, late_id)
+    r = c.post("/m/1/vote", data={"vote": "attend", "schedule_revision": "0"}, follow_redirects=True)
+    assert "참석 정원 20명이 다 찼어요" in r.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.get(Attendance, (1, late_id)) is None
+    assert c.post("/m/1/vote", data={"vote": "absent", "schedule_revision": "0"}).status_code == 302

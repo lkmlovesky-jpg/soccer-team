@@ -155,6 +155,10 @@ def _update_profile(member):
 @login_required
 def profile():
     if request.method == "POST":
+        age = request.form.get("age", type=int)
+        if request.form.get("position") not in POSITIONS or age is None or not 10 <= age <= 80:
+            return render_template("profile.html", positions=POSITIONS,
+                                   error="기본 포지션과 나이(10~80세)를 확인해 주세요."), 400
         _update_profile(g.me)
         db.session.commit()
         return redirect(session.pop("next", None) or url_for("views.index"))

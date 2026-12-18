@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from holidays import country_holidays
 from itsdangerous import BadData, URLSafeTimedSerializer
 from . import weather
-from .assign import AssignError, Player, assign, MIN_N, partial_lineup, starting_keeper
+from .assign import AssignError, Player, assign, MAX_N, MIN_N, partial_lineup, starting_keeper
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
@@ -85,6 +85,24 @@ def _h2h(m):
         them = len(gs) - us
         r["w" if us > them else "d" if us == them else "l"] += 1
     return r
+
+
+def _my_match(mid):
+    """내 팀 경기만 (다른 팀 경기 번호는 404)."""
+    return Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+
+
+def _max_attend(value):
+    """참석 정원: 11~20명 (배정은 최대 20명까지 가능)."""
+    try:
+        return min(max(int(value), 11), MAX_N)
+    except (TypeError, ValueError):
+        abort(400)
+
+
+def _attend_full(match):
+    count = Attendance.query.filter_by(match_id=match.id, vote="attend").count()
+    return count >= min(match.max_attend, MAX_N)
 
 
 def _today():
@@ -180,7 +198,7 @@ def create_match():
     f = request.form
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
+              formation=f.get("formation", "4-4-2"), max_attend=_max_attend(f.get("max_attend", 20)),
               opponent=_opponent_name(g.me.team_id, f.get("opponent", "")))
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
@@ -244,7 +262,7 @@ def fav_place():
 @perm_required("schedule")
 def delete_match(mid):
     """경기 삭제: 투표·스쿼드·기록·MVP와 이 경기에만 온 용병까지 같이 지움."""
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     gids = [a.member_id for a in Attendance.query.filter_by(match_id=mid) if a.member.is_guest]
     for M in (Attendance, QuarterAssignment, Goal, MvpVote):
         M.query.filter_by(match_id=mid).delete()
@@ -307,7 +325,7 @@ def settings(mid):
         address = None
         coordinates = weather.geocode(place_name)
         lat, lon = coordinates if coordinates else (None, None)
-    m.place, m.max_attend = place_name, int(f["max_attend"])
+    m.place, m.max_attend = place_name, _max_attend(f.get("max_attend"))
     m.date_time, m.address, m.lat, m.lon = when, address, lat, lon
     if "opponent" in f:
         m.opponent = _opponent_name(m.team_id, f["opponent"])
@@ -380,7 +398,7 @@ def match_card(mid):
 @bp.get("/m/<int:mid>")
 @login_required
 def match(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)
     keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0, late=a.note == "late")
@@ -388,7 +406,7 @@ def match(mid):
     att = sorted(attendees, key=lambda a: (position_order[a.member.position], a.member.nickname.casefold()))
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
     voted = {a.member_id for a in att} | {a.member_id for a in absent}
-    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
+    pending = [x for x in Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
     if m.lat is None and 0 <= dday <= 15:  # 좌표 없는 예전 경기: 주소로 한 번 찾아 저장
@@ -418,8 +436,13 @@ def vote(mid):
     if request.form.get("schedule_revision", default=0, type=int) != m.schedule_revision:
         flash("경기 일정이 바뀌었어요. 새 일시와 장소를 확인하고 다시 투표해 주세요.")
         return redirect(url_for("views.match", mid=mid))
-    v = request.form["vote"]
+    v = request.form.get("vote")
+    if v not in ("attend", "absent", "leave"):
+        abort(400)
     mine = db.session.get(Attendance, (mid, g.me.id))
+    if v == "attend" and not (mine and mine.vote == "attend") and _attend_full(m):
+        flash(f"참석 정원 {min(m.max_attend, MAX_N)}명이 다 찼어요. 운영진에게 문의해 주세요.")
+        return redirect(url_for("views.match", mid=mid))
     if v == "leave":
         if not mine or mine.vote != "attend" or m.status == "done":
             abort(409)
@@ -495,6 +518,9 @@ def add_guest(mid):
     position = request.form.get("position")
     if not 1 <= len(name) <= 30 or position not in POSITIONS:
         abort(400)
+    if not from_record and _attend_full(m):
+        flash(f"참석 정원 {min(m.max_attend, MAX_N)}명이 다 차서 용병을 더 추가할 수 없어요.")
+        return redirect(url_for("views.match", mid=mid))
     gm = Member(team_id=g.me.team_id, nickname=name, is_guest=True,
                 position=position, invited_by_id=g.me.id)
     db.session.add(gm)
@@ -511,7 +537,8 @@ def add_guest(mid):
 @login_required
 def edit_guest(mid, gid):
     """용병 수정/빼기. 초대한 사람 또는 운영진만."""
-    gm = db.get_or_404(Member, gid)
+    _my_match(mid)
+    gm = Member.query.filter_by(id=gid, team_id=g.me.team_id).first_or_404()
     if not gm.is_guest or not g.me.can("schedule"):  # 용병 수정·삭제는 운영자만
         abort(403)
     f = request.form
@@ -532,7 +559,7 @@ def edit_guest(mid, gid):
 @bp.get("/m/<int:mid>/quarters")
 @login_required
 def quarters(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     att = _attendees(m)
     rows = QuarterAssignment.query.filter_by(match_id=mid).all()
     by_q = {q: {r.position_slot: r for r in rows if r.quarter == q} for q in range(1, 5)}
@@ -796,7 +823,7 @@ def clear_quarters(mid):
 @bp.post("/m/<int:mid>/publish")
 @perm_required("lineup")
 def publish(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     m.lineup_published = not m.lineup_published
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
@@ -1101,7 +1128,7 @@ def records():
 @bp.get("/m/<int:mid>/record")
 @login_required
 def record(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     att = _attendees(m)
     goals = Goal.query.filter_by(match_id=mid, deleted_at=None).order_by(Goal.quarter, Goal.minute, Goal.id).all()
     undo_goal = (Goal.query.filter_by(match_id=mid).filter(Goal.deleted_at.isnot(None))
@@ -1223,12 +1250,16 @@ def historical_attendance(mid):
 @bp.post("/m/<int:mid>/goal")
 @perm_required("lineup")
 def add_goal(mid):
-    if db.get_or_404(Match, mid).cancelled:
+    if _my_match(mid).cancelled:
         abort(409)
     f = request.form
     kind = f.get("kind", "goal")
-    gl = Goal(match_id=mid, quarter=int(f["quarter"]), kind=kind,
-              minute=int(f["minute"]) if f.get("minute") else None)
+    quarter = f.get("quarter", type=int)
+    minute = f.get("minute", type=int)
+    if kind not in ("goal", "own_goal", "conceded") or quarter not in (1, 2, 3, 4) \
+            or (f.get("minute") and (minute is None or not 0 <= minute <= 60)):
+        abort(400)
+    gl = Goal(match_id=mid, quarter=quarter, kind=kind, minute=minute)
     if kind in ("goal", "own_goal"):
         scorer = f.get("scorer_id")
         gl.scorer_guest = scorer == "guest"
@@ -1298,7 +1329,7 @@ def reopen_match(mid):
 @perm_required("lineup")
 def mvp_ctl(mid, act):
     """운영자: MVP 투표 마감(close) / 재개(open)."""
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     if act in ("close", "open") and m.status == "done":
         m.mvp_state = "closed" if act == "close" else "open"
         db.session.commit()
