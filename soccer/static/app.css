@@ -645,6 +645,9 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 /* 회비 납부 요약·미납 필터 */
 .dues-meter{height:10px;border-radius:99px;background:var(--g2);overflow:hidden}
 .dues-meter i{display:block;height:100%;background:var(--g)}
+.dues-notice{display:grid;gap:6px;margin:10px 0 4px}
+.dues-notice .check{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.dues-notice .check input{width:18px;height:18px;margin:0}
 .neg{color:var(--r)}
 .dues-filter{display:flex;gap:6px}
 .dues-filter button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}

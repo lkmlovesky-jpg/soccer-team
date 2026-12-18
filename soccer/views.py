@@ -1,4 +1,5 @@
 import calendar as cal
+import hmac
 from collections import Counter
 from hashlib import sha256
 from secrets import compare_digest, token_hex
@@ -1562,7 +1563,28 @@ def team_dues():
                            expense_key=token_hex(16) if view == "expenses" else None,
                            income=totals.get("payment", 0) - totals.get("payment_reversal", 0),
                            expenses=totals.get("expense", 0) - totals.get("expense_reversal", 0),
-                           opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team")
+                           opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team",
+                           team=db.session.get(Team, team_id),
+                           notice_sig=_dues_notice_sig(team_id, year) if manager and view == "payments" else None)
+
+
+def _dues_notice_sig(team_id, year):
+    return hmac.new(app.secret_key.encode(), f"dues:{team_id}:{year}".encode(), "sha256").hexdigest()[:16]
+
+
+@bp.get("/t/<int:tid>/dues/<int:year>.png")
+def dues_notice_card(tid, year):
+    """미납 알림 카톡 썸네일. 카카오 서버가 로그인 없이 가져가므로 서명으로 확인."""
+    if not compare_digest(request.args.get("s", ""), _dues_notice_sig(tid, year)):
+        abort(404)
+    t = db.get_or_404(Team, tid)
+    total = Member.query.filter_by(team_id=tid, is_guest=False, is_active=True).count()
+    paid = _annual_payments(tid, year).join(Member, Member.id == DuesHistory.member_id) \
+        .filter(Member.is_guest.is_(False), Member.is_active.is_(True)).count()
+    r = make_response(card.render_dues_notice(t.name, year, ANNUAL_DUES_AMOUNT, paid, total, card.team_share_theme(t)))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
 
 
 @bp.post("/team/dues")

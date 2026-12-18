@@ -37,6 +37,18 @@
   <div class="row between"><h2>납부 관리</h2><span class="muted small">납부 {{ paid_n }}/{{ members|length }}명</span></div>
   <div class="dues-meter" role="img" aria-label="납부율 {{ (paid_n * 100 // members|length) if members else 0 }}%"><i style="width:{{ (paid_n * 100 / members|length) if members else 0 }}%"></i></div>
   <div class="row between small"><span>미납 {{ unpaid_n }}명</span><span>미납 합계 <b class="neg">{{ '{:,}'.format(unpaid_n * annual_amount) }}원</b></span></div>
+  {% if unpaid_n %}
+  {% set unpaid_names = members|rejectattr('id','in',paid)|map(attribute='nickname')|list %}
+  <div class="dues-notice">
+    <button type="button" class="btn kakao" id="dues-notice"
+      data-img="{{ url_for('views.dues_notice_card', tid=team.id, year=year, s=notice_sig) }}" data-width="800" data-height="400"
+      data-url="{{ url_for('views.team_dues', view='payments', year=year) }}" data-btn="내 회비 확인"
+      data-title="{{ year }}년 연회비 납부 안내"
+      data-desc="1인 {{ '{:,}'.format(annual_amount) }}원 · 아직 {{ unpaid_n }}명이 미납이에요. 확인 부탁드려요!"
+      data-names="미납: {{ unpaid_names|join(', ') }}">카카오톡으로 미납 알림 보내기</button>
+    <label class="check small"><input type="checkbox" id="dues-notice-names"> 미납자 이름도 넣기</label>
+  </div>
+  {% endif %}
   <div class="dues-filter" role="group" aria-label="납부 상태로 보기" hidden>
     <button type="button" data-f="unpaid" aria-pressed="true">미납 {{ unpaid_n }}</button><button type="button" data-f="paid" aria-pressed="false">납부 {{ paid_n }}</button><button type="button" data-f="all" aria-pressed="false">전체 {{ members|length }}</button>
   </div>

@@ -344,6 +344,29 @@ def render_mvp_vote(match, team_name, theme):
     return buf.getvalue()
 
 
+def render_dues_notice(team_name, year, amount, paid_n, total_n, theme):
+    """회비 미납 알림 카톡 썸네일. 이름은 넣지 않고 납부 현황만 그림."""
+    image, d, theme = _share_canvas(400, theme or SHARE_THEMES[0])
+    display = "BlackHanSans-Regular.ttf"
+    unpaid = max(total_n - paid_n, 0)
+    d.text((48, 44), team_name, font=_fit(d, team_name, display, 28, 700), fill=theme.muted, anchor="lt")
+    d.text((48, 96), f"{year}년 연회비", font=_f(display, 60), fill=theme.text, anchor="lt")
+    d.text((48, 166), "납부 안내", font=_f(display, 60), fill=theme.accent, anchor="lt")
+    body = _f("NanumGothic-Bold.ttf", 26)
+    d.text((48, 250), f"1인 {amount:,}원 · 아직 {unpaid}명이 미납이에요", font=body, fill=theme.text, anchor="lt")
+    x0, x1, y0 = 48, 752, 300
+    d.rounded_rectangle((x0, y0, x1, y0 + 22), radius=11, fill=theme.panel, outline=theme.line, width=2)
+    if total_n and paid_n:
+        w = max(22, round((x1 - x0) * paid_n / total_n))
+        d.rounded_rectangle((x0, y0, x0 + w, y0 + 22), radius=11, fill=theme.accent)
+    small = _f("NanumGothic-Bold.ttf", 22)
+    d.text((x0, 340), f"납부 {paid_n}/{total_n}명", font=small, fill=theme.muted, anchor="lt")
+    d.text((x1, 340), "내 회비 확인", font=_f(display, 24), fill=theme.accent, anchor="rt")
+    buf = io.BytesIO()
+    image.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 def share_version(match, team_name, notice=False):
     from .models import Team, db
     team = db.session.get(Team, match.team_id)
