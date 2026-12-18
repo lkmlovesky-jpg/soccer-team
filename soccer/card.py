@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-11"
+EMBLEM_VERSION = "emblem-12"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -566,11 +566,11 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
                 break
             size -= 6
             big = _f("BlackHanSans-Regular.ttf", size)
-        _shear_text(img, (cx - (r - l + slant) / 2, 26), tag, big, p.badge_text, shadow="#00000033")
-        top = 26 + (bt - t) + 8
-        ey = top + 106
+        y0 = round((400 - ((bt - t) + 8 + 106 + 96 + 21)) / 2)  # D-day~리본 묶음을 세로 가운데로
+        _shear_text(img, (cx - (r - l + slant) / 2, y0), tag, big, p.badge_text, shadow="#00000033")
+        ey = y0 + (bt - t) + 8 + 106
         emblem.draw(img, cx, ey, 212, crest)
-        _ribbon(img, cx, min(ey + 96, 358), team, p)
+        _ribbon(img, cx, ey + 96, team, p)
     else:
         _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
     # 세로 위치: (MATCH DAY, 날짜, 장소, VS, 게이지). 엠블럼이 있으면 팀 이름 줄이 없어 위로 고르게 당김
