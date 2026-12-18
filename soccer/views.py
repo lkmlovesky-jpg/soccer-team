@@ -363,7 +363,8 @@ def match_card(mid):
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
-    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision)))
+    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision),
+                                  palette=card.team_match_palette(t)))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r

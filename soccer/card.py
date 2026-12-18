@@ -22,13 +22,22 @@ MVP_VOTE_CARD_COUNT = 5
 
 
 def mvp_card_variant(match):
+    """기본 테마는 경기마다 5가지 카드 색을 돌려 쓰고, 팀 테마가 있으면 그 테마 색(ShareTheme)을 쓴다."""
+    from .models import Team, db
+    team = db.session.get(Team, match.team_id)
+    themed = team_share_theme(team)
+    if themed:
+        return themed
     if match.mvp_vote_card is None:
         return (match.id - 1) % MVP_VOTE_CARD_COUNT
     return match.mvp_vote_card
 
 
 def mvp_vote_image(match):
-    return f"mvp-vote/{mvp_card_variant(match) + 1}.png"
+    variant = mvp_card_variant(match)
+    if not isinstance(variant, int):  # 테마 카드: 미리 그린 투표 그림은 기본 5장 중 하나
+        variant = match.mvp_vote_card if match.mvp_vote_card is not None else (match.id - 1) % MVP_VOTE_CARD_COUNT
+    return f"mvp-vote/{variant + 1}.png"
 
 
 @dataclass(frozen=True)
@@ -56,8 +65,106 @@ SHARE_THEMES = (
 )
 
 
+def _hex(c):
+    c = c.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _mix(a, b, t):
+    """색 a에 b를 t만큼 섞은 #rrggbb."""
+    x, y = _hex(a), _hex(b)
+    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(x, y))
+
+
+def _light(c):
+    r, g, b = (v / 255 for v in _hex(c))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55
+
+
+# 팀 테마별 MVP·결과 카드 색 (themes.py 키)
+THEME_SHARE = {
+    "a": ShareTheme("#0a120e", "#111c16", "#ecf4ee", "#d4ff3a", "#24382c", "#94a89b",
+                    (("#1d3a29", "#d4ff3a"), ("#1b2e22", "#cfe3d6"), ("#2a2a1c", "#e2d27a"))),
+    "b": ShareTheme("#f2f4f6", "#ffffff", "#191f28", "#0a7a3f", "#dfe3e8", "#6b7684",
+                    (("#e8f5ee", "#0a7a3f"), ("#eef0f3", "#4e5968"), ("#fdf1dc", "#8a5a00"))),
+    "d": ShareTheme("#111111", "#1c1c1c", "#ffffff", "#ffd400", "#333333", "#b5b5b5",
+                    (("#2b2600", "#ffd400"), ("#262626", "#e6e6e6"), ("#2b1d12", "#f0b98a"))),
+    "e": ShareTheme("#eef7f0", "#ffffff", "#1f3b2c", "#1f7f47", "#cfe6d7", "#55705f",
+                    (("#dbf2e3", "#1f7f47"), ("#eaf0ec", "#3d5a49"), ("#fff3cc", "#8a6400"))),
+    "k": ShareTheme("#2a0030", "#38003c", "#ffffff", "#04f5ff", "#5a2a60", "#cdb6d2",
+                    (("#4a0a52", "#04f5ff"), ("#3d1444", "#f3e6f5"), ("#4a0a2c", "#ff7aa8"))),
+    "l": ShareTheme("#050d2e", "#0c1a4d", "#eef2fb", "#c9d3e6", "#1d2c66", "#a9b6d6",
+                    (("#132463", "#e6ecf8"), ("#0f1f57", "#b9c6e0"), ("#1d2440", "#d8c08a"))),
+    "f": ShareTheme("#fff6f1", "#ffffff", "#3a1d2e", "#c23a22", "#f6dfd4", "#8a6a78",
+                    (("#ffe6dc", "#c23a22"), ("#f6ece8", "#6e4a5a"), ("#fff0d0", "#8a5a00"))),
+    "g": ShareTheme("#eef6fc", "#ffffff", "#10223a", "#1572b6", "#d6e7f5", "#5a6e85",
+                    (("#e1f1fc", "#1572b6"), ("#e9eef3", "#3d5068"), ("#ffe9d9", "#a94e0a"))),
+    "h": ShareTheme("#f4ecd8", "#fbf6e9", "#1f2a1f", "#1e4d2b", "#d9cba6", "#6b6450",
+                    (("#e6dcc0", "#1e4d2b"), ("#ece6d6", "#4a4638"), ("#f1e2bf", "#7a5a12"))),
+    "i": ShareTheme("#1a1446", "#241c5c", "#f3f1ff", "#7af0d0", "#3a3172", "#c3bde8",
+                    (("#2b2470", "#7af0d0"), ("#2a2560", "#e6e2ff"), ("#3a2350", "#f3a9e8"))),
+    "j": ShareTheme("#0d0d0d", "#171717", "#f7f6f3", "#c8a45a", "#2e2a22", "#a9a398",
+                    (("#2a2416", "#e3c37e"), ("#222222", "#e6e3dc"), ("#2a1d14", "#c99a72"))),
+}
+
+
+def _team_colors(team):
+    return (team.color1 or "#1d2d63", team.color2 or "#d63a3a")
+
+
+def team_share_theme(team):
+    """팀 테마의 카드 색. 기본 테마면 None (기존처럼 경기마다 돌려 씀)."""
+    skin = (team.skin or "") if team else ""
+    if skin == "c":
+        c1, c2 = _team_colors(team)
+        ink = "#141414" if _light(c1) else "#ffffff"
+        acc = c2 if _light(c2) != _light(c1) else ("#ffcf3f" if ink == "#ffffff" else "#141414")
+        return ShareTheme(c1, _mix(c1, ink, .08), ink, acc, _mix(c1, ink, .25), _mix(c1, ink, .7),
+                          ((_mix(c1, ink, .15), acc), (_mix(c1, ink, .12), ink), (_mix(c1, c2, .35), ink)))
+    return THEME_SHARE.get(skin)
+
+
+@dataclass(frozen=True)
+class MatchPalette:
+    bg: str
+    stripe: str
+    accent: str
+    text: str
+    sub: str
+    badge_text: str
+    line: str
+    deco: tuple = ()
+
+
+THEME_MATCH = {
+    "": MatchPalette("#0b6b37", "#108039", "#ffd400", "#ffffff", "#dcece2", "#13201a", "#ffffff"),
+    "a": MatchPalette("#0a120e", "#0f1a14", "#d4ff3a", "#ffffff", "#bfd3c6", "#0a120e", "#2c4636"),
+    "b": MatchPalette("#ffffff", "#f4f6f8", "#0a7a3f", "#191f28", "#4e5968", "#ffffff", "#e5e8eb"),
+    "d": MatchPalette("#111111", "#1a1a1a", "#ffd400", "#ffffff", "#cfcfcf", "#111111", "#ffd400"),
+    "e": MatchPalette("#1f7f47", "#23864c", "#ffe27a", "#ffffff", "#d6f0df", "#1f3b2c", "#ffffff"),
+    "k": MatchPalette("#38003c", "#3f0044", "#04f5ff", "#ffffff", "#e6d3ea", "#38003c", "#ffffff",
+                      ("stripes", "#e90052", "#04f5ff")),
+    "l": MatchPalette("#06123d", "#0a1848", "#c9d3e6", "#ffffff", "#c9d3e6", "#06123d", "#c9d3e6", ("stars",)),
+    "f": MatchPalette("#b8333d", "#c23a3f", "#ffe3a3", "#ffffff", "#ffe0d6", "#3a1d2e", "#ffffff"),
+    "g": MatchPalette("#1665a3", "#1a6fb0", "#ffd9b8", "#ffffff", "#d9ecfa", "#10223a", "#ffffff"),
+    "h": MatchPalette("#1e4d2b", "#245a33", "#e2c06a", "#f4ecd8", "#e6dcc0", "#1f2a1f", "#c9a24a"),
+    "i": MatchPalette("#1a1446", "#221a5a", "#7af0d0", "#ffffff", "#d6d1f5", "#1a1446", "#7af0d0"),
+    "j": MatchPalette("#0d0d0d", "#141414", "#c8a45a", "#ffffff", "#d8d2c4", "#0d0d0d", "#c8a45a"),
+}
+
+
+def team_match_palette(team):
+    skin = (team.skin or "") if team else ""
+    if skin == "c":
+        c1, c2 = _team_colors(team)
+        ink = "#141414" if _light(c1) else "#ffffff"
+        return MatchPalette(c1, _mix(c1, ink, .06), "#ffcf3f" if ink == "#ffffff" else "#141414", ink,
+                            _mix(c1, ink, .8), c1 if ink == "#ffffff" else "#ffffff", ink, ("stripes", c2, c2))
+    return THEME_MATCH.get(skin, THEME_MATCH[""])
+
+
 def _share_canvas(height, variant):
-    theme = SHARE_THEMES[variant]
+    theme = variant if isinstance(variant, ShareTheme) else SHARE_THEMES[variant]
     img = Image.new("RGB", (800, height), theme.background)
     d = ImageDraw.Draw(img)
     if variant in (1, 3):
@@ -214,8 +321,11 @@ def render_mvp_standalone(match, podium):
 
 
 def share_version(match, team_name, notice=False):
+    from .models import Team, db
+    team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
-              match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name)
+              match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
+              team_match_palette(team))
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -235,16 +345,25 @@ def _fit(d, text, name, size, width):
     return _f(name, size)
 
 
-def render(m, team, n, today=None, *, notice=False):
-    """m: Match, team: 팀 이름, n: 참석 인원."""
-    img = Image.new("RGB", (800, 400), G)
+def render(m, team, n, today=None, *, notice=False, palette=None):
+    """m: Match, team: 팀 이름, n: 참석 인원, palette: 팀 테마 색 (MatchPalette)."""
+    p = palette or THEME_MATCH[""]
+    img = Image.new("RGB", (800, 400), p.bg)
     d = ImageDraw.Draw(img)
     for x in range(0, 800, 100):  # 잔디 줄무늬
-        d.rectangle([x, 0, x + 49, 400], fill=G2)
-    d.ellipse([560, -120, 880, 200], outline=(255, 255, 255, 60), width=4)
-    d.line([0, 340, 800, 340], fill=(255, 255, 255), width=2)
+        d.rectangle([x, 0, x + 49, 400], fill=p.stripe)
+    if p.deco[:1] == ("stripes",):  # 오른쪽 아래 사선 두 줄
+        d.polygon([(640, 400), (668, 400), (800, 250), (800, 218)], fill=p.deco[1])
+        d.polygon([(690, 400), (708, 400), (800, 296), (800, 276)], fill=p.deco[2])
+    elif p.deco[:1] == ("stars",):
+        for i in range(60):
+            x, y = (i * 137) % 800, (i * 89) % 330
+            r = 1 + i % 2
+            d.ellipse([x, y, x + r, y + r], fill="#ffffff")
+    d.ellipse([560, -120, 880, 200], outline=p.line, width=4)
+    d.line([0, 340, 800, 340], fill=p.line, width=2)
     head = _f("BlackHanSans-Regular.ttf", 28)
-    d.text((40, 32), team, font=head, fill=Y)
+    d.text((40, 32), team, font=head, fill=p.accent)
     dd = ((m.date_time.date() - (today or datetime.now().date())).days)
     tag = (
         "경기 취소" if m.cancelled else
@@ -255,20 +374,20 @@ def render(m, team, n, today=None, *, notice=False):
     tw = d.textlength(tag, font=tf)
     pad = 16 if notice else 12
     d.rounded_rectangle([760 - tw - pad * 2, 24 if notice else 28, 760, 80 if notice else 68],
-                        radius=12 if notice else 10, fill="#ff8975" if notice else Y)
-    d.text((760 - tw - pad, 33), tag, font=tf, fill="#351711" if notice else INK)
+                        radius=12 if notice else 10, fill="#ff8975" if notice else p.accent)
+    d.text((760 - tw - pad, 33), tag, font=tf, fill="#351711" if notice else p.badge_text)
     dt = m.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {dt:%H:%M}"
-    d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=W)
-    d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=Y)
+    d.text((40, 88), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 720), fill=p.text)
+    d.text((40, 178), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 54, 720), fill=p.accent)
     detail = f"vs {m.opponent}" if m.opponent else m.address
     if m.opponent or (detail and not notice):
         d.text((42, 252), detail,
-               font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=(220, 236, 226))
+               font=_fit(d, detail, "NanumGothic-Bold.ttf", 30, 716), fill=p.sub)
     foot = _f("NanumGothic-Bold.ttf", 28)
-    d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=W)
+    d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=p.text)
     fm = f"{m.formation} · 투표하러 가기 ›"
-    d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=Y)
+    d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=p.accent)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
@@ -492,7 +611,7 @@ def match_share_height(quarters, roster):
 
 def render_match_share(match, team, podium, ours, theirs, quarters, roster):
     variant = mvp_card_variant(match)
-    theme = SHARE_THEMES[variant]
+    theme = variant if isinstance(variant, ShareTheme) else SHARE_THEMES[variant]
     panel_height = match_share_panel_height(quarters, roster)
     height = match_share_height(quarters, roster)
     image = Image.new("RGB", (800, height), theme.background)
