@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-12"
+EMBLEM_VERSION = "emblem-13"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -199,7 +199,8 @@ def _podium_text(d, x, y, value, width, size, color):
 def _golden_ball(base_color, w=64, h=74, k=4):
     """MVP 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
     import math
-    W, H = w * k, h * k
+    k = k * w / 64  # 좌표는 64×74 기준, 크기에 맞춰 키움
+    W, H = round(64 * k), round(74 * k)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     cx, cy, r = W / 2, 27 * k, 25 * k
@@ -208,12 +209,12 @@ def _golden_ball(base_color, w=64, h=74, k=4):
     d.rounded_rectangle((cx - 20 * k, 59 * k, cx + 20 * k, 66 * k), radius=2 * k, fill="#d9a63a")
     d.rounded_rectangle((cx - 24 * k, 66 * k, cx + 24 * k, 73 * k), radius=2 * k, fill=base_color)
     # 공: 금색 그러데이션 원
-    for i in range(r, 0, -k):
+    for i in range(round(r), 0, -max(1, round(k))):
         t = i / r
         col = tuple(int(a + (b2 - a) * (1 - t)) for a, b2 in zip((176, 122, 30), (255, 236, 160)))
         off = (1 - t) * 7 * k
         d.ellipse((cx - i - off, cy - i - off, cx + i - off, cy + i - off), fill=col)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline="#8a5f12", width=2 * k)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline="#8a5f12", width=round(2 * k))
     # 오각형 패널 무늬
     def pent(px, py, pr, rot):
         return [(px + pr * math.cos(rot + j * 2 * math.pi / 5), py + pr * math.sin(rot + j * 2 * math.pi / 5)) for j in range(5)]
@@ -223,10 +224,12 @@ def _golden_ball(base_color, w=64, h=74, k=4):
         ang = -math.pi / 2 + j * 2 * math.pi / 5
         x1, y1 = cx + 8 * k * math.cos(ang), cy + 8 * k * math.sin(ang)
         x2, y2 = cx + (r - 1 * k) * math.cos(ang), cy + (r - 1 * k) * math.sin(ang)
-        d.line((x1, y1, x2, y2), fill=seam, width=2 * k)
+        d.line((x1, y1, x2, y2), fill=seam, width=round(2 * k))
         ex, ey = cx + 19 * k * math.cos(ang + math.pi / 5), cy + 19 * k * math.sin(ang + math.pi / 5)
         d.polygon(pent(ex, ey, 6 * k, ang + math.pi / 5 + math.pi), fill="#b07c1c")
-    d.ellipse((cx - 15 * k, cy - 19 * k, cx - 5 * k, cy - 11 * k), fill=(255, 255, 255, 140))
+    shine = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shine).ellipse((cx - 15 * k, cy - 19 * k, cx - 5 * k, cy - 11 * k), fill=(255, 255, 255, 150))
+    im = Image.alpha_composite(im, shine)
     return im.resize((w, h), Image.LANCZOS)
 
 
@@ -242,10 +245,10 @@ def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
         trophy_color = theme.line
     elif variant == 4:
         d.ellipse((22, 13, 88, 78), fill="#f4e4ba", outline="#d9b976")
-    ball = _golden_ball(trophy_color)
-    icon.paste(ball, (55 - ball.width // 2, 44 - ball.height // 2), ball)
     if scale != 1:
         icon = icon.resize((round(110 * scale), round(88 * scale)), Image.Resampling.LANCZOS)
+    ball = _golden_ball(trophy_color, round(64 * scale), round(74 * scale))  # 크게 쓸 때도 선명하게
+    icon.paste(ball, (icon.width // 2 - ball.width // 2, icon.height // 2 - ball.height // 2), ball)
     image.paste(icon, (x - icon.width // 2, y - icon.height // 2), icon)
 
 
@@ -367,8 +370,10 @@ def render_mvp_vote(match, team_name, theme, crest=None):
         emblem.draw(image, 72, 56, 52, crest)
         tx = 108
     d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
-    d.text((48, 96), "오늘의 MVP", font=_f(display, 64), fill=theme.text, anchor="lt")
-    d.text((48, 168), "투표", font=_f(display, 64), fill=theme.accent, anchor="lt")
+    t1 = _fit(d, "오늘의 발롱도르", display, 64, 420)
+    d.text((48, 96), "오늘의 발롱도르", font=t1, fill=theme.text, anchor="lt")
+    d.text((48, 168), "위너", font=t1, fill=theme.text, anchor="lt")
+    d.text((48 + d.textlength("위너 ", font=t1), 168), "투표", font=t1, fill=theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
