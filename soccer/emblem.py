@@ -1,86 +1,56 @@
-"""팀 엠블럼. 우선순위: 올린 이미지(Team.crest) > 고른 12지 동물(Team.mascot) > 기본 백호 그림.
-
-12지 동물은 mascots.py 도형을 테마 색으로 칠해서 웹(SVG)과 카드(Pillow)에 같은 모양으로 그림.
-"""
+"""팀 엠블럼. 우선순위: 올린 이미지(Team.crest) > 고른 백호 그림(Team.mascot) > 기본 백호."""
 import io
 import os
 from markupsafe import Markup, escape
-from PIL import Image, ImageDraw
-from . import mascots
+from PIL import Image
 
-DEFAULT = os.path.join(os.path.dirname(__file__), "static", "emblem", "baekho.png")
-_default_png = None
+_DIR = os.path.join(os.path.dirname(__file__), "static", "emblem")
+# (Team.mascot 값, 이름, 파일). 첫 줄이 기본.
+BAEKHO = [("", "기본", "baekho.png"), ("b2", "포효", "baekho2.png"), ("b3", "갈기", "baekho3.png"),
+          ("b4", "옆모습", "baekho4.png"), ("b5", "질주", "baekho5.png"), ("b6", "육중", "baekho6.png"),
+          ("b7", "정면", "baekho7.png")]
+KEYS = {k for k, _, _ in BAEKHO if k}
+_FILES = {k: f for k, _, f in BAEKHO}
+_cache = {}
 
 
-def _default():
-    global _default_png
-    if _default_png is None:
-        with open(DEFAULT, "rb") as f:
-            _default_png = f.read()
-    return _default_png
+def _file(team):
+    key = getattr(team, "mascot", None) if team is not None else None
+    return _FILES.get(key if key in KEYS else "")
+
+
+def _bytes(name):
+    if name not in _cache:
+        with open(os.path.join(_DIR, name), "rb") as f:
+            _cache[name] = f.read()
+    return _cache[name]
 
 
 def kind(team):
-    """'crest'(올린 이미지) / 'mascot'(12지) / 'default'(백호)."""
+    """'crest'(올린 이미지) / 'baekho'(고른 백호) / 'default'(기본 백호)."""
     if team is not None and getattr(team, "crest_png", None):
         return "crest"
-    if team is not None and getattr(team, "mascot", None) in mascots.KEYS:
-        return "mascot"
+    if team is not None and getattr(team, "mascot", None) in KEYS:
+        return "baekho"
     return "default"
 
 
-def _team_colors(team):
-    from .themes import valid_color
-    skin = (getattr(team, "skin", "") or "") if team else ""
-    return (skin, valid_color(getattr(team, "color1", None)) or "#1d2d63",
-            valid_color(getattr(team, "color2", None)) or "#d63a3a")
-
-
-def _mascot_layers(team):
-    skin, c1, c2 = _team_colors(team)
-    h, l, k, a = mascots.palette(skin, c1, c2)
-    colors = {"H": h, "L": l, "K": k, "A": a, "R": "#e2473b"}
-    parts = mascots.shapes(team.mascot)
-    return [(k, pts, .14) for role, pts in parts if role != "K"] + [(colors[role], pts, 0) for role, pts in parts]
-
-
 def svg(team, size=28, label=None):
-    """웹용 엠블럼 (<img> 또는 <svg>)."""
+    """웹용 엠블럼 <img>."""
     from flask import url_for
     alt = escape(label) if label else ""
-    k = kind(team)
-    if k == "mascot":
-        aria = f'role="img" aria-label="{alt}"' if label else 'aria-hidden="true"'
-        out = []
-        for color, pts, sw in _mascot_layers(team):
-            p = " ".join(f"{x:.3f},{y:.3f}" for x, y in pts)
-            extra = f' stroke="{color}" stroke-width="{sw}" stroke-linejoin="round"' if sw else ""
-            out.append(f'<polygon points="{p}" fill="{color}"{extra}/>')
-        return Markup(f'<svg class="emblem" viewBox="-1.2 -1.2 2.4 2.4" width="{size}" height="{size}" {aria}>{"".join(out)}</svg>')
-    if k == "crest" and getattr(team, "id", None):
+    if kind(team) == "crest" and getattr(team, "id", None):
         src = url_for("views.team_crest", tid=team.id, v=team.crest_v)
     else:
-        src = url_for("static", filename="emblem/baekho.png")
+        src = url_for("static", filename="emblem/" + _file(team))
     return Markup(f'<img class="emblem" src="{src}" width="{size}" height="{size}" alt="{alt}">')
 
 
 def draw(image, cx, cy, size, team):
     """Pillow 이미지에 엠블럼을 (cx, cy) 중심, size 상자 안에 맞춰 붙임."""
-    if kind(team) == "mascot":
-        s = 4 * size
-        k = s / 2.4
-        layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
-        for color, pts, sw in _mascot_layers(team):
-            xy = [(s / 2 + x * k, s / 2 + y * k) for x, y in pts]
-            d.polygon(xy, fill=color)
-            if sw:
-                d.line(xy + [xy[0], xy[1]], fill=color, width=max(1, round(sw * k)), joint="curve")
-        img = layer.resize((size, size), Image.LANCZOS)
-    else:
-        data = team.crest_png if kind(team) == "crest" else _default()
-        img = Image.open(io.BytesIO(data)).convert("RGBA")
-        img.thumbnail((size, size), Image.LANCZOS)
+    data = team.crest_png if kind(team) == "crest" else _bytes(_file(team))
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    img.thumbnail((size, size), Image.LANCZOS)
     image.paste(img, (round(cx - img.width / 2), round(cy - img.height / 2)), img)
 
 
@@ -93,8 +63,7 @@ def png(team, size=256):
 
 
 def preview(team, key):
-    """팀 설정 미리보기: 팀 테마·색은 그대로, 엠블럼만 바꾼 값 (올린 이미지는 빼고)."""
+    """팀 설정 미리보기: 올린 이미지는 빼고 고른 백호만."""
     from types import SimpleNamespace
-    return SimpleNamespace(skin=getattr(team, "skin", None), color1=getattr(team, "color1", None),
-                           color2=getattr(team, "color2", None), name=getattr(team, "name", ""),
-                           mascot=key or None, crest_png=None, id=None)
+    return SimpleNamespace(skin=getattr(team, "skin", None), color1=None, color2=None,
+                           name=getattr(team, "name", ""), mascot=key or None, crest_png=None, id=None)

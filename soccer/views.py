@@ -1509,9 +1509,9 @@ def save_team_theme():
         abort(400)
     team = db.get_or_404(Team, g.me.team_id)
     team.skin = skin or None
-    from .mascots import KEYS as MASCOT_KEYS
+    from .emblem import KEYS as BAEKHO_KEYS
     mascot = request.form.get("mascot", "")
-    if mascot and mascot not in MASCOT_KEYS:
+    if mascot and mascot not in BAEKHO_KEYS:
         abort(400)
     team.mascot = mascot or None
     if skin == "c":

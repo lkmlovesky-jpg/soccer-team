@@ -619,12 +619,12 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}
 .tpick{position:relative;display:grid;gap:6px;justify-items:center;padding:10px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;font-size:13px;text-align:center;cursor:pointer;min-height:44px}
 .crest-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.crest-row{gap:10px;align-items:center}.crest-row .emblem{flex:none;object-fit:contain}.crest-row input{min-width:0;flex:1}
-.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border:0;margin:0 0 8px;padding:0}
-.mpick{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pitch-surface,#0b6b37);font-size:12px;font-weight:700;color:#fff}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;margin:0 0 8px;padding:0}
+.mpick{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink)}
 .mpick input{position:absolute;opacity:0;width:0;height:0}
 .mpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .mpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
-.mpick .emblem{width:40px;height:40px;object-fit:contain}
+.mpick .emblem{width:52px;height:52px;object-fit:contain}
 .tpick input{position:absolute;opacity:0;width:0;height:0}
 .tpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .tpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}
