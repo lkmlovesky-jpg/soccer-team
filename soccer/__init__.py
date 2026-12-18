@@ -21,6 +21,17 @@ def create_app(config="config.Config"):
     app = Flask(__name__)
     app.jinja_env.globals["share_version"] = share_version
     app.jinja_env.globals["mvp_vote_image"] = mvp_vote_image
+
+    def mvp_vote_url(match, **kw):
+        """MVP 투표 링크 썸네일 주소: 팀 테마가 있으면 테마 색으로 그린 카드, 아니면 기본 그림."""
+        from hashlib import sha256
+        from .card import team_share_theme
+        theme = team_share_theme(db.session.get(Team, match.team_id))
+        if theme:
+            v = sha256(repr((theme, match.date_time, match.opponent)).encode()).hexdigest()[:12]
+            return url_for("views.mvp_vote_card", mid=match.id, v=v, **kw)
+        return url_for("static", filename=mvp_vote_image(match), **kw)
+    app.jinja_env.globals["mvp_vote_url"] = mvp_vote_url
     app.config.from_object(config)
     app.config.setdefault("DEV_LOGIN", os.getenv("DEV_LOGIN") == "1")
     app.permanent_session_lifetime = timedelta(days=90)

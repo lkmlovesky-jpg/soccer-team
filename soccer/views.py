@@ -388,7 +388,22 @@ def match_card(mid):
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
-    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision)))
+    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision),
+                                  palette=card.team_match_palette(t)))
+    r.headers["Content-Type"] = "image/png"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
+
+
+@bp.get("/m/<int:mid>/mvp-vote.png")
+def mvp_vote_card(mid):
+    """팀 테마가 있을 때 MVP 투표 링크 썸네일. 기본 테마면 기존 그림으로 보냄."""
+    m = db.get_or_404(Match, mid)
+    t = db.session.get(Team, m.team_id)
+    theme = card.team_share_theme(t)
+    if not theme:
+        return redirect(url_for("static", filename=card.mvp_vote_image(m)))
+    r = make_response(card.render_mvp_vote(m, t.name, theme))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
