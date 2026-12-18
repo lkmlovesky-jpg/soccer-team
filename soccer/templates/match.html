@@ -23,7 +23,7 @@
 </section>
 {% endif %}
 <section class="card hero {{ 'wx' if w }}">
-  <div class="row between"><p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '지난 경기') }}</em></div>
+  <div class="row between"><p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}{{ '오늘 경기' if dday == 0 else '지난 경기' if dday < 0 else '이번 경기' }}</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '결과 입력 전') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h2 class="place"><a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a></h2>
   {% if m.opponent %}
@@ -64,6 +64,24 @@
 </section>
 {% endif %}
 {% endfor %}
+{% set pending_polls = namespace(polls=[]) %}
+{% for poll, choices in poll_notices if not choices %}{% set pending_polls.polls = pending_polls.polls + [poll] %}{% endfor %}
+{% if pending_polls.polls %}
+<div class="team-poll-inline">
+<section class="team-poll-dock" data-team-poll-dock data-history="{{ url_for('polls.index') }}">
+  <a class="team-poll-dock-link" data-poll-open href="{{ url_for('polls.detail', poll_id=pending_polls.polls[0].id) if pending_polls.polls|length == 1 else url_for('polls.index') }}">
+    <span class="team-poll-dock-title" data-poll-title>{% if pending_polls.polls|length == 1 %}팀 투표 · {{ pending_polls.polls[0].question }}{% else %}미참여 팀 투표 {{ pending_polls.polls|length }}건{% endif %}</span>
+    <span data-poll-action>{{ '투표하기' if pending_polls.polls|length == 1 else '전체 보기' }}</span>
+  </a>
+  <button type="button" class="poll-dismiss" aria-label="미참여 팀 투표 안내 숨기기" data-poll-hide hidden>×</button>
+  {% for poll in pending_polls.polls %}<span hidden data-pending-poll data-key="{{ g.me.id }}:{{ poll.id }}" data-question="{{ poll.question }}" data-url="{{ url_for('polls.detail', poll_id=poll.id) }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00"></span>{% endfor %}
+</section>
+<div class="team-poll-dock" data-poll-undo hidden>
+  <p class="team-poll-dock-title" role="status">팀 투표 안내를 숨겼어요.</p>
+  <button type="button" class="btn sm ghost">실행 취소</button>
+</div>
+</div>
+{% endif %}
 
 {% if m.address or m.lat %}
 <section class="card addr">
@@ -179,25 +197,9 @@
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
 {% if poll_history %}<a class="poll-history" href="{{ url_for('polls.index') }}">팀 투표 내역 ›</a>{% endif %}
-{% set pending = namespace(polls=[]) %}
-{% for poll, choices in poll_notices if not choices %}{% set pending.polls = pending.polls + [poll] %}{% endfor %}
-{% if pending.polls or not m.cancelled %}
+{% if not m.cancelled %}
 <div class="vote-dock">
-{% if pending.polls %}
-<section class="team-poll-dock" data-team-poll-dock data-history="{{ url_for('polls.index') }}">
-  <a class="team-poll-dock-link" data-poll-open href="{{ url_for('polls.detail', poll_id=pending.polls[0].id) if pending.polls|length == 1 else url_for('polls.index') }}">
-    <span class="team-poll-dock-title" data-poll-title>{% if pending.polls|length == 1 %}팀 투표 · {{ pending.polls[0].question }}{% else %}미참여 팀 투표 {{ pending.polls|length }}건{% endif %}</span>
-    <span data-poll-action>{{ '투표하기' if pending.polls|length == 1 else '전체 보기' }}</span>
-  </a>
-  <button type="button" class="poll-dismiss" aria-label="미참여 팀 투표 안내 숨기기" data-poll-hide hidden>×</button>
-  {% for poll in pending.polls %}<span hidden data-pending-poll data-key="{{ g.me.id }}:{{ poll.id }}" data-question="{{ poll.question }}" data-url="{{ url_for('polls.detail', poll_id=poll.id) }}" data-deadline="{{ poll.deadline.isoformat() }}+09:00"></span>{% endfor %}
-</section>
-<div class="team-poll-dock" data-poll-undo hidden>
-  <p class="team-poll-dock-title" role="status">팀 투표 안내를 숨겼어요.</p>
-  <button type="button" class="btn sm ghost">실행 취소</button>
-</div>
-{% endif %}
-{% if attendance_open %}<div class="votebar {{ 'done' if mine }}">
+{% if attendance_open %}<div class="votebar {{ 'done' if mine else 'ask' }}">
   {% set can_set_leave = mine_attending %}
   {% if mine %}<div class="vdone {{ mine.vote }}">
     <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}</span>
@@ -219,12 +221,13 @@
       {% if leave %}<button type="submit" class="leave-text-button leave-clear" name="leave" value="">조퇴 설정 해제</button>{% endif %}
   </form>
   {% endif %}
+  {% if not mine %}<div class="vq"><b>{{ m.date_time|kday }} 경기, 오실 수 있나요?</b><span>참석 {{ n }}명{% if n < m.max_attend %} · 목표 {{ m.max_attend }}명까지 {{ m.max_attend - n }}명{% endif %}</span></div>{% endif %}
   <form method="post" action="{{ url_for('views.vote', mid=m.id) }}" class="vote">
     <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
-    <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}">참석</button>
-    <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}">불참</button>
+    <button name="vote" value="attend" class="{{ 'on' if mine and mine.vote=='attend' }}"><span aria-hidden="true">✓ </span>참석</button>
+    <button name="vote" value="absent" class="no {{ 'on' if mine and mine.vote=='absent' }}"><span aria-hidden="true">✕ </span>불참</button>
   </form>
-  <p class="vstat">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% else %}아직 투표 안 했어요.{% endif %}</p>
+  <p class="vstat">{% if mine %}{{ '참석' if mine.vote=='attend' else '불참' }}으로 투표했어요. 다시 누르면 바뀌어요.{% else %}조퇴는 참석 투표 후 설정할 수 있어요{% endif %}</p>
 </div>{% elif m.status == 'done' and not m.cancelled %}
 <div class="card row between">
   <span>내 응답 · <b>{{ {'attend': '참석', 'absent': '불참'}.get(mine.vote if mine else '', '미응답') }}</b></span>

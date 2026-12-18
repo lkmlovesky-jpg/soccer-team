@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% set m = None %}
 {% block body %}
 <section class="login">
-  <div class="ball"></div>
+  {{ emblem(team, 96, team.name ~ ' 엠블럼') }}
   <h1>{{ team.name }}</h1>
   <p><b>가입 신청을 보냈어요</b></p>
   <p class="muted">운영진이 승인하면 경기 투표와 기록을 볼 수 있어요.<br>승인 후 이 화면을 새로고침해 주세요.</p>

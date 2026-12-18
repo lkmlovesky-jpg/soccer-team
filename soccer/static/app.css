@@ -64,7 +64,7 @@ button,input,select{font:inherit;color:inherit}
 input,select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
 .people{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .people li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:14px}
-em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#13201a;border-radius:4px;padding:1px 4px;margin-left:4px}
+em{font-style:normal;font-size:12px;font-weight:700;background:var(--y);color:#13201a;border-radius:4px;padding:1px 4px;margin-left:4px}
 .pos{display:inline-grid;place-items:center;min-width:30px;height:22px;border-radius:6px;font:700 11px/1 system-ui,sans-serif;font-style:normal;color:#fff;background:#5b6b62;flex:none}
 .pos.GK{background:#e08a00}.pos.DF{background:#2f62c9}.pos.MF{background:#0b8a46}.pos.FW{background:#d23a2a}
 .more summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}
@@ -105,7 +105,7 @@ em{font-style:normal;font-size:11px;font-weight:700;background:var(--y);color:#1
 .mvp button{position:relative;display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 8px;min-height:48px;cursor:pointer;overflow:hidden;text-align:left}
 .mvp-candidate{position:relative;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 5px;min-width:0}
 .mvp .nm{font-weight:700;overflow-wrap:anywhere}
-.mvp-stats,.mvp-picked{font-size:11px;white-space:nowrap}
+.mvp-stats,.mvp-picked{font-size:12px;white-space:nowrap}
 .mvp-stats{color:var(--mute)}
 .mvp-picked{color:var(--action);font-weight:700}
 .mvp button.mine{border:2px solid var(--action)}
@@ -254,7 +254,7 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .events{list-style:none;margin:0;padding:0;display:grid}
 .events li{display:grid;grid-template-columns:58px 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .events .min{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.events .tag{font-size:11px;font-weight:700;border-radius:4px;padding:2px 6px;background:var(--g);color:#fff}
+.events .tag{font-size:12px;font-weight:700;border-radius:4px;padding:2px 6px;background:var(--g);color:#fff}
 .events .own_goal .tag,.events .conceded .tag{background:var(--r)}
 .events .x{border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer;min-width:44px;min-height:44px}
 .events li.muted{display:block;text-align:center;padding:22px 0;font-size:14px}
@@ -327,8 +327,8 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .squad-picker-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;font-weight:700;line-height:1.35}
 .squad-picker-meta{display:flex;align-items:center;gap:3px;min-width:0}
 .squad-picker-meta .pos{min-width:26px;height:19px;padding-inline:3px;font-size:10px}
-.squad-picker-option small{flex:none;color:var(--mute);font-size:10px;white-space:nowrap}
-.squad-picker-option .picker-quarters{flex:none;margin:0;align-items:center;gap:2px;color:var(--mute);font-size:10px;white-space:nowrap}
+.squad-picker-option small{flex:none;color:var(--mute);font-size:12px;white-space:nowrap}
+.squad-picker-option .picker-quarters{flex:none;margin:0;align-items:center;gap:2px;color:var(--mute);font-size:12px;white-space:nowrap}
 .squad-picker-option .picker-quarters i{font-size:9px;padding-inline:1px}
 .squad-picker-option.squad-picker-action{grid-column:1/-1;min-height:44px}
 .squad-picker-option:disabled{opacity:.65;cursor:default}
@@ -468,7 +468,7 @@ details.more > .row h2{display:none}
 .nt.on.early{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
 .nt.on.late{background:#e8913a;border-color:#e8913a;color:#fff;font-weight:700}
 .nt.on.leave{background:#d64545;border-color:#d64545;color:#fff;font-weight:700}
-.ntag{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
+.ntag{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;color:#fff;background:var(--g)}
 .ntag.late{background:#e8913a}.ntag.leave{background:#d64545}
 .roster li:has(.member-manage){grid-template-columns:auto 1fr auto auto}
 .member-recovery-actions{grid-column:2/-1;flex-wrap:wrap}
@@ -692,3 +692,16 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .pchips input:checked+span{background:var(--g);border-color:var(--g);color:#fff}
 .pchips input:focus-visible+span{outline:3px solid var(--action);outline-offset:1px}
 .pchips input:disabled+span{opacity:.35;cursor:default}
+/* 투표 바: 투표 전엔 크게, 투표 후엔 한 줄 */
+.team-poll-inline{display:grid;gap:6px}.team-poll-inline:not(:has(.team-poll-dock:not([hidden]))){display:none}
+.team-poll-inline .team-poll-dock{box-shadow:none;border-left:4px solid var(--action)}
+.votebar.ask{padding:14px 12px 10px;border-radius:20px;gap:10px}
+.votebar .vq{display:grid;gap:2px;color:#fff;padding:0 4px}
+.votebar .vq b{font-size:17px}.votebar .vq span{font-size:13px;opacity:.85}
+.votebar.ask .vote button{min-height:64px;font-size:20px;border-radius:14px}
+.votebar.done{padding:3px 4px 3px 14px;border-radius:999px}
+.votebar.done .vdone{min-height:44px;font-size:15px}
+.votebar.done .vote-result-actions button{min-height:36px;padding:0 12px}
+.login > .emblem{margin:0 auto}
+.login-invite{display:grid;gap:2px;text-align:left}
+.login-invite b{font-size:17px}
