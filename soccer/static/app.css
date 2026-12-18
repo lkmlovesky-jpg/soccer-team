@@ -654,7 +654,7 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .sw-j{background:linear-gradient(105deg,#0d0d0d 0 60%,#c8a45a 60% 70%,#f7f6f3 70%)}
 .sw-k{background:linear-gradient(105deg,#2a0030 0 45%,#e90052 45% 58%,#04f5ff 58% 70%,#f6f2f7 70%)}
 .sw-l{background:radial-gradient(circle at 25% 40%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 45% 70%,#fff 0 1.5px,transparent 2px),linear-gradient(105deg,#06123d 0 60%,#c9d3e6 60% 70%,#0b2a8a 70%)}
-.sw-m{background:radial-gradient(circle at 50% -20%,#7fe0ff 0,transparent 45%),radial-gradient(circle at 30% 60%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 70% 40%,#fff 0 1.5px,transparent 2px),linear-gradient(160deg,#0f2fb0,#03082a 70%)}
+.sw-m{background:linear-gradient(180deg,#ffffff55,transparent 60%) 50% 0/30% 100% no-repeat,radial-gradient(circle at 30% 60%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 72% 35%,#fff 0 1.5px,transparent 2px),radial-gradient(90% 80% at 50% -10%,#2a4fc0,#000a2e 80%)}
 .tcol{display:none;gap:8px}
 .theme-set:has(input[name=skin][value=c]:checked) .tcol{display:grid}
 .pres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}

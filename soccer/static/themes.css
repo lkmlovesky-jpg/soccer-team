@@ -249,29 +249,29 @@
 :root[data-skin="a"] .events .own_goal .tag, :root[data-skin="a"] .events .conceded .tag, :root[data-skin="i"] .events .own_goal .tag, :root[data-skin="i"] .events .conceded .tag, :root[data-skin="l"] .events .own_goal .tag, :root[data-skin="l"] .events .conceded .tag{background:#c8341f}
 :root[data-skin="l"] .vsl, :root[data-skin="l"] .perm td{color:#c9d3e6}
 
-/* m 챔피언 나이트: 밤 경기 조명, 전기 파랑·은색, 별 무늬 (리그 로고·이름 없음) */
-:root[data-skin="m"]{color-scheme:dark;--bg:#02041a;--card:#08103a;--ink:#eef2fb;--mute:#a5b4dc;--line:#1a2a7a;--g:#2563ff;--g2:#0b1660;--action:#7fe0ff;--y:#7fe0ff;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(circle at 20% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,#ffffffb0 0 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(120% 90% at 80% 0%,#2563ff 0,#0f2fb0 40%,#03082a 100%)}
+/* m 챔피언 나이트: 남색 밤하늘, 흰 조명·별 돔, 별 무늬 (리그 로고·이름 없음) */
+:root[data-skin="m"]{color-scheme:dark;--bg:#000a2e;--card:#061445;--ink:#eef2fb;--mute:#a5b4dc;--line:#1a2a7a;--g:#1b3a9e;--g2:#0a1a5c;--action:#e6ecff;--y:#e6ecff;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(circle at 20% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,#ffffffb0 0 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(120% 90% at 80% 0%,#1b3a9e 0,#0a1f6e 40%,#000a2e 100%)}
 :root[data-skin="m"] body{font-family:"Noto Sans KR",sans-serif}
 :root[data-skin="m"] h1, :root[data-skin="m"] h2, :root[data-skin="m"] .h, :root[data-skin="m"] .team{font-family:"Exo 2","Noto Sans KR",sans-serif!important;font-style:italic;font-weight:800;letter-spacing:.03em}
-:root[data-skin="m"] .hero{--mute:#e4ecffcc;border:1px solid #7fe0ff55;border-radius:20px}
-:root[data-skin="m"] .hero::after{border:1.5px solid #7fe0ff40;width:230px;height:230px}
-:root[data-skin="m"] .hero .label{color:#7fe0ff;letter-spacing:.08em}
-:root[data-skin="m"] .hero .dd{background:linear-gradient(180deg,#f4f6fb,#aeb9d0);color:#03082a}
-:root[data-skin="m"] .top{background:#02041a;border-bottom:1px solid #7fe0ff55}
-:root[data-skin="m"] .screen-switch .is-operator{background:transparent;color:#7fe0ff;border-color:#7fe0ff80}
+:root[data-skin="m"] .hero{--mute:#e4ecffcc;border:1px solid #e6ecff55;border-radius:20px}
+:root[data-skin="m"] .hero::after{border:1.5px solid #e6ecff40;width:230px;height:230px}
+:root[data-skin="m"] .hero .label{color:#e6ecff;letter-spacing:.08em}
+:root[data-skin="m"] .hero .dd{background:linear-gradient(180deg,#f4f6fb,#aeb9d0);color:#000a2e}
+:root[data-skin="m"] .top{background:#000a2e;border-bottom:1px solid #e6ecff55}
+:root[data-skin="m"] .screen-switch .is-operator{background:transparent;color:#e6ecff;border-color:#e6ecff80}
 :root[data-skin="m"] .card, :root[data-skin="m"] .ticket{border-color:#1a2a7a}
-:root[data-skin="m"] .btn{background:linear-gradient(180deg,#f4f6fb,#b7c1d8);color:#03082a}
+:root[data-skin="m"] .btn{background:linear-gradient(180deg,#f4f6fb,#b7c1d8);color:#000a2e}
 :root[data-skin="m"] .btn.kakao{background:var(--kk);color:#191600}
-:root[data-skin="m"] .btn.ghost{background:transparent;color:#e4ecff;border-color:#7fe0ffaa}
-:root[data-skin="m"] .ticket .stub{background:linear-gradient(160deg,#0f2fb0,#03082a);border-right-color:#7fe0ff}
-:root[data-skin="m"] .tabs{background:#08103ae6;backdrop-filter:blur(12px);border-color:#1a2a7a}
+:root[data-skin="m"] .btn.ghost{background:transparent;color:#e4ecff;border-color:#e6ecffaa}
+:root[data-skin="m"] .ticket .stub{background:linear-gradient(160deg,#0a1f6e,#000a2e);border-right-color:#e6ecff}
+:root[data-skin="m"] .tabs{background:#061445e6;backdrop-filter:blur(12px);border-color:#1a2a7a}
 :root[data-skin="m"] .tabs a{color:#8f9cc0}
-:root[data-skin="m"] .tabs a.on{color:#fff;background:#2563ff}
-:root[data-skin="m"] .record-tabs a[aria-current], :root[data-skin="m"] .record-order a[aria-current]{background:#2563ff;color:#fff}
-:root[data-skin="m"] .kmap{background:#08103a}
-:root[data-skin="m"] .votebar{background:#2563ff;color:#fff}
-:root[data-skin="m"] .lineup-link{border-color:#7fe0ff}
+:root[data-skin="m"] .tabs a.on{color:#fff;background:#1b3a9e}
+:root[data-skin="m"] .record-tabs a[aria-current], :root[data-skin="m"] .record-order a[aria-current]{background:#1b3a9e;color:#fff}
+:root[data-skin="m"] .kmap{background:#061445}
+:root[data-skin="m"] .votebar{background:#1b3a9e;color:#fff}
+:root[data-skin="m"] .lineup-link{border-color:#e6ecff}
 :root[data-skin="m"] .btn.ghost{color:#e4ecff}
-:root[data-skin="m"] .vsl, :root[data-skin="m"] .perm td{color:#7fe0ff}
-:root[data-skin="m"] .hero{background:radial-gradient(60% 55% at 50% -10%,#7fe0ff55,transparent 70%),radial-gradient(circle at 18% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/40px 40px,linear-gradient(160deg,#0f2fb0,#03082a 70%)}
+:root[data-skin="m"] .vsl, :root[data-skin="m"] .perm td{color:#e6ecff}
+:root[data-skin="m"] .hero{background:linear-gradient(180deg,#ffffff30,transparent 45%) 50% 0/38% 100% no-repeat,radial-gradient(70% 40% at 50% 112%,transparent 60%,#ffffff22 61%,transparent 63%),radial-gradient(circle at 18% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/34px 34px,radial-gradient(circle at 60% 70%,#ffffffaa 0 1px,transparent 1.6px) 0 0/51px 51px,radial-gradient(90% 70% at 50% -10%,#2a4fc0,#0a1f6e 45%,#000a2e 100%)}
 :root[data-skin="m"] .events .own_goal .tag, :root[data-skin="m"] .events .conceded .tag{background:#c8341f}
