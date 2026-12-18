@@ -1074,8 +1074,7 @@
   };
   const duesNotice = $("#dues-notice");
   if (duesNotice) duesNotice.onclick = () => {
-    const d = duesNotice.dataset, names = $("#dues-notice-names");
-    share(duesNotice, d.title, names && names.checked ? `${d.desc}\n${d.names}` : d.desc);
+    share(duesNotice, duesNotice.dataset.title, duesNotice.dataset.desc);
   };
   const createMatch = $("#newm form");
   if (createMatch) {
