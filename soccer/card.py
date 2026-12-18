@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-5"
+EMBLEM_VERSION = "emblem-6"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -98,6 +98,8 @@ THEME_SHARE = {
                     (("#4a0a52", "#04f5ff"), ("#3d1444", "#f3e6f5"), ("#4a0a2c", "#ff7aa8"))),
     "l": ShareTheme("#050d2e", "#0c1a4d", "#eef2fb", "#c9d3e6", "#1d2c66", "#a9b6d6",
                     (("#132463", "#e6ecf8"), ("#0f1f57", "#b9c6e0"), ("#1d2440", "#d8c08a"))),
+    "m": ShareTheme("#02041a", "#08103a", "#e4ecff", "#7fe0ff", "#1a2a7a", "#a5b4dc",
+                    (("#0b1660", "#7fe0ff"), ("#0f2fb0", "#e4ecff"), ("#141a3a", "#d8c08a"))),
     "f": ShareTheme("#fff6f1", "#ffffff", "#3a1d2e", "#c23a22", "#f6dfd4", "#8a6a78",
                     (("#ffe6dc", "#c23a22"), ("#f6ece8", "#6e4a5a"), ("#fff0d0", "#8a5a00"))),
     "g": ShareTheme("#eef6fc", "#ffffff", "#10223a", "#1572b6", "#d6e7f5", "#5a6e85",
@@ -148,6 +150,7 @@ THEME_MATCH = {
     "k": MatchPalette("#38003c", "#3f0044", "#04f5ff", "#ffffff", "#e6d3ea", "#38003c", "#ffffff",
                       ("stripes", "#e90052", "#04f5ff")),
     "l": MatchPalette("#06123d", "#0a1848", "#c9d3e6", "#ffffff", "#c9d3e6", "#06123d", "#c9d3e6", ("stars",)),
+    "m": MatchPalette("#03082a", "#08104a", "#7fe0ff", "#ffffff", "#a5b4dc", "#03082a", "#7fe0ff", ("stars",)),
     "f": MatchPalette("#b8333d", "#c23a3f", "#ffe3a3", "#ffffff", "#ffe0d6", "#3a1d2e", "#ffffff"),
     "g": MatchPalette("#1665a3", "#1a6fb0", "#ffd9b8", "#ffffff", "#d9ecfa", "#10223a", "#ffffff"),
     "h": MatchPalette("#1e4d2b", "#245a33", "#e2c06a", "#f4ecd8", "#e6dcc0", "#1f2a1f", "#c9a24a"),
@@ -471,6 +474,18 @@ def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
     return w - 16
 
 
+def _ribbon(img, cx, cy, text, p):
+    """엠블럼 아래 팀 이름 리본 (양끝 제비꼬리)."""
+    d = ImageDraw.Draw(img, "RGBA")
+    w, h = 232, 42
+    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+    tail = p.bg + "cc"
+    d.polygon([(x0 - 26, y0 + 8), (x0 + 6, y0 + 8), (x0 + 6, y1 + 8), (x0 - 26, y1 + 8), (x0 - 14, (y0 + y1) / 2 + 8)], fill=tail)
+    d.polygon([(x1 + 26, y0 + 8), (x1 - 6, y0 + 8), (x1 - 6, y1 + 8), (x1 + 26, y1 + 8), (x1 + 14, (y0 + y1) / 2 + 8)], fill=tail)
+    d.rectangle((x0, y0, x1, y1), fill=p.bg, outline=p.badge_text if p.badge_text != p.bg else p.text, width=3)
+    d.text((cx, (y0 + y1) / 2), text, font=_fit(d, text, "BlackHanSans-Regular.ttf", 26, w - 24), fill=p.text, anchor="mm")
+
+
 def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     """투표 링크 카드 (다이내믹): 사선 패널, 기울인 D-day, 참석 게이지."""
     p = palette or THEME_MATCH[""]
@@ -497,7 +512,10 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
             size -= 6
             big = _f("BlackHanSans-Regular.ttf", size)
         _shear_text(img, (cx - (r - l + slant) / 2, 40), tag, big, p.badge_text, shadow="#00000033")
-        emblem.draw(img, cx, 40 + (bt - t) + 22 + 92, 184, crest)
+        top = 40 + (bt - t) + 14
+        ey = top + 80
+        emblem.draw(img, cx, ey, 160, crest)
+        _ribbon(img, cx, min(ey + 88, 352), team, p)
     else:
         _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
     tx = 40

@@ -21,7 +21,7 @@ _FILES = {k: f for k, _, f in BAEKHO + BAEKHO_CLASSIC + BAEKHO_PURPLE}
 _cache = {}
 # 새 백호(보라+흰색 두 색 그림)는 보라 부분을 테마 주색으로 바꿔 칠함. 팀 컬러(c)는 고른 주색.
 INK = {"": "#0b6b37", "a": "#14532d", "b": "#0b6b37", "d": "#111111", "e": "#1f7a45", "k": "#38003c",
-       "l": "#0c1a4d", "f": "#8e2f5c", "g": "#10223a", "h": "#1e4d2b", "i": "#3b2a8c", "j": "#0d0d0d"}
+       "l": "#0c1a4d", "m": "#0f2fb0", "f": "#8e2f5c", "g": "#10223a", "h": "#1e4d2b", "i": "#3b2a8c", "j": "#0d0d0d"}
 
 
 def ink(team):
