@@ -90,6 +90,7 @@ PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수�
          "member_profile": ("owner", "coach"),
          "lineup": ("owner", "coach", "treasurer"),     # 도착 체크, 배정·공개, 기록, 경기 종료
     "team": ("owner",),                            # 역할 지정, 내보내기
+    "theme": ("owner", "coach"),                   # 팀 테마·팀 컬러
     "dues": ("owner", "treasurer")}                 # 회비 장부 등록 및 취소
 
 
@@ -193,7 +194,7 @@ class Match(db.Model):
     lat = db.Column(db.Float)
     lon = db.Column(db.Float)
     formation = db.Column(db.String(10), default="4-4-2", server_default="4-4-2", nullable=False)
-    max_attend = db.Column(db.Integer, default=20, server_default="20", nullable=False)
+    max_attend = db.Column(db.Integer, default=16, server_default="16", nullable=False)
     quarter_minutes = db.Column(db.Integer, default=25, server_default="25", nullable=False)
     lineup_published = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
 

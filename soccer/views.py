@@ -179,9 +179,10 @@ def _venues(n=8):
 @perm_required("schedule")
 def create_match():
     f = request.form
+    target = db.session.get(Team, g.me.team_id).target_attendance
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend", 20)),
+              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend") or target),
               opponent=_opponent_name(g.me.team_id, f.get("opponent", "")))
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
@@ -1471,7 +1472,7 @@ def team_crest(tid):
 
 
 @bp.post("/team/theme")
-@perm_required("team")
+@perm_required("theme")
 def save_team_theme():
     from .themes import DEFAULT_COLORS, THEME_KEYS, theme_name, valid_color
     skin = request.form.get("skin", "")
