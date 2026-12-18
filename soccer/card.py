@@ -150,7 +150,7 @@ THEME_MATCH = {
     "k": MatchPalette("#38003c", "#3f0044", "#04f5ff", "#ffffff", "#e6d3ea", "#38003c", "#ffffff",
                       ("stripes", "#e90052", "#04f5ff")),
     "l": MatchPalette("#06123d", "#0a1848", "#c9d3e6", "#ffffff", "#c9d3e6", "#06123d", "#c9d3e6", ("stars",)),
-    "m": MatchPalette("#000a2e", "#04124a", "#e6ecff", "#ffffff", "#a5b4dc", "#000a2e", "#e6ecff", ("stars",)),
+    "m": MatchPalette("#000a2e", "#04124a", "#e6ecff", "#ffffff", "#e8c66a", "#000a2e", "#e8c66a", ("stars",)),
     "f": MatchPalette("#b8333d", "#c23a3f", "#ffe3a3", "#ffffff", "#ffe0d6", "#3a1d2e", "#ffffff"),
     "g": MatchPalette("#1665a3", "#1a6fb0", "#ffd9b8", "#ffffff", "#d9ecfa", "#10223a", "#ffffff"),
     "h": MatchPalette("#1e4d2b", "#245a33", "#e2c06a", "#f4ecd8", "#e6dcc0", "#1f2a1f", "#c9a24a"),
