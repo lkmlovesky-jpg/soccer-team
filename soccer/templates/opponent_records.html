@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "_record_tabs.html" import record_tabs %}
+{% from "_record_tabs.html" import record_tabs, standings_tabs %}
 {% from "_record_match_card.html" import record_card %}
 {% block body %}
-{{ record_tabs('opponents') }}
+{{ record_tabs('standings') }}
+{{ standings_tabs('opponents') }}
 {% if opponent is defined %}
 <a class="record-back" href="{{ url_for('views.opponent_records') }}">‹ 상대팀 전적</a>
 <section class="card result-card">
@@ -21,7 +22,7 @@
 <h3 class="record-month">{{ row.match.date_time.year }}년 {{ row.match.date_time.month }}월</h3>
 {% endif %}
 {{ record_card(row, opponent_name=opponent.name) }}
-{% endfor %}
+{% else %}<p class="card muted record-empty">아직 기록된 경기가 없어요.</p>{% endfor %}
 {% if can_edit %}
 {% if opponent.notes %}<details class="card more"><summary>운영자 메모</summary><p class="opponent-note">{{ opponent.notes }}</p></details>{% endif %}
 <dialog class="sheet opponent-picker" id="edit-opponent" aria-labelledby="edit-opponent-title">
@@ -35,7 +36,7 @@
 </dialog>
 {% endif %}
 {% else %}
-<h1 class="h">상대팀 전적</h1>
+<h1 class="h">상대팀별 전적</h1>
 <form class="form" method="get">
   <label for="opponent-filter">상대팀 검색</label>
   <div class="opponent-input-row"><input id="opponent-filter" name="q" type="search" value="{{ query }}" maxlength="40" placeholder="팀 이름 검색"><button class="btn ghost sm">검색</button></div>

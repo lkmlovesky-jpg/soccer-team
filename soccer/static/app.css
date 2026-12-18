@@ -600,3 +600,6 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .venue-history-options button{display:grid;gap:3px;overflow-wrap:anywhere}
 
 .sheet .venue-input-row input.big{margin-top:0}
+
+.standings-tabs{justify-self:start;width:max-content}
+.match-detail-link{color:inherit;text-decoration:underline;text-underline-offset:.16em}

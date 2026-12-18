@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_record_tabs.html" import record_tabs, standings_tabs %}
+{% from "_record_match_card.html" import record_card %}
+{% block body %}
+{{ record_tabs('standings') }}
+{{ standings_tabs('venues') }}
+{% if venue is defined %}
+<a class="record-back" href="{{ url_for('views.venue_records') }}">‹ 경기장별 전적</a>
+<section class="card result-card">
+  <h1>{{ venue.place }}</h1>
+  {% if venue.address %}<p class="muted small">{{ venue.address }}</p>{% endif %}
+  {% if located %}
+  <a class="record-back" href="https://map.kakao.com/link/map/{{ venue.place|urlencode }},{{ located.lat }},{{ located.lon }}" target="_blank" rel="noopener">지도에서 위치 확인 ›</a>
+  {% elif venue.address %}
+  <a class="record-back" href="https://map.kakao.com/?q={{ venue.address|urlencode }}" target="_blank" rel="noopener">지도에서 주소 검색 ›</a>
+  {% endif %}
+  <div class="result-score opponent-tally">
+    <div><strong>{{ totals.wins }}</strong><span>승</span></div>
+    <div><strong>{{ totals.draws }}</strong><span>무</span></div>
+    <div><strong>{{ totals.losses }}</strong><span>패</span></div>
+  </div>
+  <div class="row between opponent-total"><b>{{ totals.rows|length }}경기</b><span class="muted">득점 {{ totals.ours }} · 실점 {{ totals.theirs }}</span></div>
+</section>
+<h2 class="sec">지난 경기</h2>
+{% for row in totals.rows %}
+{% if loop.first or row.match.date_time.year != loop.previtem.match.date_time.year or row.match.date_time.month != loop.previtem.match.date_time.month %}
+<h3 class="record-month">{{ row.match.date_time.year }}년 {{ row.match.date_time.month }}월</h3>
+{% endif %}
+{{ record_card(row) }}
+{% else %}<p class="card muted record-empty">아직 기록된 경기가 없어요.</p>{% endfor %}
+{% else %}
+<h1 class="h">경기장별 전적</h1>
+<form class="form" method="get">
+  <label for="venue-filter">경기장 검색</label>
+  <div class="opponent-input-row"><input id="venue-filter" name="q" type="search" value="{{ query }}" maxlength="200" placeholder="경기장 이름 또는 주소"><button class="btn ghost sm">검색</button></div>
+</form>
+{% for row in venues %}
+<a class="card lineup-link" href="{{ url_for('views.venue_detail', mid=row.venue.id) }}">
+  <b>{{ row.venue.place }}</b>{% if row.venue.address %}<span class="muted small">{{ row.venue.address }}</span>{% endif %}
+  <span class="muted small">{{ row.rows|length }}경기 · {{ row.wins }}승 {{ row.draws }}무 {{ row.losses }}패 ›</span>
+</a>
+{% else %}<p class="card muted record-empty">{{ '일치하는 경기장이 없어요.' if query else '경기장이 기록된 종료 경기가 없어요.' }}</p>{% endfor %}
+{% endif %}
+{% endblock %}
