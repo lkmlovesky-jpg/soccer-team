@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-7"
+EMBLEM_VERSION = "emblem-8"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -196,6 +196,40 @@ def _podium_text(d, x, y, value, width, size, color):
     d.text((x, y), value, font=f, anchor="mt", fill=color)
 
 
+def _golden_ball(base_color, w=64, h=74, k=4):
+    """MVP 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
+    import math
+    W, H = w * k, h * k
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx, cy, r = W / 2, 27 * k, 25 * k
+    # 받침대: 목 + 두 단 받침
+    d.polygon([(cx - 7 * k, cy + r - 4 * k), (cx + 7 * k, cy + r - 4 * k), (cx + 11 * k, 60 * k), (cx - 11 * k, 60 * k)], fill="#b8862b")
+    d.rounded_rectangle((cx - 20 * k, 59 * k, cx + 20 * k, 66 * k), radius=2 * k, fill="#d9a63a")
+    d.rounded_rectangle((cx - 24 * k, 66 * k, cx + 24 * k, 73 * k), radius=2 * k, fill=base_color)
+    # 공: 금색 그러데이션 원
+    for i in range(r, 0, -k):
+        t = i / r
+        col = tuple(int(a + (b2 - a) * (1 - t)) for a, b2 in zip((176, 122, 30), (255, 236, 160)))
+        off = (1 - t) * 7 * k
+        d.ellipse((cx - i - off, cy - i - off, cx + i - off, cy + i - off), fill=col)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline="#8a5f12", width=2 * k)
+    # 오각형 패널 무늬
+    def pent(px, py, pr, rot):
+        return [(px + pr * math.cos(rot + j * 2 * math.pi / 5), py + pr * math.sin(rot + j * 2 * math.pi / 5)) for j in range(5)]
+    seam = "#9a6a14"
+    d.polygon(pent(cx, cy, 8 * k, -math.pi / 2), fill="#a8741a")
+    for j in range(5):
+        ang = -math.pi / 2 + j * 2 * math.pi / 5
+        x1, y1 = cx + 8 * k * math.cos(ang), cy + 8 * k * math.sin(ang)
+        x2, y2 = cx + (r - 1 * k) * math.cos(ang), cy + (r - 1 * k) * math.sin(ang)
+        d.line((x1, y1, x2, y2), fill=seam, width=2 * k)
+        ex, ey = cx + 19 * k * math.cos(ang + math.pi / 5), cy + 19 * k * math.sin(ang + math.pi / 5)
+        d.polygon(pent(ex, ey, 6 * k, ang + math.pi / 5 + math.pi), fill="#b07c1c")
+    d.ellipse((cx - 15 * k, cy - 19 * k, cx - 5 * k, cy - 11 * k), fill=(255, 255, 255, 140))
+    return im.resize((w, h), Image.LANCZOS)
+
+
 def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
     icon = Image.new("RGBA", (110, 88))
     d = ImageDraw.Draw(icon)
@@ -208,11 +242,8 @@ def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
         trophy_color = theme.line
     elif variant == 4:
         d.ellipse((22, 13, 88, 78), fill="#f4e4ba", outline="#d9b976")
-    d.arc((27, 25, 49, 49), 80, 265, fill=trophy_color, width=3)
-    d.arc((61, 25, 83, 49), 275, 100, fill=trophy_color, width=3)
-    d.polygon([(37, 22), (73, 22), (70, 40), (61, 48), (49, 48), (40, 40)], fill=trophy_color)
-    d.line((55, 47, 55, 58), fill=trophy_color, width=3)
-    d.line((45, 59, 65, 59), fill=trophy_color, width=3)
+    ball = _golden_ball(trophy_color)
+    icon.paste(ball, (55 - ball.width // 2, 44 - ball.height // 2), ball)
     if scale != 1:
         icon = icon.resize((round(110 * scale), round(88 * scale)), Image.Resampling.LANCZOS)
     image.paste(icon, (x - icon.width // 2, y - icon.height // 2), icon)
