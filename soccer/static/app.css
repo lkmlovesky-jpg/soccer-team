@@ -621,6 +621,7 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .crest-form{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.crest-row{gap:10px;align-items:center}.crest-row .emblem{flex:none;object-fit:contain}.crest-row input{min-width:0;flex:1}
 .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;margin:0 0 8px;padding:0}
 .mpick{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink)}
+.mgrid-cap{grid-column:1/-1;margin:6px 0 0}
 .mpick input{position:absolute;opacity:0;width:0;height:0}
 .mpick:has(input:checked){border-color:var(--action);box-shadow:0 0 0 2px var(--action) inset}
 .mpick:has(input:focus-visible){outline:3px solid var(--action);outline-offset:2px}

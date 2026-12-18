@@ -24,11 +24,17 @@
   <form class="form" method="post" action="{{ url_for('views.save_team_theme') }}">
     <b class="small">엠블럼</b>
     {% if team.crest_v %}<p class="muted small">올린 이미지를 쓰는 중이에요. 아래에서 고르려면 먼저 이미지를 지워 주세요.</p>{% endif %}
+    {% set picked = team.mascot if team.mascot in (BAEKHO + BAEKHO_CLASSIC)|map(attribute=0)|list else '' %}
     <fieldset class="mgrid"><legend class="sr">엠블럼</legend>
     {% for key, name, _ in BAEKHO %}
-      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if (team.mascot if team.mascot in BAEKHO|map(attribute=0) else '') == key }}>{{ emblem(emblem_preview(team, key)) }}<span>{{ name }}</span></label>
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if picked == key }}>{{ emblem(emblem_preview(team, key)) }}<span>{{ name }}</span></label>
+    {% endfor %}
+      <p class="mgrid-cap muted small">기본 백호 색 (테마와 상관없이 고정)</p>
+    {% for key, name, _ in BAEKHO_CLASSIC %}
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if picked == key }}>{{ emblem(emblem_preview(team, key)) }}<span>{{ name }}</span></label>
     {% endfor %}
     </fieldset>
+    <p class="muted small">기본을 뺀 위쪽 6종은 테마 색으로 칠해져요.</p>
     <b class="small">테마</b>
     <p class="muted small">고르면 팀원 화면까지 바로 바뀌어요. 저장 전에는 내 화면에서만 미리 보여요. 밝은 테마는 폰이 다크 모드면 기본 다크 화면으로 보여요.</p>
     <fieldset class="tgrid"><legend class="sr">테마</legend>

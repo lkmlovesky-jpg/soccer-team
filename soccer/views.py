@@ -1489,6 +1489,20 @@ def save_team_crest():
     return redirect(url_for("views.team_page"))
 
 
+@bp.get("/emblem/<key>.png")
+def emblem_image(key):
+    """테마 색으로 칠한 백호 엠블럼 (공개 그림, 팀 정보 없음)."""
+    from .emblem import TINT_KEYS, tinted
+    from .themes import valid_color
+    color = valid_color("#" + request.args.get("c", ""))
+    if key not in TINT_KEYS or not color:
+        abort(404)
+    resp = make_response(tinted(key, color))
+    resp.headers["Content-Type"] = "image/png"
+    resp.headers["Cache-Control"] = "public, max-age=604800"
+    return resp
+
+
 @bp.get("/t/<int:tid>/crest.png")
 def team_crest(tid):
     t = db.get_or_404(Team, tid)
