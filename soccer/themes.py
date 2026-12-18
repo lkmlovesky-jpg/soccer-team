@@ -11,6 +11,7 @@ THEMES = [
     ("e", "소프트 잔디", "#2e9d5c"),
     ("k", "로열 퍼플", "#38003c"),
     ("l", "스타 나이트", "#050d2e"),
+    ("m", "챔피언 나이트", "#02041a"),
     ("f", "선셋 매치", "#8e2f5c"),
     ("g", "아이스 블루", "#10223a"),
     ("h", "빈티지 클럽", "#1e4d2b"),
@@ -43,7 +44,7 @@ def theme_meta_color(team):
 
 
 _FONTS = {"c": "&family=Do+Hyeon", "e": "&family=Jua", "g": "&family=IBM+Plex+Sans+KR:wght@400;700",
-          "h": "&family=Nanum+Myeongjo:wght@800", "k": "&family=Exo+2:ital,wght@1,800",
+          "h": "&family=Nanum+Myeongjo:wght@800", "k": "&family=Exo+2:ital,wght@1,800", "m": "&family=Exo+2:ital,wght@1,800",
           "l": "&family=Nanum+Myeongjo:wght@800"}
 
 

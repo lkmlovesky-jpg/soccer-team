@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-5"
+EMBLEM_VERSION = "emblem-12"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -98,6 +98,8 @@ THEME_SHARE = {
                     (("#4a0a52", "#04f5ff"), ("#3d1444", "#f3e6f5"), ("#4a0a2c", "#ff7aa8"))),
     "l": ShareTheme("#050d2e", "#0c1a4d", "#eef2fb", "#c9d3e6", "#1d2c66", "#a9b6d6",
                     (("#132463", "#e6ecf8"), ("#0f1f57", "#b9c6e0"), ("#1d2440", "#d8c08a"))),
+    "m": ShareTheme("#000a2e", "#061445", "#f2f5ff", "#e6ecff", "#1a2a7a", "#a5b4dc",
+                    (("#0a1a5c", "#e6ecff"), ("#0a1f6e", "#ffffff"), ("#141a3a", "#c9d3e6"))),
     "f": ShareTheme("#fff6f1", "#ffffff", "#3a1d2e", "#c23a22", "#f6dfd4", "#8a6a78",
                     (("#ffe6dc", "#c23a22"), ("#f6ece8", "#6e4a5a"), ("#fff0d0", "#8a5a00"))),
     "g": ShareTheme("#eef6fc", "#ffffff", "#10223a", "#1572b6", "#d6e7f5", "#5a6e85",
@@ -148,6 +150,7 @@ THEME_MATCH = {
     "k": MatchPalette("#38003c", "#3f0044", "#04f5ff", "#ffffff", "#e6d3ea", "#38003c", "#ffffff",
                       ("stripes", "#e90052", "#04f5ff")),
     "l": MatchPalette("#06123d", "#0a1848", "#c9d3e6", "#ffffff", "#c9d3e6", "#06123d", "#c9d3e6", ("stars",)),
+    "m": MatchPalette("#000a2e", "#04124a", "#e6ecff", "#ffffff", "#e8c66a", "#000a2e", "#e8c66a", ("bigstars",)),
     "f": MatchPalette("#b8333d", "#c23a3f", "#ffe3a3", "#ffffff", "#ffe0d6", "#3a1d2e", "#ffffff"),
     "g": MatchPalette("#1665a3", "#1a6fb0", "#ffd9b8", "#ffffff", "#d9ecfa", "#10223a", "#ffffff"),
     "h": MatchPalette("#1e4d2b", "#245a33", "#e2c06a", "#f4ecd8", "#e6dcc0", "#1f2a1f", "#c9a24a"),
@@ -193,6 +196,40 @@ def _podium_text(d, x, y, value, width, size, color):
     d.text((x, y), value, font=f, anchor="mt", fill=color)
 
 
+def _golden_ball(base_color, w=64, h=74, k=4):
+    """MVP 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
+    import math
+    W, H = w * k, h * k
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx, cy, r = W / 2, 27 * k, 25 * k
+    # 받침대: 목 + 두 단 받침
+    d.polygon([(cx - 7 * k, cy + r - 4 * k), (cx + 7 * k, cy + r - 4 * k), (cx + 11 * k, 60 * k), (cx - 11 * k, 60 * k)], fill="#b8862b")
+    d.rounded_rectangle((cx - 20 * k, 59 * k, cx + 20 * k, 66 * k), radius=2 * k, fill="#d9a63a")
+    d.rounded_rectangle((cx - 24 * k, 66 * k, cx + 24 * k, 73 * k), radius=2 * k, fill=base_color)
+    # 공: 금색 그러데이션 원
+    for i in range(r, 0, -k):
+        t = i / r
+        col = tuple(int(a + (b2 - a) * (1 - t)) for a, b2 in zip((176, 122, 30), (255, 236, 160)))
+        off = (1 - t) * 7 * k
+        d.ellipse((cx - i - off, cy - i - off, cx + i - off, cy + i - off), fill=col)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline="#8a5f12", width=2 * k)
+    # 오각형 패널 무늬
+    def pent(px, py, pr, rot):
+        return [(px + pr * math.cos(rot + j * 2 * math.pi / 5), py + pr * math.sin(rot + j * 2 * math.pi / 5)) for j in range(5)]
+    seam = "#9a6a14"
+    d.polygon(pent(cx, cy, 8 * k, -math.pi / 2), fill="#a8741a")
+    for j in range(5):
+        ang = -math.pi / 2 + j * 2 * math.pi / 5
+        x1, y1 = cx + 8 * k * math.cos(ang), cy + 8 * k * math.sin(ang)
+        x2, y2 = cx + (r - 1 * k) * math.cos(ang), cy + (r - 1 * k) * math.sin(ang)
+        d.line((x1, y1, x2, y2), fill=seam, width=2 * k)
+        ex, ey = cx + 19 * k * math.cos(ang + math.pi / 5), cy + 19 * k * math.sin(ang + math.pi / 5)
+        d.polygon(pent(ex, ey, 6 * k, ang + math.pi / 5 + math.pi), fill="#b07c1c")
+    d.ellipse((cx - 15 * k, cy - 19 * k, cx - 5 * k, cy - 11 * k), fill=(255, 255, 255, 140))
+    return im.resize((w, h), Image.LANCZOS)
+
+
 def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
     icon = Image.new("RGBA", (110, 88))
     d = ImageDraw.Draw(icon)
@@ -205,11 +242,8 @@ def _draw_mvp_trophy(image, x, y, theme, variant, *, scale=1):
         trophy_color = theme.line
     elif variant == 4:
         d.ellipse((22, 13, 88, 78), fill="#f4e4ba", outline="#d9b976")
-    d.arc((27, 25, 49, 49), 80, 265, fill=trophy_color, width=3)
-    d.arc((61, 25, 83, 49), 275, 100, fill=trophy_color, width=3)
-    d.polygon([(37, 22), (73, 22), (70, 40), (61, 48), (49, 48), (40, 40)], fill=trophy_color)
-    d.line((55, 47, 55, 58), fill=trophy_color, width=3)
-    d.line((45, 59, 65, 59), fill=trophy_color, width=3)
+    ball = _golden_ball(trophy_color)
+    icon.paste(ball, (55 - ball.width // 2, 44 - ball.height // 2), ball)
     if scale != 1:
         icon = icon.resize((round(110 * scale), round(88 * scale)), Image.Resampling.LANCZOS)
     image.paste(icon, (x - icon.width // 2, y - icon.height // 2), icon)
@@ -471,6 +505,37 @@ def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
     return w - 16
 
 
+def _star(cx, cy, r, rot=0.0, inner=.42):
+    import math
+    pts = []
+    for k in range(10):
+        rr = r if k % 2 == 0 else r * inner
+        a = rot + k * math.pi / 5 - math.pi / 2
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return pts
+
+
+def _big_stars(img, spots, fill):
+    """크게 겹친 흰 별 무늬 (밤 경기 느낌). spots: (x, y, 반지름, 회전)."""
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for x, y, r, rot in spots:
+        d.polygon(_star(x, y, r, rot), fill=fill)
+    img.paste(layer, (0, 0), layer)
+
+
+def _ribbon(img, cx, cy, text, p):
+    """엠블럼 아래 팀 이름 리본 (양끝 제비꼬리)."""
+    d = ImageDraw.Draw(img, "RGBA")
+    w, h = 232, 42
+    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+    tail = p.bg + "cc"
+    d.polygon([(x0 - 26, y0 + 8), (x0 + 6, y0 + 8), (x0 + 6, y1 + 8), (x0 - 26, y1 + 8), (x0 - 14, (y0 + y1) / 2 + 8)], fill=tail)
+    d.polygon([(x1 + 26, y0 + 8), (x1 - 6, y0 + 8), (x1 - 6, y1 + 8), (x1 + 26, y1 + 8), (x1 + 14, (y0 + y1) / 2 + 8)], fill=tail)
+    d.rectangle((x0, y0, x1, y1), fill=p.bg, outline=p.badge_text if p.badge_text != p.bg else p.text, width=3)
+    d.text((cx, (y0 + y1) / 2), text, font=_fit(d, text, "BlackHanSans-Regular.ttf", 26, w - 24), fill=p.text, anchor="mm")
+
+
 def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     """투표 링크 카드 (다이내믹): 사선 패널, 기울인 D-day, 참석 게이지."""
     p = palette or THEME_MATCH[""]
@@ -478,7 +543,11 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     d = ImageDraw.Draw(img, "RGBA")
     for x in range(-400, 800, 26):  # 속도선
         d.line([(x, 400), (x + 230, 0)], fill=p.stripe, width=10)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(110, 330, 120, .2), (330, 60, 90, -.3), (250, 260, 60, .5), (20, 90, 70, .1)], (255, 255, 255, 30))
     d.polygon([(540, 0), (800, 0), (800, 400), (400, 400)], fill=p.accent)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(800, 40, 110, .15), (520, 390, 80, -.2)], (10, 31, 110, 30))
     d.polygon([(500, 0), (528, 0), (388, 400), (360, 400)], fill=p.accent + "88")
     if p.deco[:1] == ("stripes",):
         d.polygon([(418, 400), (440, 400), (562, 0), (540, 0)], fill=p.deco[1])
@@ -488,7 +557,8 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     tw = d.textlength(tag, font=big)
     if crest is not None:  # D-day와 큰 엠블럼을 같은 세로 중심선(CX)에 맞춤
         cx = 668
-        size = 120
+        size = 96
+        big = _f("BlackHanSans-Regular.ttf", size)
         while True:  # 오른쪽 패널(약 240px) 안에 들어가게
             l, t, r, bt = d.textbbox((0, 0), tag, font=big)
             slant = (bt - t) * .2
@@ -496,26 +566,30 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
                 break
             size -= 6
             big = _f("BlackHanSans-Regular.ttf", size)
-        _shear_text(img, (cx - (r - l + slant) / 2, 40), tag, big, p.badge_text, shadow="#00000033")
-        emblem.draw(img, cx, 40 + (bt - t) + 22 + 92, 184, crest)
+        y0 = round((400 - ((bt - t) + 8 + 106 + 96 + 21)) / 2)  # D-day~리본 묶음을 세로 가운데로
+        _shear_text(img, (cx - (r - l + slant) / 2, y0), tag, big, p.badge_text, shadow="#00000033")
+        ey = y0 + (bt - t) + 8 + 106
+        emblem.draw(img, cx, ey, 212, crest)
+        _ribbon(img, cx, ey + 96, team, p)
     else:
         _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
-    tx = 40
-    if crest is not None:
-        emblem.draw(img, 62, 46, 46, crest)
-        tx = 94
-    d.text((tx, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 400 - tx), fill=p.sub)
-    d.text((40, 80), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
+    # 세로 위치: (MATCH DAY, 날짜, 장소, VS, 게이지). 엠블럼이 있으면 팀 이름 줄이 없어 위로 고르게 당김
+    ys = (80, 108, 184, 240, 318)
+    if crest is None:  # 엠블럼이 있으면 팀 이름은 오른쪽 리본에만
+        d.text((40, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 360), fill=p.sub)
+    else:
+        ys = (34, 64, 146, 208, 298)
+    d.text((40, ys[0]), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
-    _shear_text(img, (36, 108), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
-    _shear_text(img, (38, 184), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 440), p.accent)
+    _shear_text(img, (36, ys[1]), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
+    _shear_text(img, (38, ys[2]), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 440), p.accent)
     if m.opponent:
         vs = _f("BlackHanSans-Regular.ttf", 26)
-        d.rounded_rectangle((40, 240, 92, 274), radius=6, fill=p.text)
-        d.text((66, 257), "VS", font=vs, fill=p.bg, anchor="mm")
-        d.text((104, 257), m.opponent, font=_fit(d, m.opponent, "NanumGothic-Bold.ttf", 28, 300), fill=p.text, anchor="lm")
-    y = 318
+        d.rounded_rectangle((40, ys[3], 92, ys[3] + 34), radius=6, fill=p.text)
+        d.text((66, ys[3] + 17), "VS", font=vs, fill=p.bg, anchor="mm")
+        d.text((104, ys[3] + 17), m.opponent, font=_fit(d, m.opponent, "NanumGothic-Bold.ttf", 28, 300), fill=p.text, anchor="lm")
+    y = ys[4]
     d.rounded_rectangle((40, y, 380, y + 18), radius=9, fill="#ffffff26")
     frac = min(1, n / max(1, m.max_attend))
     if n:
