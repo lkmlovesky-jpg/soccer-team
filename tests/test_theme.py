@@ -70,3 +70,17 @@ def test_share_cards_follow_team_theme(app):
         assert card.mvp_vote_image(m).startswith("mvp-vote/")
         t.skin, t.color1, t.color2 = "c", "#ffffff", "#111111"; db.session.commit()
         assert card.team_match_palette(t).text == "#141414"  # 밝은 주색이면 글자는 어둡게
+
+
+def test_mvp_vote_thumbnail_follows_theme(app):
+    from datetime import datetime
+    from soccer.models import Match
+    with app.app_context():
+        t = Team.query.first()
+        m = Match(team_id=t.id, date_time=datetime(2026, 12, 19, 10), place="구장", status="done", max_attend=20)
+        db.session.add(m); db.session.commit(); mid = m.id
+    c = login(app, "1")
+    assert c.get(f"/m/{mid}/mvp-vote.png").status_code == 302  # 기본 테마는 기존 그림
+    c.post("/team/theme", data={"skin": "l"})
+    r = c.get(f"/m/{mid}/mvp-vote.png")
+    assert r.status_code == 200 and r.mimetype == "image/png"

@@ -320,6 +320,30 @@ def render_mvp_standalone(match, podium):
     return buf.getvalue()
 
 
+def render_mvp_vote(match, team_name, theme):
+    """팀 테마가 있을 때 MVP 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
+    image, d, theme = _share_canvas(400, theme)
+    display = "BlackHanSans-Regular.ttf"
+    d.text((48, 44), team_name, font=_fit(d, team_name, display, 28, 420), fill=theme.muted, anchor="lt")
+    d.text((48, 96), "오늘의 MVP", font=_f(display, 64), fill=theme.text, anchor="lt")
+    d.text((48, 168), "투표", font=_f(display, 64), fill=theme.accent, anchor="lt")
+    dt = match.date_time
+    when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
+    d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
+    body = _f("NanumGothic-Bold.ttf", 22)
+    d.text((48, 300), "경기에 참석한 팀원은 투표해 주세요", font=body, fill=theme.muted, anchor="lt")
+    d.ellipse((480, 60, 760, 340), fill=theme.panel, outline=theme.line, width=2)
+    _draw_mvp_trophy(image, 620, 205, theme, theme, scale=2.6)
+    label = "투표하기 ›"
+    tf = _f(display, 26)
+    tw = d.textlength(label, font=tf)
+    d.rounded_rectangle((48, 338, 48 + tw + 36, 378), radius=20, fill=theme.accent)
+    d.text((48 + 18 + tw / 2, 358), label, font=tf, fill=theme.background, anchor="mm")
+    buf = io.BytesIO()
+    image.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 def share_version(match, team_name, notice=False):
     from .models import Team, db
     team = db.session.get(Team, match.team_id)
