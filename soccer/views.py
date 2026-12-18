@@ -398,6 +398,7 @@ def match_card(mid):
 @bp.get("/m/<int:mid>/mvp-vote.png")
 def mvp_vote_card(mid):
     """팀 테마가 있을 때 MVP 투표 링크 썸네일. 기본 테마면 기존 그림으로 보냄."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     t = db.session.get(Team, m.team_id)
     theme = card.team_share_theme(t)

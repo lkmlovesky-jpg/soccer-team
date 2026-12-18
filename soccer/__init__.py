@@ -72,7 +72,7 @@ def create_app(config="config.Config"):
     @app.url_defaults
     def sign_share_images(endpoint, values):
         """공유 이미지 주소에 서명을 붙여 경기 번호만 바꿔서는 열리지 않게 함."""
-        if endpoint in ("views.match_card", "views.mvp_card") and "mid" in values:
+        if endpoint in ("views.match_card", "views.mvp_card", "views.mvp_vote_card") and "mid" in values:
             values.setdefault("s", share_signature(values["mid"]))
 
     @app.template_filter("kdate")
