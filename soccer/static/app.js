@@ -712,12 +712,29 @@
   } else q1.forEach(x => x.onchange = cnt);
   // 기록 폼: 종류별 입력칸
   $$(".gform").forEach(f => {
+    const kind = () => $("input[name=kind]:checked", f).value;
+    const scorer = () => $("input[name=scorer_id]:checked", f);
     const sync = () => {
-      const k = $("input[name=kind]:checked", f).value;
-      $(".f-assist", f).hidden = k !== "goal";
+      const k = kind(), s = scorer();
       $(".f-scorer", f).hidden = k === "conceded";
+      $(".f-assist", f).hidden = k !== "goal" || !s;
+      // 득점자는 자기 골에 도움을 줄 수 없음
+      $$("input[name=assist_id]", f).forEach(r => {
+        r.disabled = !!s && r.value !== "" && r.value !== "guest" && r.value === s.value;
+        if (r.disabled) r.checked = false;
+      });
     };
-    $$("input[name=kind]", f).forEach(r => r.onchange = sync); sync();
+    $$("input[name=kind]", f).forEach(r => r.onchange = sync);
+    // 득점 → 득점자 → 도움 순서로 2번 누르면 저장 (자책골은 선수 1번)
+    $$("input[name=scorer_id]", f).forEach(r => r.addEventListener("change", () => {
+      sync();
+      if (kind() === "own_goal") f.requestSubmit();
+      else $(".f-assist", f).scrollIntoView({block: "nearest", behavior: "smooth"});
+    }));
+    $$("input[name=assist_id]", f).forEach(r => r.addEventListener("change", () => {
+      if (kind() === "goal" && scorer()) f.requestSubmit();
+    }));
+    sync();
   });
   // 달력 날짜 → 새 경기 팝업 (날짜 자동 입력)
   const dlg = $("#newm");
@@ -1186,6 +1203,19 @@
     };
     $$("button", vt).forEach(b => b.onclick = () => show(b.dataset.v));
     if (/^#q[1-4]$/.test(location.hash)) show("board");
+  }
+
+  // 회비: 미납/납부/전체 걸러 보기 (기본은 미납만)
+  const df = document.querySelector(".dues-filter");
+  if (df) {
+    const items = df.parentElement.querySelectorAll(".dues-list li");
+    const pick = f => {
+      df.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+      items.forEach(li => li.hidden = f !== "all" && (li.dataset.paid === "1") !== (f === "paid"));
+    };
+    df.hidden = false;
+    df.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.f); });
+    pick([...items].some(li => li.dataset.paid === "0") ? "unpaid" : "all");
   }
 
   // 팀 테마: 고르는 즉시 내 화면에서 미리 보기 (저장해야 팀 전체에 적용)

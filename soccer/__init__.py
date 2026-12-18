@@ -43,6 +43,17 @@ def create_app(config="config.Config"):
     def kday(d):
         return f"{d.month}월 {d.day}일 ({WEEK[d.weekday()]})"
 
+    @app.template_filter("short_holiday")
+    def short_holiday(name):
+        """달력 칸에 들어가게 공휴일 이름을 줄임 (전체 이름은 title·aria-label에)."""
+        if name.endswith("대체 휴일"):
+            return "대체휴일"
+        for full, short in (("기독탄신일", "성탄절"), ("신정연휴", "신정"), ("부처님오신날", "부처님"),
+                            ("설날 ", "설 연휴"), ("추석 ", "추석 연휴"), ("지방선거일", "선거일")):
+            if name.startswith(full):
+                return short
+        return name
+
     @app.template_filter("ktime")
     def ktime(d):
         return f"{d:%H:%M}"

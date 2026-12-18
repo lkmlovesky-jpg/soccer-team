@@ -128,7 +128,7 @@
     <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id or not can_vote }}>
       <span class="mvp-candidate">
         <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span>
-        <span class="mvp-stats">골 {{ scorer_counts[a.member_id] }} · 도움 {{ assist_counts[a.member_id] }}</span>
+        {% set gl, asst = scorer_counts[a.member_id], assist_counts[a.member_id] %}{% if gl or asst %}<span class="mvp-stats">{{ ('골 ' ~ gl) if gl }}{{ ' · ' if gl and asst }}{{ ('도움 ' ~ asst) if asst }}</span>{% endif %}
         {% if my_vote and my_vote.candidate_id == a.member_id %}<small class="mvp-picked">✓ 내 투표</small>{% endif %}
       </span>
     </button>
@@ -182,10 +182,15 @@
       <input type="radio" name="kind" id="k{{q}}{{k}}" value="{{k}}" {{ 'checked' if k=='goal' }}><label for="k{{q}}{{k}}">{{ lb }}</label>
       {% endfor %}
     </div>
-    <div class="two">
-      <select name="scorer_id" class="f-scorer" aria-label="득점자"><option value="">득점자</option><option value="guest">용병 (이름 미등록)</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</option>{% endfor %}</select>
-      <select name="assist_id" class="f-assist" aria-label="도움"><option value="">도움 없음</option><option value="guest">용병 (이름 미등록)</option>{% for a in roster %}<option value="{{ a.member_id }}">{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</option>{% endfor %}</select>
-    </div>
+    <fieldset class="pick f-scorer"><legend>득점자 <span class="muted small">누르면 도움으로 넘어가요</span></legend><div class="pchips">
+      {% for a in roster %}<label><input type="radio" name="scorer_id" value="{{ a.member_id }}"><span>{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</span></label>{% endfor %}
+      <label><input type="radio" name="scorer_id" value="guest"><span>용병 (미등록)</span></label>
+    </div></fieldset>
+    <fieldset class="pick f-assist"><legend>도움 <span class="muted small">누르면 바로 저장돼요</span></legend><div class="pchips">
+      <label><input type="radio" name="assist_id" value=""><span>없음</span></label>
+      {% for a in roster %}<label><input type="radio" name="assist_id" value="{{ a.member_id }}"><span>{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</span></label>{% endfor %}
+      <label><input type="radio" name="assist_id" value="guest"><span>용병 (미등록)</span></label>
+    </div></fieldset>
     <button class="btn sm">기록 추가</button>
   </form>
   </dialog>

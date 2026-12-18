@@ -33,10 +33,16 @@
 {% if g.me.can('dues') and view == 'payments' %}
 <section class="card">
   {% set eligible = members|map(attribute='id')|list %}
-  <div class="row between"><h2>납부 관리</h2><span class="muted small">납부 {{ paid|select('in',eligible)|list|length }}/{{ members|length }}명</span></div>
+  {% set paid_n = paid|select('in',eligible)|list|length %}{% set unpaid_n = members|length - paid_n %}
+  <div class="row between"><h2>납부 관리</h2><span class="muted small">납부 {{ paid_n }}/{{ members|length }}명</span></div>
+  <div class="dues-meter" role="img" aria-label="납부율 {{ (paid_n * 100 // members|length) if members else 0 }}%"><i style="width:{{ (paid_n * 100 / members|length) if members else 0 }}%"></i></div>
+  <div class="row between small"><span>미납 {{ unpaid_n }}명</span><span>미납 합계 <b class="neg">{{ '{:,}'.format(unpaid_n * annual_amount) }}원</b></span></div>
+  <div class="dues-filter" role="group" aria-label="납부 상태로 보기" hidden>
+    <button type="button" data-f="unpaid" aria-pressed="true">미납 {{ unpaid_n }}</button><button type="button" data-f="paid" aria-pressed="false">납부 {{ paid_n }}</button><button type="button" data-f="all" aria-pressed="false">전체 {{ members|length }}</button>
+  </div>
   <ul class="dues-list">
-    {% for member in members %}
-    <li class="row between"><b>{{ member.nickname }}</b><form class="row" method="post">
+    {% for member in (members|rejectattr('id','in',paid)|list) + (members|selectattr('id','in',paid)|list) %}
+    <li class="row between" data-paid="{{ 1 if member.id in paid else 0 }}"><b>{{ member.nickname }}</b><form class="row" method="post">
       <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
       <input type="hidden" name="member_id" value="{{ member.id }}">
       <input type="hidden" name="year" value="{{ year }}">
