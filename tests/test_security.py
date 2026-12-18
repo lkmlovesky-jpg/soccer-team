@@ -169,11 +169,12 @@ def test_bad_inputs_return_400(app):
     assert c.post("/profile", data={"position": "MF", "age": "abc"}).status_code == 400
 
 
-def test_attendance_capped_at_20(app):
+def test_attendance_over_target_still_allowed(app):
+    """적정 인원은 용병 모집 기준일 뿐, 넘어도 참석 투표는 받는다."""
     with app.app_context():
         team = Team.query.first()
         match = db.session.get(Match, 1)
-        match.max_attend = 30  # 예전 경기에 남은 큰 정원도 20명으로 제한
+        match.max_attend = 16
         for i in range(20):
             x = Member(team_id=team.id, kakao_id=f"p{i}", nickname=f"선수{i}", position="MF", age=30)
             db.session.add(x); db.session.flush()
@@ -182,8 +183,6 @@ def test_attendance_capped_at_20(app):
         db.session.add(late); db.session.commit()
         late_id = late.id
     c = _client(app, late_id)
-    r = c.post("/m/1/vote", data={"vote": "attend", "schedule_revision": "0"}, follow_redirects=True)
-    assert "참석 정원 20명이 다 찼어요" in r.get_data(as_text=True)
+    assert c.post("/m/1/vote", data={"vote": "attend", "schedule_revision": "0"}).status_code == 302
     with app.app_context():
-        assert db.session.get(Attendance, (1, late_id)) is None
-    assert c.post("/m/1/vote", data={"vote": "absent", "schedule_revision": "0"}).status_code == 302
+        assert db.session.get(Attendance, (1, late_id)).vote == "attend"

@@ -24,7 +24,7 @@
     </div>
     <div class="two">
       <div><label for="{{ edit_id }}-sfm">포메이션</label><select id="{{ edit_id }}-sfm" name="formation">{% for f in formations %}<option {{ 'selected' if f == m.formation }}>{{ f }}</option>{% endfor %}</select></div>
-      <div><label for="{{ edit_id }}-smx">참석 정원</label><input id="{{ edit_id }}-smx" name="max_attend" type="number" value="{{ [m.max_attend, 20]|min }}" min="11" max="20"></div>
+      <div><label for="{{ edit_id }}-smx">참석 정원</label><input id="{{ edit_id }}-smx" name="max_attend" type="number" value="{{ m.max_attend }}" min="11" max="30"></div>
     </div>
     <p class="muted small" data-schedule-warning hidden>기존 참석·불참 응답과 스쿼드 배정이 초기화돼요.</p>
     <button class="btn" data-match-save>저장</button>

@@ -84,7 +84,7 @@
   <form class="form" method="post" action="{{ url_for('views.save_team_match_settings') }}">
     <label for="target-attendance">기본 참석 정원</label>
     <p class="muted small" id="target-attendance-help">새 경기의 참석 정원으로 쓰이고, 참석 현황에 이 인원까지 남은 수를 보여줘요. 경기마다 다르게 하려면 경기 수정에서 바꿔요.</p>
-    <input id="target-attendance" name="target_attendance" type="number" min="11" max="20" value="{{ [team.target_attendance, 20]|min }}" aria-describedby="target-attendance-help" required>
+    <input id="target-attendance" name="target_attendance" type="number" min="11" max="30" value="{{ team.target_attendance }}" aria-describedby="target-attendance-help" required>
     <button class="btn">저장</button>
   </form>
   </details>

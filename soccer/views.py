@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from holidays import country_holidays
 from itsdangerous import BadData, URLSafeTimedSerializer
 from . import weather
-from .assign import AssignError, Player, assign, MAX_N, MIN_N, partial_lineup, starting_keeper
+from .assign import AssignError, Player, assign, MIN_N, partial_lineup, starting_keeper
 from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
@@ -94,16 +94,11 @@ def _my_match(mid):
 
 
 def _max_attend(value):
-    """참석 정원: 11~20명 (배정은 최대 20명까지 가능)."""
+    """적정 인원(참석 기준): 11~30명. 넘어도 투표는 받고 용병 모집 기준으로만 씀."""
     try:
-        return min(max(int(value), 11), MAX_N)
+        return min(max(int(value), 11), 30)
     except (TypeError, ValueError):
         abort(400)
-
-
-def _attend_full(match):
-    count = Attendance.query.filter_by(match_id=match.id, vote="attend").count()
-    return count >= min(match.max_attend, MAX_N)
 
 
 def _today():
@@ -460,9 +455,6 @@ def vote(mid):
     if v not in ("attend", "absent", "leave"):
         abort(400)
     mine = db.session.get(Attendance, (mid, g.me.id))
-    if v == "attend" and not (mine and mine.vote == "attend") and _attend_full(m):
-        flash(f"참석 정원 {min(m.max_attend, MAX_N)}명이 다 찼어요. 운영진에게 문의해 주세요.")
-        return redirect(url_for("views.match", mid=mid))
     if v == "leave":
         if not mine or mine.vote != "attend" or m.status == "done":
             abort(409)
@@ -538,9 +530,6 @@ def add_guest(mid):
     position = request.form.get("position")
     if not 1 <= len(name) <= 30 or position not in POSITIONS:
         abort(400)
-    if not from_record and _attend_full(m):
-        flash(f"참석 정원 {min(m.max_attend, MAX_N)}명이 다 차서 용병을 더 추가할 수 없어요.")
-        return redirect(url_for("views.match", mid=mid))
     gm = Member(team_id=g.me.team_id, nickname=name, is_guest=True,
                 position=position, invited_by_id=g.me.id)
     db.session.add(gm)
@@ -1569,8 +1558,8 @@ def member_approval(member_id):
 @perm_required("schedule")
 def save_team_match_settings():
     target_attendance = request.form.get("target_attendance", type=int)
-    if target_attendance is None or not 11 <= target_attendance <= MAX_N:
-        flash("기본 참석 정원은 11~20명으로 입력해 주세요.")
+    if target_attendance is None or not 11 <= target_attendance <= 30:
+        flash("기본 참석 정원은 11~30명으로 입력해 주세요.")
     else:
         team = db.get_or_404(Team, g.me.team_id)
         team.target_attendance = target_attendance
