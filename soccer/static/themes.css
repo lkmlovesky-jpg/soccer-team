@@ -2,7 +2,7 @@
    팀 컬러(c)는 html 의 --tc1(주색)·--tc2(보조색)를 써요. */
 
 /* 나이트 피치 */
-:root[data-skin="a"]{color-scheme:dark;--bg:#0a120e;--card:#111c16;--ink:#ecf4ee;--mute:#94a89b;--line:#1d2c24;--g:#1fae5b;--g2:#15301f;--y:#d4ff3a;--action:#6fe39b;--surface-shadow:none;--pitch-surface:radial-gradient(120% 90% at 85% 0%,#1d7a45 0,#0d3a23 55%,#08200f 100%)}
+:root[data-skin="a"]{color-scheme:dark;--bg:#0a120e;--card:#111c16;--ink:#ecf4ee;--mute:#94a89b;--line:#1d2c24;--g:#15803f;--g2:#15301f;--y:#d4ff3a;--action:#6fe39b;--surface-shadow:none;--pitch-surface:radial-gradient(120% 90% at 85% 0%,#1d7a45 0,#0d3a23 55%,#08200f 100%)}
 :root[data-skin="a"] .top{background:#0a120ecc;backdrop-filter:blur(10px);border-bottom:1px solid #1d2c24}
 :root[data-skin="a"] .screen-switch .is-operator{background:transparent;color:var(--y);border-color:#d4ff3a66}
 :root[data-skin="a"] .hero{--mute:#ffffffcc}
@@ -46,7 +46,7 @@
 
 @media (prefers-color-scheme: light){
 /* 팀 컬러 */
-:root[data-skin="c"]{--tc1:var(--tc1);--tc2:var(--tc2);--g:var(--tc1);--g2:color-mix(in srgb,var(--tc1) 11%,#fff);--action:var(--tc1);--y:#ffcf3f;--bg:#f4f5f9;--line:#dfe3ee;--pitch-surface:linear-gradient(120deg,var(--tc1) 0 62%,var(--tc2) 62% 66%,var(--tc1) 66% 70%,var(--tc2) 70% 74%,var(--tc1) 74%)}
+:root[data-skin="c"]{--tc1:#1d2d63;--tc2:#d63a3a;--g:var(--tc1);--g2:color-mix(in srgb,var(--tc1) 11%,#fff);--action:var(--tc1);--y:#ffcf3f;--bg:#f4f5f9;--line:#dfe3ee;--pitch-surface:linear-gradient(120deg,var(--tc1) 0 78%,var(--tc2) 78% 81%,var(--tc1) 81% 84%,var(--tc2) 84% 87%,var(--tc1) 87%)}
 :root[data-skin="c"] h1, :root[data-skin="c"] h2, :root[data-skin="c"] .h, :root[data-skin="c"] .team{font-family:"Do Hyeon","Noto Sans KR",sans-serif!important}
 :root[data-skin="c"] .top{background:var(--tc1);border-bottom:5px solid var(--tc2)}
 :root[data-skin="c"] .screen-switch .is-operator{background:#ffffff18;color:#fff;border-color:#ffffff55}
@@ -81,7 +81,7 @@
 
 @media (prefers-color-scheme: light){
 /* 소프트 잔디 */
-:root[data-skin="e"]{--bg:#eef7f0;--card:#fff;--ink:#1f3b2c;--mute:#668073;--line:#d8eadf;--g:#2e9d5c;--g2:#dbf2e3;--action:#23864c;--y:#ffe27a;--surface-shadow:0 6px 18px #2e9d5c14;--pitch-surface:linear-gradient(150deg,#58c487,#2e9d5c 60%,#228049)}
+:root[data-skin="e"]{--bg:#eef7f0;--card:#fff;--ink:#1f3b2c;--mute:#55705f;--line:#d8eadf;--g:#1f7f47;--g2:#dbf2e3;--action:#23864c;--y:#ffe27a;--surface-shadow:0 6px 18px #2e9d5c14;--pitch-surface:linear-gradient(150deg,#2e9d5c,#1f7f47 60%,#17663a)}
 :root[data-skin="e"] h1, :root[data-skin="e"] h2, :root[data-skin="e"] .h, :root[data-skin="e"] .team{font-family:"Jua","Noto Sans KR",sans-serif!important}
 :root[data-skin="e"] .top{background:linear-gradient(150deg,#58c487,#2e9d5c);border-bottom:0;border-radius:0 0 26px 26px}
 :root[data-skin="e"] .screen-switch .is-operator{background:#ffffff33;color:#fff;border-color:transparent}
@@ -100,13 +100,13 @@
 
 @media (prefers-color-scheme: light){
 /* 로열 퍼플 */
-:root[data-skin="k"]{--bg:#f6f2f7;--card:#fff;--ink:#2a0030;--mute:#6e5a73;--line:#eadfee;--g:#38003c;--g2:#f1e6f3;--action:#38003c;--y:#04f5ff;--r:#e90052;--surface-shadow:0 4px 14px #38003c12;--pitch-surface:linear-gradient(115deg,#38003c 0 58%,#e90052 58% 61%,#38003c 61% 64%,#04f5ff 64% 66%,#38003c 66%)}
+:root[data-skin="k"]{--bg:#f6f2f7;--card:#fff;--ink:#2a0030;--mute:#6e5a73;--line:#eadfee;--g:#38003c;--g2:#f1e6f3;--action:#38003c;--y:#04f5ff;--r:#e90052;--surface-shadow:0 4px 14px #38003c12;--pitch-surface:linear-gradient(115deg,#38003c 0 76%,#e90052 76% 79%,#38003c 79% 82%,#04f5ff 82% 84%,#38003c 84%)}
 :root[data-skin="k"] body{font-family:"Noto Sans KR",sans-serif}
 :root[data-skin="k"] h1, :root[data-skin="k"] .hero h1{font-family:"Exo 2","Black Han Sans",sans-serif!important;font-style:italic;letter-spacing:-.02em}
 :root[data-skin="k"] .hero{--mute:#ffffffd0;border:0;border-radius:16px}
 :root[data-skin="k"] .hero::after{display:none}
 :root[data-skin="k"] .hero .label{color:#04f5ff}
-:root[data-skin="k"] .hero .dd{background:#e90052;color:#fff}
+:root[data-skin="k"] .hero .dd{background:#fff;color:#38003c;box-shadow:0 0 0 2px #e90052}
 :root[data-skin="k"] .top{background:#38003c;border-bottom:4px solid;border-image:linear-gradient(90deg,#e90052,#04f5ff) 1}
 :root[data-skin="k"] .screen-switch .is-operator{background:transparent;color:#04f5ff;border-color:#04f5ff}
 :root[data-skin="k"] .card, :root[data-skin="k"] .ticket{border-color:#eadfee;border-radius:14px}
@@ -122,7 +122,7 @@
 }
 
 /* 스타 나이트 */
-:root[data-skin="l"]{color-scheme:dark;--bg:#050d2e;--card:#0c1a4d;--ink:#eef2fb;--mute:#a9b6d6;--line:#1d2c66;--g:#c9d3e6;--g2:#132463;--action:#c9d3e6;--y:#c9d3e6;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(circle at 20% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,#ffffffb0 0 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(120% 90% at 80% 0%,#1d3fb8 0,#0b2a8a 40%,#06123d 100%)}
+:root[data-skin="l"]{color-scheme:dark;--bg:#050d2e;--card:#0c1a4d;--ink:#eef2fb;--mute:#a9b6d6;--line:#1d2c66;--g:#1d3fb8;--g2:#132463;--action:#c9d3e6;--y:#c9d3e6;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(circle at 20% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,#ffffffb0 0 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(120% 90% at 80% 0%,#1d3fb8 0,#0b2a8a 40%,#06123d 100%)}
 :root[data-skin="l"] body{font-family:"Noto Sans KR",sans-serif}
 :root[data-skin="l"] h1, :root[data-skin="l"] h2, :root[data-skin="l"] .h, :root[data-skin="l"] .team{font-family:"Nanum Myeongjo",serif!important;font-weight:800;letter-spacing:.02em}
 :root[data-skin="l"] .hero{--mute:#dfe6f7cc;border:1px solid #c9d3e655;border-radius:20px}
@@ -146,7 +146,7 @@
 
 @media (prefers-color-scheme: light){
 /* 선셋 매치 */
-:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#8a6a78;--line:#f6dfd4;--g:#ef5b3f;--g2:#ffe6dc;--action:#d9452b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#ff9a5a 0%,#ef5b3f 45%,#8e2f5c 100%)}
+:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#8a6a78;--line:#f6dfd4;--g:#c23a22;--g2:#ffe6dc;--action:#d9452b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#e2623a 0%,#b8333d 50%,#6e2350 100%)}
 :root[data-skin="f"] .hero{--mute:#ffffffd9;border:0;border-radius:22px}
 :root[data-skin="f"] .hero::after{border-color:#ffffff40;width:260px;height:260px}
 :root[data-skin="f"] .top{background:linear-gradient(100deg,#8e2f5c,#ef5b3f);border-bottom:0}
@@ -159,7 +159,7 @@
 
 @media (prefers-color-scheme: light){
 /* 아이스 블루 */
-:root[data-skin="g"]{--bg:#eef6fc;--card:#fff;--ink:#10223a;--mute:#5a6e85;--line:#d6e7f5;--g:#1f8fd6;--g2:#e1f1fc;--action:#1577b8;--y:#ff7a1a;--surface-shadow:0 4px 14px #1f8fd612;--pitch-surface:linear-gradient(150deg,#4fb3e8,#1f8fd6 55%,#10223a)}
+:root[data-skin="g"]{--bg:#eef6fc;--card:#fff;--ink:#10223a;--mute:#5a6e85;--line:#d6e7f5;--g:#1572b6;--g2:#e1f1fc;--action:#1577b8;--y:#ff7a1a;--surface-shadow:0 4px 14px #1f8fd612;--pitch-surface:linear-gradient(150deg,#2a86c8,#1665a3 55%,#10223a)}
 :root[data-skin="g"] body{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
 :root[data-skin="g"] h1, :root[data-skin="g"] h2, :root[data-skin="g"] .h, :root[data-skin="g"] .team{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif!important;font-weight:700}
 :root[data-skin="g"] .hero{--mute:#ffffffd9;border:0}
@@ -234,3 +234,17 @@
 /* 모든 테마 공통: 카카오·위험 버튼은 원래 색 유지 */
 :root[data-skin] .btn.kakao{background:var(--kk);color:#191600;border:0}
 :root[data-skin] .btn.ghost.danger{background:transparent;color:#d64545;border:1.5px solid #f0c4c4}
+
+/* 가독성 보정: 배경과 글자·배지가 겹쳐 안 보이던 곳 */
+@media (prefers-color-scheme: light){
+:root[data-skin="b"] .htip, :root[data-skin="b"] .hero .hstat b{color:#0a7a3f}
+:root[data-skin="b"] .hedit{color:#0a7a3f;border-color:#0a7a3f;background:transparent}
+:root[data-skin="e"] .hero .label, :root[data-skin="e"] .htip, :root[data-skin="e"] .hero .hstat b{color:#ffe27a}
+:root[data-skin="f"] .hero .label, :root[data-skin="f"] .htip, :root[data-skin="f"] .hero .hstat b{color:#ffe3a3}
+:root[data-skin="g"] .hero .label, :root[data-skin="g"] .htip, :root[data-skin="g"] .hero .hstat b{color:#ffd9b8}
+:root[data-skin="g"] .hero .dd{color:#10223a}
+:root[data-skin="f"] .vdone.attend span, :root[data-skin="g"] .vdone.attend span, :root[data-skin="e"] .vdone.attend span{color:#fff}
+}
+:root[data-skin="l"] .btn.ghost{color:#dfe6f7}
+:root[data-skin="a"] .events .own_goal .tag, :root[data-skin="a"] .events .conceded .tag, :root[data-skin="i"] .events .own_goal .tag, :root[data-skin="i"] .events .conceded .tag, :root[data-skin="l"] .events .own_goal .tag, :root[data-skin="l"] .events .conceded .tag{background:#c8341f}
+:root[data-skin="l"] .vsl, :root[data-skin="l"] .perm td{color:#c9d3e6}
