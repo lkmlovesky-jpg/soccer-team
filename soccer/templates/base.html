@@ -49,10 +49,11 @@
   {% if m and tab not in ['vote', 'record'] %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
+  {% if join_requests and request.endpoint != 'views.team_page' %}<a class="card join-notice" href="{{ url_for('views.team_page', _anchor='join-requests') }}"><b>가입 신청 {{ join_requests|length }}명</b><span class="muted small">승인을 기다려요 ›</span></a>{% endif %}
   {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
-{% if g.me %}
+{% if g.me and not g.me.pending %}
 <nav class="tabs" aria-label="하단 메뉴">
   <a href="{{ url_for('views.home') }}" {% if tab=='home' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true">▦</b>일정</a>
   {% set tm = nav_m if request.endpoint == 'views.record' else (m or nav_m) %}

@@ -603,3 +603,9 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 
 .standings-tabs{justify-self:start;width:max-content}
 .match-detail-link{color:inherit;text-decoration:underline;text-underline-offset:.16em}
+
+/* 가입 승인 */
+.join-notice{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:var(--ink);border-left:4px solid var(--r)}
+.join-actions{gap:6px;margin-left:auto}
+.pending-me{display:flex;gap:8px;align-items:center;justify-content:center}
+.wrap:has(> .login){align-content:start}

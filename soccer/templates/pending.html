@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<section class="login">
+  <div class="ball"></div>
+  <h1>{{ team.name }}</h1>
+  <p><b>가입 신청을 보냈어요</b></p>
+  <p class="muted">운영진이 승인하면 경기 투표와 기록을 볼 수 있어요.<br>승인 후 이 화면을 새로고침해 주세요.</p>
+  <div class="card pending-me"><span class="pos {{ g.me.position }}">{{ g.me.position }}</span><b>{{ g.me.nickname }}</b>{% if g.me.age %}<span class="muted small">{{ g.me.age }}세</span>{% endif %}</div>
+  <a class="btn" href="{{ request.path }}">새로고침</a>
+  <a class="btn ghost" href="{{ url_for('auth.profile') }}">프로필 수정</a>
+  <a class="muted small" href="{{ url_for('auth.logout') }}">다른 계정으로 로그인</a>
+</section>
+{% endblock %}

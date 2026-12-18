@@ -2,6 +2,21 @@
 {% from "_team_tabs.html" import team_tabs %}
 {% block body %}
 {{ team_tabs('members') }}
+{% if join_requests %}
+<section class="card" id="join-requests">
+  <div class="row between"><h2>가입 신청 {{ join_requests|length }}명</h2></div>
+  <p class="muted small">팀 링크로 카카오 로그인한 사람이에요. 우리 팀원이 맞으면 승인해 주세요.</p>
+  <ul class="roster">{% for x in join_requests %}
+    <li><span class="pos {{ x.position }}">{{ x.position }}</span>
+      <span class="nm2"><b>{{ x.nickname }}</b><span class="muted small">{{ (x.age ~ '세') if x.age else '프로필 입력 전' }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
+      <form class="row join-actions" method="post" action="{{ url_for('views.member_approval', member_id=x.id) }}">
+        <button class="btn sm" name="action" value="approve">승인</button>
+        <button class="btn sm ghost danger" name="action" value="reject" onclick="return confirm('{{ x.nickname }}님의 가입 신청을 거절할까요?')">거절</button>
+      </form>
+    </li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if g.me.can('schedule') %}
 <details class="card more">
   <summary>역할별 권한</summary>

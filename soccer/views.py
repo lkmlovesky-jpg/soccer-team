@@ -357,9 +357,16 @@ def match_cancellation(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+def _check_share_signature(mid):
+    from . import share_signature
+    if not compare_digest(request.args.get("s", ""), share_signature(mid)):
+        abort(404)
+
+
 @bp.get("/m/<int:mid>/card.png")
 def match_card(mid):
     """카톡 공유·링크 미리보기용 경기 카드 (로그인 불필요: 날짜·구장·인원만 표시)."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
@@ -1325,7 +1332,8 @@ def _mvp_results(goals, attendees):
 
 @bp.get("/m/<int:mid>/mvp.png")
 def mvp_card(mid):
-    """카톡 공유용 MVP 결과 카드 (로그인 불필요)."""
+    """카톡 공유용 MVP 결과 카드 (로그인 불필요, 서명된 주소만)."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     if m.cancelled or m.status != "done" or m.mvp_open():
         abort(404)
@@ -1407,10 +1415,30 @@ def team_page():
     order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
     ms = sorted(Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=True),
                 key=lambda x: (x.id != g.me.id, order.get(x.role, 9), x.nickname))
-    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False, deleted_at=None).all()
+    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False, pending=False,
+                                  deleted_at=None).all()
     if g.me.can("team") and gone and "member_delete_token" not in session:
         session["member_delete_token"] = token_hex(32)
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+@bp.post("/team/members/<int:member_id>/approval")
+@perm_required("schedule")
+def member_approval(member_id):
+    """가입 신청 승인/거절 (운영진)."""
+    x = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False, pending=True,
+                               deleted_at=None).with_for_update().first_or_404()
+    action = request.form.get("action")
+    if action == "approve":
+        x.pending, x.is_active = False, True
+        flash(f"{x.nickname}님의 가입을 승인했어요.")
+    elif action == "reject":
+        flash(f"{x.nickname}님의 가입 신청을 거절했어요.")
+        db.session.delete(x)
+    else:
+        abort(400)
+    db.session.commit()
+    return redirect(url_for("views.team_page"))
 
 
 @bp.post("/team/match-settings")

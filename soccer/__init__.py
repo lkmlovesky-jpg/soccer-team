@@ -1,10 +1,19 @@
+import hashlib
+import hmac
 import os
 from datetime import timedelta
-from flask import Flask, g, jsonify, url_for
+from urllib.parse import urlsplit
+from flask import Flask, abort, g, jsonify, request, url_for
 from .card import mvp_vote_image, share_version
 from .models import db, Team, Member, auto_migrate, import_dues_history
 
 WEEK = "월화수목금토일"
+
+
+def share_signature(mid):
+    from flask import current_app
+    key = current_app.config["SECRET_KEY"].encode()
+    return hmac.new(key, f"share-image:{int(mid)}".encode(), hashlib.sha256).hexdigest()[:20]
 
 
 def create_app(config="config.Config"):
@@ -14,6 +23,11 @@ def create_app(config="config.Config"):
     app.config.from_object(config)
     app.config.setdefault("DEV_LOGIN", os.getenv("DEV_LOGIN") == "1")
     app.permanent_session_lifetime = timedelta(days=90)
+    if not app.config.get("SECRET_KEY"):
+        local = app.config["DEV_LOGIN"] or app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite")
+        if not local:
+            raise RuntimeError("SECRET_KEY 환경 변수를 설정해 주세요.")
+        app.config["SECRET_KEY"] = "dev"
     db.init_app(app)
     with app.app_context():
         db.create_all()
@@ -33,6 +47,21 @@ def create_app(config="config.Config"):
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(polls.bp)
+
+    @app.before_request
+    def same_origin_only():
+        """CSRF 방어: 다른 사이트에서 보낸 POST 등은 거절."""
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return
+        source = request.headers.get("Origin") or request.headers.get("Referer")
+        if source and urlsplit(source).netloc != request.host:
+            abort(403)
+
+    @app.url_defaults
+    def sign_share_images(endpoint, values):
+        """공유 이미지 주소에 서명을 붙여 경기 번호만 바꿔서는 열리지 않게 함."""
+        if endpoint in ("views.match_card", "views.mvp_card") and "mid" in values:
+            values.setdefault("s", share_signature(values["mid"]))
 
     @app.template_filter("kdate")
     def kdate(d):
@@ -65,7 +94,11 @@ def create_app(config="config.Config"):
             today_vote_match = active.filter(Match.date_time >= today, Match.date_time < today + timedelta(days=1)) \
                 .order_by(Match.date_time, Match.id).first()
             nav_m = today_vote_match or next_vote_match or matches.order_by(Match.date_time.desc()).first()
-        return {"nav_m": nav_m, "next_vote_match": next_vote_match,
+        join_requests = []
+        if team and g.get("me") and g.me.can("schedule"):
+            join_requests = Member.query.filter_by(team_id=team.id, pending=True, deleted_at=None) \
+                .order_by(Member.id).all()
+        return {"join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
                 "today_vote_match": today_vote_match, "vote_today": vote_today,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team}
 

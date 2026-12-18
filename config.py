@@ -6,7 +6,9 @@ load_dotenv()
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev")
+    SECRET_KEY = os.getenv("SECRET_KEY", "")  # 비어 있으면 로컬(sqlite)·개발 로그인에서만 "dev" 사용
+    SESSION_COOKIE_SAMESITE = "Lax"  # 다른 사이트에서 보낸 POST에는 로그인 쿠키를 싣지 않음
+    SESSION_COOKIE_HTTPONLY = True
     # Render는 postgres:// 또는 postgresql:// 로 줌 → psycopg(v3) 드라이버로 통일
     SQLALCHEMY_DATABASE_URI = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://",
                                      os.getenv("DATABASE_URL", "sqlite:///soccer.db"))
@@ -23,4 +25,5 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    SECRET_KEY = "test"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
