@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-1"
+EMBLEM_VERSION = "emblem-2"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -383,7 +383,7 @@ def share_version(match, team_name, notice=False):
     team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
-              team_match_palette(team), EMBLEM_VERSION)
+              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None))
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -450,6 +450,71 @@ def render(m, team, n, today=None, *, notice=False, palette=None, crest=None):
     d.text((40, 352), f"참석 {n}/{m.max_attend}명", font=foot, fill=p.text)
     fm = f"{m.formation} · 투표하러 가기 ›"
     d.text((760 - d.textlength(fm, font=foot), 352), fm, font=foot, fill=p.accent)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
+    """기울인 굵은 글씨 (중계 그래픽 느낌). xy는 왼쪽 위."""
+    d0 = ImageDraw.Draw(img)
+    l, t, r, b = d0.textbbox((0, 0), text, font=font)
+    w, h = r - l + int(h0 := (b - t) * shear) + 16, b - t + 16
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    if shadow:
+        ld.text((8 - l + h0 + 5, 8 - t + 5), text, font=font, fill=shadow)
+    ld.text((8 - l + h0, 8 - t), text, font=font, fill=fill)
+    layer = layer.transform(layer.size, Image.AFFINE, (1, shear, 0, 0, 1, 0), Image.BICUBIC)
+    img.paste(layer, (int(xy[0]) - 8, int(xy[1]) - 8), layer)
+    return w - 16
+
+
+def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
+    """투표 링크 카드 (다이내믹): 사선 패널, 기울인 D-day, 참석 게이지."""
+    p = palette or THEME_MATCH[""]
+    img = Image.new("RGB", (800, 400), p.bg)
+    d = ImageDraw.Draw(img, "RGBA")
+    for x in range(-400, 800, 26):  # 속도선
+        d.line([(x, 400), (x + 230, 0)], fill=p.stripe, width=10)
+    d.polygon([(540, 0), (800, 0), (800, 400), (400, 400)], fill=p.accent)
+    d.polygon([(500, 0), (528, 0), (388, 400), (360, 400)], fill=p.accent + "88")
+    if p.deco[:1] == ("stripes",):
+        d.polygon([(418, 400), (440, 400), (562, 0), (540, 0)], fill=p.deco[1])
+    dd = (m.date_time.date() - (today or datetime.now().date())).days
+    tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
+    big = _f("BlackHanSans-Regular.ttf", 120 if len(tag) <= 3 else 92)
+    tw = d.textlength(tag, font=big)
+    _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
+    if crest is not None:
+        d.ellipse((598, 190, 762, 354), fill=p.bg, outline=p.text, width=5)
+        emblem.draw(img, 680, 268, 132, crest)
+    tx = 40
+    if crest is not None:
+        emblem.draw(img, 62, 46, 46, crest)
+        tx = 94
+    d.text((tx, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 400 - tx), fill=p.sub)
+    d.text((40, 80), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
+    dt = m.date_time
+    when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
+    _shear_text(img, (36, 108), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
+    _shear_text(img, (38, 184), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 440), p.accent)
+    if m.opponent:
+        vs = _f("BlackHanSans-Regular.ttf", 26)
+        d.rounded_rectangle((40, 240, 92, 274), radius=6, fill=p.text)
+        d.text((66, 257), "VS", font=vs, fill=p.bg, anchor="mm")
+        d.text((104, 257), m.opponent, font=_fit(d, m.opponent, "NanumGothic-Bold.ttf", 28, 300), fill=p.text, anchor="lm")
+    y = 318
+    d.rounded_rectangle((40, y, 380, y + 18), radius=9, fill="#ffffff26")
+    frac = min(1, n / max(1, m.max_attend))
+    if n:
+        d.rounded_rectangle((40, y, 40 + max(18, int(340 * frac)), y + 18), radius=9, fill=p.accent)
+    d.text((40, y + 30), f"참석 {n}/{m.max_attend}명", font=_f("NanumGothic-Bold.ttf", 24), fill=p.text)
+    label = "투표하기"
+    bf = _f("BlackHanSans-Regular.ttf", 26)
+    bw = d.textlength(label, font=bf)
+    d.rounded_rectangle((260, y + 26, 260 + bw + 36, y + 62), radius=18, fill=p.text)
+    d.text((260 + 18 + bw / 2, y + 44), label, font=bf, fill=p.bg, anchor="mm")
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

@@ -41,7 +41,7 @@
   {% set unpaid_names = members|rejectattr('id','in',paid)|map(attribute='nickname')|list %}
   <div class="dues-notice">
     <button type="button" class="btn kakao" id="dues-notice"
-      data-img="{{ url_for('views.dues_notice_card', tid=team.id, year=year, s=notice_sig, v=(team.skin or '') ~ (team.color1 or '') ~ (team.color2 or '') ~ team.name) }}" data-width="800" data-height="400"
+      data-img="{{ url_for('views.dues_notice_card', tid=team.id, year=year, s=notice_sig, v=(team.skin or '') ~ (team.color1 or '') ~ (team.color2 or '') ~ (team.mascot or '') ~ team.name) }}" data-width="800" data-height="400"
       data-url="{{ url_for('views.team_dues', view='payments', year=year) }}" data-btn="내 회비 확인"
       data-title="{{ year }}년 연회비 납부 안내"
       data-desc="1인 {{ '{:,}'.format(annual_amount) }}원 · 아직 {{ unpaid_n }}명이 미납이에요. 확인 부탁드려요!"

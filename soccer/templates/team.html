@@ -13,6 +13,13 @@
       <label class="tpick"><input type="radio" name="skin" value="{{ key }}" {{ 'checked' if (team.skin or '') == key }}><i class="sw sw-{{ key or 'base' }}" aria-hidden="true"></i><b>{{ name }}</b></label>
     {% endfor %}
     </fieldset>
+    <b class="small">엠블럼</b>
+    <fieldset class="mgrid"><legend class="sr">엠블럼</legend>
+      <label class="mpick"><input type="radio" name="mascot" value="" {{ 'checked' if not team.mascot }}>{{ emblem(mascot_preview(team, '')) }}<span>글자</span></label>
+    {% for key, name in MASCOTS %}
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if team.mascot == key }}>{{ emblem(mascot_preview(team, key)) }}<span>{{ name }}</span></label>
+    {% endfor %}
+    </fieldset>
     <div class="tcol">
       <b class="small">유니폼 색</b>
       <div class="pres">

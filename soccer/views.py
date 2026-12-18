@@ -364,8 +364,10 @@ def match_card(mid):
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
-    r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision),
-                                  palette=card.team_match_palette(t), crest=t))
+    notice = bool(request.args.get("notice") and m.schedule_revision)
+    render = card.render if notice else card.render_dynamic
+    kw = {"notice": True} if notice else {}
+    r = make_response(render(m, t.name if t else "", n, _today(), palette=card.team_match_palette(t), crest=t, **kw))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -1426,6 +1428,11 @@ def save_team_theme():
         abort(400)
     team = db.get_or_404(Team, g.me.team_id)
     team.skin = skin or None
+    from .mascots import KEYS as MASCOT_KEYS
+    mascot = request.form.get("mascot", "")
+    if mascot and mascot not in MASCOT_KEYS:
+        abort(400)
+    team.mascot = mascot or None
     if skin == "c":
         team.color1 = valid_color(request.form.get("color1")) or DEFAULT_COLORS[0]
         team.color2 = valid_color(request.form.get("color2")) or DEFAULT_COLORS[1]

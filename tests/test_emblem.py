@@ -15,3 +15,11 @@ def test_every_theme_draws_an_emblem():
         assert emblem.png(team, 64)[:4] == b"\x89PNG"
         s = str(emblem.svg(team, 28, "엠블럼"))
         assert s.startswith("<svg") and "<b>" not in s
+
+
+def test_every_mascot_draws():
+    from soccer.mascots import MASCOTS
+    for key, _ in MASCOTS:
+        team = N(skin="k", color1=None, color2=None, name="FC", mascot=key)
+        assert emblem.png(team, 48)[:4] == b"\x89PNG"
+        assert "<polygon" in str(emblem.svg(team))

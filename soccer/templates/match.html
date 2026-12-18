@@ -23,7 +23,7 @@
 </section>
 {% endif %}
 <section class="card hero {{ 'wx' if w }}">
-  <div class="row between"><p class="label hero-crest">{{ emblem(team, 30, team.name ~ ' 엠블럼') }}이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '지난 경기') }}</em></div>
+  <div class="row between"><p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '지난 경기') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
   <h2 class="place"><a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a></h2>
   {% if m.opponent %}

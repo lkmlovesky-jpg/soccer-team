@@ -7,6 +7,7 @@ import math
 import os
 from markupsafe import Markup, escape
 from PIL import Image, ImageDraw, ImageFont
+from . import mascots
 
 FONT = os.path.join(os.path.dirname(__file__), "static", "fonts", "BlackHanSans-Regular.ttf")
 
@@ -90,8 +91,28 @@ def _team_args(team):
     return skin, c1, c2, initial(getattr(team, "name", ""))
 
 
+def _mascot_layers(team, skin, c1, c2):
+    """12지 동물을 고른 팀이면 [(채움, 도형)] 목록. 외곽선을 먼저 깔고 그 위에 칠함."""
+    key = getattr(team, "mascot", None) if team else None
+    if key not in mascots.KEYS:
+        return None
+    h, l, k, a = mascots.palette(skin, c1, c2)
+    colors = {"H": h, "L": l, "K": k, "A": a, "R": "#e2473b"}
+    parts = mascots.shapes(key)
+    return [(k, pts, .14) for role, pts in parts if role != "K"] + [(colors[role], pts, 0) for role, pts in parts]
+
+
 def svg(team, size=28, label=None):
     skin, c1, c2, ch = _team_args(team)
+    aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
+    mascot = _mascot_layers(team, skin, c1, c2)
+    if mascot:
+        out = []
+        for color, pts, sw in mascot:
+            p = " ".join(f"{x:.3f},{y:.3f}" for x, y in pts)
+            extra = f' stroke="{color}" stroke-width="{sw}" stroke-linejoin="round"' if sw else ""
+            out.append(f'<polygon points="{p}" fill="{color}"{extra}/>')
+        return Markup(f'<svg class="emblem" viewBox="-1.2 -1.2 2.4 2.4" width="{size}" height="{size}" {aria}>{"".join(out)}</svg>')
     layers, (ink, fs, ty) = _layers(skin, c1, c2)
     out = []
     for kind, shape, fill, stroke, sw in layers:
@@ -103,15 +124,27 @@ def svg(team, size=28, label=None):
             out.append(f'<polygon points="{pts}" {attrs}/>')
     out.append(f'<text y="{ty:.2f}" font-size="{fs}" fill="{ink}" text-anchor="middle" dominant-baseline="central" '
                f'font-family="\'Black Han Sans\',sans-serif">{escape(ch)}</text>')
-    aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
     return Markup(f'<svg class="emblem" viewBox="-1.1 -1.1 2.2 2.2" width="{size}" height="{size}" {aria}>{"".join(out)}</svg>')
 
 
 def draw(image, cx, cy, size, team):
     """Pillow 이미지에 엠블럼을 (cx, cy) 중심, 지름 size로 그림 (4배로 그려 줄여서 매끈하게)."""
     skin, c1, c2, ch = _team_args(team)
-    layers, (ink, fs, ty) = _layers(skin, c1, c2)
     s = 4 * size
+    mascot = _mascot_layers(team, skin, c1, c2)
+    if mascot:
+        k = s / 2.4
+        layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for color, pts, sw in mascot:
+            xy = [(s / 2 + x * k, s / 2 + y * k) for x, y in pts]
+            d.polygon(xy, fill=color)
+            if sw:
+                d.line(xy + [xy[0], xy[1]], fill=color, width=max(1, round(sw * k)), joint="curve")
+        small = layer.resize((size, size), Image.LANCZOS)
+        image.paste(small, (round(cx - size / 2), round(cy - size / 2)), small)
+        return
+    layers, (ink, fs, ty) = _layers(skin, c1, c2)
     k = s / 2.2
     layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -140,3 +173,10 @@ def png(team, size=256):
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+def mascot_preview(team, key):
+    """팀 설정 미리보기용: 팀의 테마·색은 그대로 두고 동물만 바꾼 값."""
+    from types import SimpleNamespace
+    return SimpleNamespace(skin=getattr(team, "skin", None), color1=getattr(team, "color1", None),
+                           color2=getattr(team, "color2", None), name=getattr(team, "name", ""), mascot=key or None)
