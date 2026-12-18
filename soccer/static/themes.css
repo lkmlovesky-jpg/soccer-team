@@ -273,5 +273,5 @@
 :root[data-skin="m"] .lineup-link{border-color:#e6ecff}
 :root[data-skin="m"] .btn.ghost{color:#e4ecff}
 :root[data-skin="m"] .vsl, :root[data-skin="m"] .perm td{color:#e6ecff}
-:root[data-skin="m"] .hero{background:linear-gradient(180deg,#ffffff30,transparent 45%) 50% 0/38% 100% no-repeat,radial-gradient(70% 40% at 50% 112%,transparent 60%,#ffffff22 61%,transparent 63%),radial-gradient(circle at 18% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/34px 34px,radial-gradient(circle at 60% 70%,#ffffffaa 0 1px,transparent 1.6px) 0 0/51px 51px,radial-gradient(90% 70% at 50% -10%,#2a4fc0,#0a1f6e 45%,#000a2e 100%)}
+:root[data-skin="m"] .hero{background:radial-gradient(28% 85% at 50% -8%,#ffffff40,transparent 75%),radial-gradient(70% 40% at 50% 112%,transparent 60%,#ffffff22 61%,transparent 63%),radial-gradient(circle at 18% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/34px 34px,radial-gradient(circle at 60% 70%,#ffffffaa 0 1px,transparent 1.6px) 0 0/51px 51px,radial-gradient(70% 80% at 100% 50%,#5b2bd6aa,transparent 70%),radial-gradient(90% 70% at 30% -10%,#2a4fc0,#0a1f6e 45%,#000a2e 100%)}
 :root[data-skin="m"] .events .own_goal .tag, :root[data-skin="m"] .events .conceded .tag{background:#c8341f}
