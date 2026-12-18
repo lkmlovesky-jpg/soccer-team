@@ -188,7 +188,7 @@ class Match(db.Model):
     lat = db.Column(db.Float)
     lon = db.Column(db.Float)
     formation = db.Column(db.String(10), default="4-4-2", server_default="4-4-2", nullable=False)
-    max_attend = db.Column(db.Integer, default=20, server_default="20", nullable=False)
+    max_attend = db.Column(db.Integer, default=16, server_default="16", nullable=False)
     quarter_minutes = db.Column(db.Integer, default=25, server_default="25", nullable=False)
     lineup_published = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
 

@@ -196,9 +196,10 @@ def _venues(n=8):
 @perm_required("schedule")
 def create_match():
     f = request.form
+    target = db.session.get(Team, g.me.team_id).target_attendance
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=_max_attend(f.get("max_attend", 20)),
+              formation=f.get("formation", "4-4-2"), max_attend=_max_attend(f.get("max_attend") or target),
               opponent=_opponent_name(g.me.team_id, f.get("opponent", "")))
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
@@ -1509,13 +1510,13 @@ def member_approval(member_id):
 @perm_required("schedule")
 def save_team_match_settings():
     target_attendance = request.form.get("target_attendance", type=int)
-    if target_attendance is None or not 11 <= target_attendance <= 30:
-        flash("경기당 적정 인원은 11~30명으로 입력해 주세요.")
+    if target_attendance is None or not 11 <= target_attendance <= MAX_N:
+        flash("기본 참석 정원은 11~20명으로 입력해 주세요.")
     else:
         team = db.get_or_404(Team, g.me.team_id)
         team.target_attendance = target_attendance
         db.session.commit()
-        flash("경기당 적정 인원을 저장했어요.")
+        flash("기본 참석 정원을 저장했어요.")
     return redirect(url_for("views.team_page", _anchor="team-match-settings"))
 
 
