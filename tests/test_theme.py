@@ -12,7 +12,9 @@ def app():
     with app.app_context():
         t = Team.query.first()
         db.session.add_all([Member(team_id=t.id, kakao_id="1", nickname="구단주", position="DF", age=30, role="owner"),
-                            Member(team_id=t.id, kakao_id="2", nickname="팀원", position="MF", age=30, role="member")])
+                            Member(team_id=t.id, kakao_id="2", nickname="팀원", position="MF", age=30, role="member"),
+                            Member(team_id=t.id, kakao_id="3", nickname="감독", position="FW", age=30, role="coach"),
+                            Member(team_id=t.id, kakao_id="4", nickname="총무", position="FW", age=30, role="treasurer")])
         db.session.commit()
     yield app
 
@@ -84,3 +86,12 @@ def test_mvp_vote_thumbnail_follows_theme(app):
     c.post("/team/theme", data={"skin": "l"})
     r = c.get(f"/m/{mid}/mvp-vote.png")
     assert r.status_code == 200 and r.mimetype == "image/png"
+
+
+def test_coach_can_change_theme_but_treasurer_cannot(app):
+    coach = login(app, "3")
+    assert "팀 테마" in coach.get("/team").get_data(as_text=True)
+    assert coach.post("/team/theme", data={"skin": "l"}).status_code == 302
+    treasurer = login(app, "4")
+    assert "id=\"team-theme\"" not in treasurer.get("/team").get_data(as_text=True)
+    assert treasurer.post("/team/theme", data={"skin": "a"}).status_code == 403

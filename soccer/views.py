@@ -1417,7 +1417,7 @@ def rename_team():
 
 
 @bp.post("/team/theme")
-@perm_required("team")
+@perm_required("theme")
 def save_team_theme():
     from .themes import DEFAULT_COLORS, THEME_KEYS, theme_name, valid_color
     skin = request.form.get("skin", "")
