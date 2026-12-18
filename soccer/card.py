@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-8"
+EMBLEM_VERSION = "emblem-9"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -572,21 +572,21 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
         _ribbon(img, cx, min(ey + 88, 352), team, p)
     else:
         _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
-    tx = 40
-    if crest is not None:
-        emblem.draw(img, 62, 46, 46, crest)
-        tx = 94
-    d.text((tx, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 400 - tx), fill=p.sub)
-    d.text((40, 80), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
+    oy = 0
+    if crest is None:  # 엠블럼이 있으면 팀 이름은 오른쪽 리본에만
+        d.text((40, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 360), fill=p.sub)
+    else:
+        oy = -26
+    d.text((40, 80 + oy), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
-    _shear_text(img, (36, 108), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
-    _shear_text(img, (38, 184), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 440), p.accent)
+    _shear_text(img, (36, 108 + oy), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
+    _shear_text(img, (38, 184 + oy), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 440), p.accent)
     if m.opponent:
         vs = _f("BlackHanSans-Regular.ttf", 26)
-        d.rounded_rectangle((40, 240, 92, 274), radius=6, fill=p.text)
-        d.text((66, 257), "VS", font=vs, fill=p.bg, anchor="mm")
-        d.text((104, 257), m.opponent, font=_fit(d, m.opponent, "NanumGothic-Bold.ttf", 28, 300), fill=p.text, anchor="lm")
+        d.rounded_rectangle((40, 240 + oy, 92, 274 + oy), radius=6, fill=p.text)
+        d.text((66, 257 + oy), "VS", font=vs, fill=p.bg, anchor="mm")
+        d.text((104, 257 + oy), m.opponent, font=_fit(d, m.opponent, "NanumGothic-Bold.ttf", 28, 300), fill=p.text, anchor="lm")
     y = 318
     d.rounded_rectangle((40, y, 380, y + 18), radius=9, fill="#ffffff26")
     frac = min(1, n / max(1, m.max_attend))
