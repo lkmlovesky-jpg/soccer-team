@@ -4,11 +4,13 @@ from hashlib import sha256
 from secrets import compare_digest, token_hex
 from datetime import date, datetime, timedelta
 from unicodedata import normalize
+from urllib.parse import quote
 from flask import current_app as app
 from flask import Blueprint, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from holidays import country_holidays
+from itsdangerous import BadData, URLSafeTimedSerializer
 from . import weather
 from .assign import AssignError, Player, assign, MIN_N, partial_lineup, starting_keeper
 from .auth import login_required, perm_required
@@ -921,6 +923,64 @@ def venue_detail(mid):
     located = next((match for match in [venue, *matches] if match.lat is not None and match.lon is not None), None)
     return render_template("venue_records.html", venue=venue, totals=_standings(matches, scores),
                            located=located, tab="record")
+
+def _venue_location_signer():
+    return URLSafeTimedSerializer(app.secret_key, salt="venue-location")
+
+
+@bp.post("/records/venues/<int:mid>/location")
+@perm_required("schedule")
+def venue_location(mid):
+    venue = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    address = request.form.get("address", "").strip()
+    if not address or len(address) > 200:
+        return jsonify(error="주소를 확인해 주세요."), 400
+    if address == venue.address and venue.lat is not None and venue.lon is not None:
+        position = venue.lat, venue.lon
+    else:
+        position = weather.geocode(address)
+    if not position:
+        return jsonify(error="지도에서 이 주소를 찾지 못했어요. 도로명이나 지번 주소를 확인해 주세요."), 422
+    lat, lon = position
+    token = _venue_location_signer().dumps([venue.team_id, mid, list(_venue_key(venue)), address, lat, lon])
+    return jsonify(token=token, map_url=f"https://map.kakao.com/link/map/{quote(venue.place, safe='')},{lat},{lon}")
+
+
+@bp.post("/records/venues/<int:mid>/edit")
+@perm_required("schedule")
+def edit_venue(mid):
+    team_id = g.me.team_id
+    Team.query.filter_by(id=team_id).with_for_update().one()
+    venue = Match.query.filter_by(id=mid, team_id=team_id).first_or_404()
+    destination = url_for("views.venue_detail", mid=mid)
+    name = request.form.get("name", "").strip()
+    address = request.form.get("address", "").strip()
+    if not name or len(name) > 100 or not address or len(address) > 200:
+        flash("경기장 이름과 주소를 확인해 주세요.")
+        return redirect(destination)
+    try:
+        verified_team, verified_mid, old_key, verified_address, lat, lon = _venue_location_signer().loads(
+            request.form.get("location_token", ""), max_age=1800
+        )
+    except BadData:
+        flash("지도에서 위치를 확인한 뒤 다시 저장해 주세요.")
+        return redirect(destination)
+    current_key = _venue_key(venue)
+    if (verified_team, verified_mid, tuple(old_key), verified_address) != (team_id, mid, current_key, address):
+        flash("경기장 또는 주소가 바뀌었어요. 지도에서 위치를 다시 확인해 주세요.")
+        return redirect(destination)
+    new_key = _opponent_key(name), _opponent_key(address)
+    matches = Match.query.filter_by(team_id=team_id).order_by(Match.id).with_for_update().all()
+    if new_key != current_key and any(_venue_key(match) == new_key for match in matches):
+        flash("이 이름과 주소로 등록된 경기장이 이미 있어요.")
+        return redirect(destination)
+    for match in matches:
+        if _venue_key(match) == current_key:
+            match.place, match.address, match.lat, match.lon = name, address, lat, lon
+    db.session.commit()
+    flash("경기장 정보를 저장했어요.")
+    return redirect(destination)
+
 
 @bp.get("/records/opponents")
 @login_required
