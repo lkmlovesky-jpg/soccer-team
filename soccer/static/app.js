@@ -1072,6 +1072,10 @@
       catch { b.textContent = url; }
     }
   };
+  const duesNotice = $("#dues-notice");
+  if (duesNotice) duesNotice.onclick = () => {
+    share(duesNotice, duesNotice.dataset.title, duesNotice.dataset.desc);
+  };
   const createMatch = $("#newm form");
   if (createMatch) {
     createMatch.addEventListener("submit", async event => {

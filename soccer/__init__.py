@@ -4,6 +4,8 @@ from flask import Flask, g, jsonify, url_for
 from .card import mvp_vote_image, share_version
 from .models import db, Team, Member, auto_migrate, import_dues_history
 from .themes import COLOR_PRESETS, THEMES, theme_font, theme_meta_color
+from .emblem import svg as emblem_svg, preview as emblem_preview
+from .mascots import MASCOTS
 
 WEEK = "월화수목금토일"
 
@@ -16,10 +18,11 @@ def create_app(config="config.Config"):
     def mvp_vote_url(match, **kw):
         """MVP 투표 링크 썸네일 주소: 팀 테마가 있으면 테마 색으로 그린 카드, 아니면 기본 그림."""
         from hashlib import sha256
-        from .card import team_share_theme
-        theme = team_share_theme(db.session.get(Team, match.team_id))
+        from .card import EMBLEM_VERSION, team_share_theme
+        team = db.session.get(Team, match.team_id)
+        theme = team_share_theme(team)
         if theme:
-            v = sha256(repr((theme, match.date_time, match.opponent)).encode()).hexdigest()[:12]
+            v = sha256(repr((theme, match.date_time, match.opponent, team.name, team.mascot, team.crest_v, EMBLEM_VERSION)).encode()).hexdigest()[:12]
             return url_for("views.mvp_vote_card", mid=match.id, v=v, **kw)
         return url_for("static", filename=mvp_vote_image(match), **kw)
     app.jinja_env.globals["mvp_vote_url"] = mvp_vote_url
@@ -91,7 +94,7 @@ def create_app(config="config.Config"):
         return {"nav_m": nav_m, "next_vote_match": next_vote_match,
                 "today_vote_match": today_vote_match, "vote_today": vote_today,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team,
-                "THEMES": THEMES, "COLOR_PRESETS": COLOR_PRESETS, "theme_color": theme_meta_color(team), "theme_font": theme_font(team)}
+                "THEMES": THEMES, "emblem": emblem_svg, "emblem_preview": emblem_preview, "MASCOTS": MASCOTS, "COLOR_PRESETS": COLOR_PRESETS, "theme_color": theme_meta_color(team), "theme_font": theme_font(team)}
 
     @app.get("/health")
     def health():
