@@ -90,6 +90,7 @@ PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수�
          "member_profile": ("owner", "coach"),
          "lineup": ("owner", "coach", "treasurer"),     # 도착 체크, 배정·공개, 기록, 경기 종료
     "team": ("owner",),                            # 역할 지정, 내보내기
+    "theme": ("owner", "coach"),                   # 팀 테마·팀 컬러
     "dues": ("owner", "treasurer")}                 # 회비 장부 등록 및 취소
 
 
