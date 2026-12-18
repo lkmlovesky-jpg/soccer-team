@@ -365,7 +365,7 @@ def match_card(mid):
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
     r = make_response(card.render(m, t.name if t else "", n, _today(), notice=bool(request.args.get("notice") and m.schedule_revision),
-                                  palette=card.team_match_palette(t)))
+                                  palette=card.team_match_palette(t), crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -379,7 +379,7 @@ def mvp_vote_card(mid):
     theme = card.team_share_theme(t)
     if not theme:
         return redirect(url_for("static", filename=card.mvp_vote_image(m)))
-    r = make_response(card.render_mvp_vote(m, t.name, theme))
+    r = make_response(card.render_mvp_vote(m, t.name, theme, crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -1581,7 +1581,7 @@ def dues_notice_card(tid, year):
     total = Member.query.filter_by(team_id=tid, is_guest=False, is_active=True).count()
     paid = _annual_payments(tid, year).join(Member, Member.id == DuesHistory.member_id) \
         .filter(Member.is_guest.is_(False), Member.is_active.is_(True)).count()
-    r = make_response(card.render_dues_notice(t.name, year, ANNUAL_DUES_AMOUNT, paid, total, card.team_share_theme(t)))
+    r = make_response(card.render_dues_notice(t.name, year, ANNUAL_DUES_AMOUNT, paid, total, card.team_share_theme(t), crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r

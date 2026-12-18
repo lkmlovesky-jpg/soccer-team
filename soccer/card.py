@@ -6,6 +6,9 @@ from datetime import datetime
 from hashlib import sha256
 from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
+from . import emblem
+
+EMBLEM_VERSION = "emblem-1"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -320,11 +323,15 @@ def render_mvp_standalone(match, podium):
     return buf.getvalue()
 
 
-def render_mvp_vote(match, team_name, theme):
+def render_mvp_vote(match, team_name, theme, crest=None):
     """팀 테마가 있을 때 MVP 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
     image, d, theme = _share_canvas(400, theme)
     display = "BlackHanSans-Regular.ttf"
-    d.text((48, 44), team_name, font=_fit(d, team_name, display, 28, 420), fill=theme.muted, anchor="lt")
+    tx = 48
+    if crest is not None:
+        emblem.draw(image, 72, 56, 52, crest)
+        tx = 108
+    d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
     d.text((48, 96), "오늘의 MVP", font=_f(display, 64), fill=theme.text, anchor="lt")
     d.text((48, 168), "투표", font=_f(display, 64), fill=theme.accent, anchor="lt")
     dt = match.date_time
@@ -344,12 +351,16 @@ def render_mvp_vote(match, team_name, theme):
     return buf.getvalue()
 
 
-def render_dues_notice(team_name, year, amount, paid_n, total_n, theme):
+def render_dues_notice(team_name, year, amount, paid_n, total_n, theme, crest=None):
     """회비 미납 알림 카톡 썸네일. 이름은 넣지 않고 납부 현황만 그림."""
     image, d, theme = _share_canvas(400, theme or SHARE_THEMES[0])
     display = "BlackHanSans-Regular.ttf"
     unpaid = max(total_n - paid_n, 0)
-    d.text((48, 44), team_name, font=_fit(d, team_name, display, 28, 700), fill=theme.muted, anchor="lt")
+    tx = 48
+    if crest is not None:
+        emblem.draw(image, 72, 56, 52, crest)
+        tx = 108
+    d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 752 - tx), fill=theme.muted, anchor="lt")
     d.text((48, 96), f"{year}년 연회비", font=_f(display, 60), fill=theme.text, anchor="lt")
     d.text((48, 166), "납부 안내", font=_f(display, 60), fill=theme.accent, anchor="lt")
     body = _f("NanumGothic-Bold.ttf", 26)
@@ -372,7 +383,7 @@ def share_version(match, team_name, notice=False):
     team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
-              team_match_palette(team))
+              team_match_palette(team), EMBLEM_VERSION)
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -392,7 +403,7 @@ def _fit(d, text, name, size, width):
     return _f(name, size)
 
 
-def render(m, team, n, today=None, *, notice=False, palette=None):
+def render(m, team, n, today=None, *, notice=False, palette=None, crest=None):
     """m: Match, team: 팀 이름, n: 참석 인원, palette: 팀 테마 색 (MatchPalette)."""
     p = palette or THEME_MATCH[""]
     img = Image.new("RGB", (800, 400), p.bg)
@@ -410,7 +421,11 @@ def render(m, team, n, today=None, *, notice=False, palette=None):
     d.ellipse([560, -120, 880, 200], outline=p.line, width=4)
     d.line([0, 340, 800, 340], fill=p.line, width=2)
     head = _f("BlackHanSans-Regular.ttf", 28)
-    d.text((40, 32), team, font=head, fill=p.accent)
+    tx = 40
+    if crest is not None:  # 팀 엠블럼
+        emblem.draw(img, 68, 46, 60, crest)
+        tx = 110
+    d.text((tx, 32), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 28, 560 - tx) if crest is not None else head, fill=p.accent)
     dd = ((m.date_time.date() - (today or datetime.now().date())).days)
     tag = (
         "경기 취소" if m.cancelled else
