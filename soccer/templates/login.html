@@ -1,10 +1,20 @@
 {% extends "base.html" %}{% set m = None %}
 {% block body %}
 <section class="login">
-  <div class="ball"></div>
+  {{ emblem(team, 96, team.name ~ ' 엠블럼') }}
   <h1>{{ team.name }}</h1>
-  <p class="muted">경기 투표, 쿼터 배정, 기록을 한곳에서</p>
-  <a class="btn kakao" href="{{ url_for('auth.kakao') }}">카카오로 시작하기</a>
+  {% set invite = ogm if ogm and ogm.team_id == team.id and not ogm.cancelled else none %}
+  {% set voting = invite and (request.args.get('mvp') == 'vote' or (not request.args.get('mvp') and invite.status != 'done')) %}
+  {% if invite %}
+  <div class="card login-invite">
+    <span class="muted small">{{ 'MVP 투표' if request.args.get('mvp') == 'vote' else '참석 투표' if voting else '경기 기록' }}</span>
+    <b>{{ invite.date_time|kday }} {{ invite.date_time|ktime }} 경기</b>
+    <span class="muted small">{{ invite.place }}{{ ' · vs ' ~ invite.opponent if invite.opponent }}</span>
+  </div>
+  {% else %}
+  <p class="muted">경기 투표, 스쿼드, 기록을 한곳에서</p>
+  {% endif %}
+  <a class="btn kakao" href="{{ url_for('auth.kakao') }}">{{ '카카오로 로그인하고 투표하기' if voting else '카카오로 시작하기' }}</a>
   <p class="muted small">한 번 로그인하면 90일 동안 유지돼요</p>
   {% if dev %}<details class="card"><summary>개발용 로그인</summary>
     {% for x in members %}<a class="chip" href="{{ url_for('auth.dev', mid=x.id) }}">{{ x.nickname }}</a>{% endfor %}

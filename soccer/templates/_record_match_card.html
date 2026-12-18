@@ -8,7 +8,7 @@
     {% if row.scorers %}<span class="muted small">{% for name, count in row.scorers[:2] %}{{ name }} {{ count }}골{{ ' · ' if not loop.last }}{% endfor %}{% if row.scorers|length > 2 %} 외 {{ row.scorers|length - 2 }}명{% endif %}</span>{% endif %}
   </div>
   <div class="side">
-    {% if row.result %}<strong>{{ row.ours }}–{{ row.theirs }}</strong><span class="dd">{{ row.result }}</span>
+    {% if row.result %}<strong>{{ row.ours }}–{{ row.theirs }}</strong><span class="dd result-badge {{ 'won' if row.ours > row.theirs else 'lost' if row.ours < row.theirs }}">{{ row.result }}</span>
     {% else %}<span class="small muted">{{ row.pending_label }}</span>{% endif %}
   </div>
 </a>
