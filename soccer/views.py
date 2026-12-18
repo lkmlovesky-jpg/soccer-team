@@ -1440,6 +1440,23 @@ def rename_team():
     return redirect(url_for("views.team_page"))
 
 
+@bp.post("/team/theme")
+@perm_required("team")
+def save_team_theme():
+    from .themes import DEFAULT_COLORS, THEME_KEYS, theme_name, valid_color
+    skin = request.form.get("skin", "")
+    if skin not in THEME_KEYS:
+        abort(400)
+    team = db.get_or_404(Team, g.me.team_id)
+    team.skin = skin or None
+    if skin == "c":
+        team.color1 = valid_color(request.form.get("color1")) or DEFAULT_COLORS[0]
+        team.color2 = valid_color(request.form.get("color2")) or DEFAULT_COLORS[1]
+    db.session.commit()
+    flash(f"팀 테마를 '{theme_name(skin)}'(으)로 바꿨어요.")
+    return redirect(url_for("views.team_page"))
+
+
 @bp.get("/team")
 @login_required
 def team_page():
