@@ -403,7 +403,7 @@ html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--v
 .hedit{position:absolute;right:14px;bottom:14px;z-index:2;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 16px;min-height:36px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hero .hstat{padding-right:76px}
 .glabel{margin:6px 0 -4px}
-.people.guests li{border-color:var(--y);background:#fff9d6;padding-right:4px}
+.people.guests li{border-color:var(--y);background:light-dark(#fff9d6,#3a3414);padding-right:4px}
 .people.guests form{display:contents}
 .gn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .gx{border:0;background:none;width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;color:var(--ink);flex:none}
