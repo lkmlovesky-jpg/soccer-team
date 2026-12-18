@@ -1421,7 +1421,7 @@ def rename_team():
 
 
 @bp.post("/team/crest")
-@perm_required("team")
+@perm_required("theme")
 def save_team_crest():
     """팀 엠블럼 이미지 올리기/지우기. 받은 파일은 512px PNG로 다시 그려 저장(원본 그대로 두지 않음)."""
     from io import BytesIO
