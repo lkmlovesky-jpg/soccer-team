@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-3"
+EMBLEM_VERSION = "emblem-5"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -486,9 +486,20 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
     big = _f("BlackHanSans-Regular.ttf", 120 if len(tag) <= 3 else 92)
     tw = d.textlength(tag, font=big)
-    _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
-    if crest is not None:  # 팀 엠블럼은 크게
-        emblem.draw(img, 668, 262, 196, crest)
+    if crest is not None:  # D-day와 큰 엠블럼을 같은 세로 중심선(CX)에 맞춤
+        cx = 668
+        size = 120
+        while True:  # 오른쪽 패널(약 240px) 안에 들어가게
+            l, t, r, bt = d.textbbox((0, 0), tag, font=big)
+            slant = (bt - t) * .2
+            if r - l + slant <= 236 or size <= 60:
+                break
+            size -= 6
+            big = _f("BlackHanSans-Regular.ttf", size)
+        _shear_text(img, (cx - (r - l + slant) / 2, 40), tag, big, p.badge_text, shadow="#00000033")
+        emblem.draw(img, cx, 40 + (bt - t) + 22 + 92, 184, crest)
+    else:
+        _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
     tx = 40
     if crest is not None:
         emblem.draw(img, 62, 46, 46, crest)

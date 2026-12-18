@@ -102,7 +102,7 @@ class Team(db.Model):
     target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
     skin = db.Column(db.String(12))     # 팀 테마 키 (themes.THEMES). 비면 기본
     color1 = db.Column(db.String(7))    # 팀 컬러 테마 주색 #rrggbb
-    mascot = db.Column(db.String(12))   # 엠블럼 12지 동물 키 (mascots.MASCOTS). 비면 팀 이름 첫 글자
+    mascot = db.Column(db.String(12))   # 고른 백호 엠블럼 키 (emblem.BAEKHO). 비면 기본 백호
     crest = db.Column(db.LargeBinary)   # 팀이 올린 엠블럼 (512px PNG로 다시 저장)
     crest_v = db.Column(db.String(12))  # 엠블럼 바뀔 때마다 새 값 (캐시 무효화)
 
