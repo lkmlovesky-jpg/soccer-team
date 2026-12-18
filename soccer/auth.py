@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 from functools import wraps
 from urllib.parse import urlencode, urlsplit
@@ -30,6 +31,8 @@ def login_required(f):
             if vote_url:
                 session["next"] = vote_url
             return redirect(url_for("auth.profile"))
+        if g.me.pending and request.endpoint != "auth.profile":
+            return render_template("pending.html", m=None)
         return f(*a, **k)
     return w
 
@@ -66,29 +69,46 @@ def login():
 
 @bp.get("/auth/kakao")
 def kakao():
+    session["kakao_state"] = state = secrets.token_urlsafe(24)  # 로그인 위조(CSRF) 방지
     q = urlencode({"client_id": app.config["KAKAO_REST_API_KEY"], "response_type": "code",
-                   "redirect_uri": app.config["KAKAO_REDIRECT_URI"]})
+                   "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "state": state})
     return redirect(f"{KAUTH}/oauth/authorize?{q}")
+
+
+def _login_failed(message):
+    flash(message)
+    return redirect(url_for("auth.login"))
 
 
 @bp.get("/auth/kakao/callback")
 def kakao_callback():
+    expected = session.pop("kakao_state", None)
+    state = request.args.get("state", "")
+    if not expected or not secrets.compare_digest(state, expected):
+        return _login_failed("로그인 요청이 만료됐어요. 다시 시도해 주세요.")
+    code = request.args.get("code")
+    if request.args.get("error") or not code:  # 사용자가 동의 화면에서 취소
+        return _login_failed("카카오 로그인을 취소했어요.")
     data = {"grant_type": "authorization_code", "client_id": app.config["KAKAO_REST_API_KEY"],
-            "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "code": request.args["code"]}
+            "redirect_uri": app.config["KAKAO_REDIRECT_URI"], "code": code}
     if app.config["KAKAO_CLIENT_SECRET"]:  # 콘솔에서 Client Secret 켰을 때만 전송
         data["client_secret"] = app.config["KAKAO_CLIENT_SECRET"]
-    tok = requests.post(f"{KAUTH}/oauth/token", data=data, timeout=5).json()
-    me = requests.get(f"{KAPI}/v2/user/me", timeout=5,
-                      headers={"Authorization": f"Bearer {tok['access_token']}"}).json()
-    kid = str(me["id"])
+    try:
+        tok = requests.post(f"{KAUTH}/oauth/token", data=data, timeout=5).json()
+        me = requests.get(f"{KAPI}/v2/user/me", timeout=5,
+                          headers={"Authorization": f"Bearer {tok['access_token']}"}).json()
+        kid = str(me["id"])
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return _login_failed("카카오 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")
     nick = me.get("kakao_account", {}).get("profile", {}).get("nickname", "팀원")
     m = Member.query.filter_by(kakao_id=kid).first()
-    if m and not m.is_active:
+    if m and not m.is_active and not m.pending:
         return "팀에서 나간 계정이에요. 구단주에게 문의하세요.", 403
     if not m:
         first = not Member.query.filter_by(is_guest=False).first()  # 첫 가입자 = 구단주
+        # 첫 가입자 외에는 운영진 승인 전까지 대기 (링크만으로 팀원이 되지 않게)
         m = Member(team_id=Team.query.first().id, kakao_id=kid, nickname=nick, position="MF",
-                   role="owner" if first else "member")
+                   role="owner" if first else "member", pending=not first, is_active=first)
         db.session.add(m)
         db.session.commit()
     return _sign_in(m)
@@ -135,6 +155,10 @@ def _update_profile(member):
 @login_required
 def profile():
     if request.method == "POST":
+        age = request.form.get("age", type=int)
+        if request.form.get("position") not in POSITIONS or age is None or not 10 <= age <= 80:
+            return render_template("profile.html", positions=POSITIONS,
+                                   error="기본 포지션과 나이(10~80세)를 확인해 주세요."), 400
         _update_profile(g.me)
         db.session.commit()
         return redirect(session.pop("next", None) or url_for("views.index"))

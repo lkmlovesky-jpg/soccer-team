@@ -607,6 +607,13 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 
 .standings-tabs{justify-self:start;width:max-content}
 .match-detail-link{color:inherit;text-decoration:underline;text-underline-offset:.16em}
+
+/* 가입 승인 */
+.join-notice{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:var(--ink);border-left:4px solid var(--r)}
+.join-actions{gap:6px;margin-left:auto}
+.pending-me{display:flex;gap:8px;align-items:center;justify-content:center}
+.wrap:has(> .login){align-content:start}
+
 /* 팀 테마 고르기 */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}

@@ -88,6 +88,19 @@ def _h2h(m):
     return r
 
 
+def _my_match(mid):
+    """내 팀 경기만 (다른 팀 경기 번호는 404)."""
+    return Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+
+
+def _max_attend(value):
+    """적정 인원(참석 기준): 11~30명. 넘어도 투표는 받고 용병 모집 기준으로만 씀."""
+    try:
+        return min(max(int(value), 11), 30)
+    except (TypeError, ValueError):
+        abort(400)
+
+
 def _today():
     return match_now().date()
 
@@ -182,7 +195,7 @@ def create_match():
     target = db.session.get(Team, g.me.team_id).target_attendance
     m = Match(team_id=g.me.team_id, place=f["place"], address=f.get("address") or None,
               date_time=datetime.fromisoformat(f.get("date_time") or f"{f['date']}T{f.get('time') or '08:00'}"),
-              formation=f.get("formation", "4-4-2"), max_attend=int(f.get("max_attend") or target),
+              formation=f.get("formation", "4-4-2"), max_attend=_max_attend(f.get("max_attend") or target),
               opponent=_opponent_name(g.me.team_id, f.get("opponent", "")))
     if f.get("lat") and f.get("lon"):  # 장소 검색에서 고른 좌표
         m.lat, m.lon = float(f["lat"]), float(f["lon"])
@@ -246,7 +259,7 @@ def fav_place():
 @perm_required("schedule")
 def delete_match(mid):
     """경기 삭제: 투표·스쿼드·기록·MVP와 이 경기에만 온 용병까지 같이 지움."""
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     gids = [a.member_id for a in Attendance.query.filter_by(match_id=mid) if a.member.is_guest]
     for M in (Attendance, QuarterAssignment, Goal, MvpVote):
         M.query.filter_by(match_id=mid).delete()
@@ -309,7 +322,7 @@ def settings(mid):
         address = None
         coordinates = weather.geocode(place_name)
         lat, lon = coordinates if coordinates else (None, None)
-    m.place, m.max_attend = place_name, int(f["max_attend"])
+    m.place, m.max_attend = place_name, _max_attend(f.get("max_attend"))
     m.date_time, m.address, m.lat, m.lon = when, address, lat, lon
     if "opponent" in f:
         m.opponent = _opponent_name(m.team_id, f["opponent"])
@@ -359,9 +372,16 @@ def match_cancellation(mid):
     return redirect(url_for("views.match", mid=mid))
 
 
+def _check_share_signature(mid):
+    from . import share_signature
+    if not compare_digest(request.args.get("s", ""), share_signature(mid)):
+        abort(404)
+
+
 @bp.get("/m/<int:mid>/card.png")
 def match_card(mid):
     """카톡 공유·링크 미리보기용 경기 카드 (로그인 불필요: 날짜·구장·인원만 표시)."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
@@ -377,6 +397,7 @@ def match_card(mid):
 @bp.get("/m/<int:mid>/mvp-vote.png")
 def mvp_vote_card(mid):
     """팀 테마가 있을 때 MVP 투표 링크 썸네일. 기본 테마면 기존 그림으로 보냄."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     t = db.session.get(Team, m.team_id)
     theme = card.team_share_theme(t)
@@ -392,7 +413,7 @@ def mvp_vote_card(mid):
 @bp.get("/m/<int:mid>")
 @login_required
 def match(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)
     keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0, late=a.note == "late")
@@ -400,7 +421,7 @@ def match(mid):
     att = sorted(attendees, key=lambda a: (position_order[a.member.position], a.member.nickname.casefold()))
     absent = Attendance.query.filter_by(match_id=mid, vote="absent").all()
     voted = {a.member_id for a in att} | {a.member_id for a in absent}
-    pending = [x for x in Member.query.filter_by(is_guest=False, is_active=True) if x.id not in voted and not x.status]
+    pending = [x for x in Member.query.filter_by(team_id=m.team_id, is_guest=False, is_active=True) if x.id not in voted and not x.status]
     mine = db.session.get(Attendance, (mid, g.me.id))
     dday = (m.date_time.date() - _today()).days
     if m.lat is None and 0 <= dday <= 15:  # 좌표 없는 예전 경기: 주소로 한 번 찾아 저장
@@ -430,7 +451,9 @@ def vote(mid):
     if request.form.get("schedule_revision", default=0, type=int) != m.schedule_revision:
         flash("경기 일정이 바뀌었어요. 새 일시와 장소를 확인하고 다시 투표해 주세요.")
         return redirect(url_for("views.match", mid=mid))
-    v = request.form["vote"]
+    v = request.form.get("vote")
+    if v not in ("attend", "absent", "leave"):
+        abort(400)
     mine = db.session.get(Attendance, (mid, g.me.id))
     if v == "leave":
         if not mine or mine.vote != "attend" or m.status == "done":
@@ -523,7 +546,8 @@ def add_guest(mid):
 @login_required
 def edit_guest(mid, gid):
     """용병 수정/빼기. 초대한 사람 또는 운영진만."""
-    gm = db.get_or_404(Member, gid)
+    _my_match(mid)
+    gm = Member.query.filter_by(id=gid, team_id=g.me.team_id).first_or_404()
     if not gm.is_guest or not g.me.can("schedule"):  # 용병 수정·삭제는 운영자만
         abort(403)
     f = request.form
@@ -544,7 +568,7 @@ def edit_guest(mid, gid):
 @bp.get("/m/<int:mid>/quarters")
 @login_required
 def quarters(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     att = _attendees(m)
     rows = QuarterAssignment.query.filter_by(match_id=mid).all()
     by_q = {q: {r.position_slot: r for r in rows if r.quarter == q} for q in range(1, 5)}
@@ -808,7 +832,7 @@ def clear_quarters(mid):
 @bp.post("/m/<int:mid>/publish")
 @perm_required("lineup")
 def publish(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     m.lineup_published = not m.lineup_published
     db.session.commit()
     return redirect(url_for("views.quarters", mid=mid))
@@ -1113,7 +1137,7 @@ def records():
 @bp.get("/m/<int:mid>/record")
 @login_required
 def record(mid):
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     att = _attendees(m)
     goals = Goal.query.filter_by(match_id=mid, deleted_at=None).order_by(Goal.quarter, Goal.minute, Goal.id).all()
     undo_goal = (Goal.query.filter_by(match_id=mid).filter(Goal.deleted_at.isnot(None))
@@ -1235,12 +1259,16 @@ def historical_attendance(mid):
 @bp.post("/m/<int:mid>/goal")
 @perm_required("lineup")
 def add_goal(mid):
-    if db.get_or_404(Match, mid).cancelled:
+    if _my_match(mid).cancelled:
         abort(409)
     f = request.form
     kind = f.get("kind", "goal")
-    gl = Goal(match_id=mid, quarter=int(f["quarter"]), kind=kind,
-              minute=int(f["minute"]) if f.get("minute") else None)
+    quarter = f.get("quarter", type=int)
+    minute = f.get("minute", type=int)
+    if kind not in ("goal", "own_goal", "conceded") or quarter not in (1, 2, 3, 4) \
+            or (f.get("minute") and (minute is None or not 0 <= minute <= 60)):
+        abort(400)
+    gl = Goal(match_id=mid, quarter=quarter, kind=kind, minute=minute)
     if kind in ("goal", "own_goal"):
         scorer = f.get("scorer_id")
         gl.scorer_guest = scorer == "guest"
@@ -1310,7 +1338,7 @@ def reopen_match(mid):
 @perm_required("lineup")
 def mvp_ctl(mid, act):
     """운영자: MVP 투표 마감(close) / 재개(open)."""
-    m = db.get_or_404(Match, mid)
+    m = _my_match(mid)
     if act in ("close", "open") and m.status == "done":
         m.mvp_state = "closed" if act == "close" else "open"
         db.session.commit()
@@ -1344,7 +1372,8 @@ def _mvp_results(goals, attendees):
 
 @bp.get("/m/<int:mid>/mvp.png")
 def mvp_card(mid):
-    """카톡 공유용 MVP 결과 카드 (로그인 불필요)."""
+    """카톡 공유용 MVP 결과 카드 (로그인 불필요, 서명된 주소만)."""
+    _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     if m.cancelled or m.status != "done" or m.mvp_open():
         abort(404)
@@ -1499,10 +1528,30 @@ def team_page():
     order = {"owner": 0, "coach": 1, "treasurer": 2, "member": 3}
     ms = sorted(Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=True),
                 key=lambda x: (x.id != g.me.id, order.get(x.role, 9), x.nickname))
-    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False, deleted_at=None).all()
+    gone = Member.query.filter_by(team_id=g.me.team_id, is_guest=False, is_active=False, pending=False,
+                                  deleted_at=None).all()
     if g.me.can("team") and gone and "member_delete_token" not in session:
         session["member_delete_token"] = token_hex(32)
     return render_template("team.html", members=ms, gone=gone, roles=ROLES, STATUSES=STATUSES, m=None, tab="team")
+
+
+@bp.post("/team/members/<int:member_id>/approval")
+@perm_required("schedule")
+def member_approval(member_id):
+    """가입 신청 승인/거절 (운영진)."""
+    x = Member.query.filter_by(id=member_id, team_id=g.me.team_id, is_guest=False, pending=True,
+                               deleted_at=None).with_for_update().first_or_404()
+    action = request.form.get("action")
+    if action == "approve":
+        x.pending, x.is_active = False, True
+        flash(f"{x.nickname}님의 가입을 승인했어요.")
+    elif action == "reject":
+        flash(f"{x.nickname}님의 가입 신청을 거절했어요.")
+        db.session.delete(x)
+    else:
+        abort(400)
+    db.session.commit()
+    return redirect(url_for("views.team_page"))
 
 
 @bp.post("/team/match-settings")
@@ -1510,12 +1559,12 @@ def team_page():
 def save_team_match_settings():
     target_attendance = request.form.get("target_attendance", type=int)
     if target_attendance is None or not 11 <= target_attendance <= 30:
-        flash("경기당 적정 인원은 11~30명으로 입력해 주세요.")
+        flash("기본 참석 정원은 11~30명으로 입력해 주세요.")
     else:
         team = db.get_or_404(Team, g.me.team_id)
         team.target_attendance = target_attendance
         db.session.commit()
-        flash("경기당 적정 인원을 저장했어요.")
+        flash("기본 참석 정원을 저장했어요.")
     return redirect(url_for("views.team_page", _anchor="team-match-settings"))
 
 

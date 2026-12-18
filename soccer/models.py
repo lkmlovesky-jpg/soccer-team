@@ -130,6 +130,7 @@ class Member(db.Model):
     position2 = db.Column(db.String(2))  # 선호 포지션 2·3순위 (선택)
     position3 = db.Column(db.String(2))
     foot = db.Column(db.String(1))  # 주발 L(왼발) / R(오른발) / B(양발)
+    pending = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)  # 가입 승인 대기
     status = db.Column(db.String(10))  # 운영자만 보는 상태: None 활동 / away 장기불참 / injured 부상
 
     @property
