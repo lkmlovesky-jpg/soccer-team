@@ -18,7 +18,7 @@ from .auth import login_required, perm_required
 from .formations import FORMATIONS, GROUP, place, target
 from .models import (db, Attendance, DuesHistory, DuesPayment, FavPlace, Goal, Match, Member, MvpVote,
                      OpponentProfile, QuarterAssignment, Team, TeamBallot, POSITIONS, ROLES, NOTES, STATUSES, match_now)
-from . import card
+from . import card, emblem
 from .polls import active_poll_notices
 
 bp = Blueprint("views", __name__)

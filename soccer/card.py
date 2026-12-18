@@ -8,7 +8,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 from . import emblem
 
-EMBLEM_VERSION = "emblem-2"
+EMBLEM_VERSION = "emblem-3"
 
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
@@ -487,11 +487,8 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     big = _f("BlackHanSans-Regular.ttf", 120 if len(tag) <= 3 else 92)
     tw = d.textlength(tag, font=big)
     _shear_text(img, (770 - tw - 30, 40), tag, big, p.badge_text, shadow="#00000033")
-    if crest is not None and getattr(crest, "crest_png", None):  # 올린 엠블럼은 크게, 테두리 없이
+    if crest is not None:  # 팀 엠블럼은 크게
         emblem.draw(img, 668, 262, 196, crest)
-    elif crest is not None:
-        d.ellipse((598, 190, 762, 354), fill=p.bg, outline=p.text, width=5)
-        emblem.draw(img, 680, 268, 132, crest)
     tx = 40
     if crest is not None:
         emblem.draw(img, 62, 46, 46, crest)

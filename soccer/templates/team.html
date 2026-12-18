@@ -13,14 +13,6 @@
       <label class="tpick"><input type="radio" name="skin" value="{{ key }}" {{ 'checked' if (team.skin or '') == key }}><i class="sw sw-{{ key or 'base' }}" aria-hidden="true"></i><b>{{ name }}</b></label>
     {% endfor %}
     </fieldset>
-    <b class="small">엠블럼</b>
-    {% if team.crest_v %}<p class="muted small">올린 엠블럼 이미지를 쓰는 중이에요. 아래 동물·글자는 이미지를 지우면 쓰여요.</p>{% endif %}
-    <fieldset class="mgrid"><legend class="sr">엠블럼</legend>
-      <label class="mpick"><input type="radio" name="mascot" value="" {{ 'checked' if not team.mascot }}>{{ emblem(mascot_preview(team, '')) }}<span>글자</span></label>
-    {% for key, name in MASCOTS %}
-      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if team.mascot == key }}>{{ emblem(mascot_preview(team, key)) }}<span>{{ name }}</span></label>
-    {% endfor %}
-    </fieldset>
     <div class="tcol">
       <b class="small">유니폼 색</b>
       <div class="pres">
@@ -30,6 +22,14 @@
       </div>
       <div class="row tcolors"><label class="cpick">주색 <input type="color" name="color1" value="{{ c1 }}"></label><label class="cpick">보조색 <input type="color" name="color2" value="{{ c2 }}"></label></div>
     </div>
+    <b class="small">엠블럼</b>
+    {% if team.crest_v %}<p class="muted small">올린 이미지를 쓰는 중이에요. 아래에서 고르려면 먼저 이미지를 지워 주세요.</p>{% endif %}
+    <fieldset class="mgrid"><legend class="sr">엠블럼</legend>
+      <label class="mpick"><input type="radio" name="mascot" value="" {{ 'checked' if not team.mascot }}>{{ emblem(emblem_preview(team, '')) }}<span>백호</span></label>
+    {% for key, name in MASCOTS %}
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if team.mascot == key }}>{{ emblem(emblem_preview(team, key)) }}<span>{{ name }}</span></label>
+    {% endfor %}
+    </fieldset>
     <button class="btn">테마 저장</button>
   </form>
   <form class="form crest-form" method="post" action="{{ url_for('views.save_team_crest') }}" enctype="multipart/form-data">
