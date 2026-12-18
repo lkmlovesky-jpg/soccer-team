@@ -80,10 +80,10 @@
   <summary>운영 설정</summary>
   <div class="team-admin-actions">
   <details id="team-match-settings">
-  <summary>경기 설정 · 참석 정원 {{ team.target_attendance }}명</summary>
+  <summary>경기 설정 · 적정 {{ team.target_attendance }}명</summary>
   <form class="form" method="post" action="{{ url_for('views.save_team_match_settings') }}">
-    <label for="target-attendance">기본 참석 정원</label>
-    <p class="muted small" id="target-attendance-help">새 경기의 참석 정원으로 쓰이고, 참석 현황에 이 인원까지 남은 수를 보여줘요. 경기마다 다르게 하려면 경기 수정에서 바꿔요.</p>
+    <label for="target-attendance">경기당 적정 인원</label>
+    <p class="muted small" id="target-attendance-help">참석 현황에 이 인원까지 남은 수를 보여줘요. 모자라면 용병을 모집하세요. 이 인원을 넘어도 참석할 수 있어요.</p>
     <input id="target-attendance" name="target_attendance" type="number" min="11" max="30" value="{{ team.target_attendance }}" aria-describedby="target-attendance-help" required>
     <button class="btn">저장</button>
   </form>
