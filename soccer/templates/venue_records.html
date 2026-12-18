@@ -7,7 +7,9 @@
 {% if venue is defined %}
 <a class="record-back" href="{{ url_for('views.venue_records') }}">‹ 경기장별 전적</a>
 <section class="card result-card">
-  <h1>{{ venue.place }}</h1>
+  <div class="row between"><h1>{{ venue.place }}</h1>
+    {% if g.me.can('schedule') %}<button type="button" class="btn ghost sm" data-open="edit-venue">경기장 정보 수정</button>{% endif %}
+  </div>
   {% if venue.address %}<p class="muted small">{{ venue.address }}</p>{% endif %}
   {% if located %}
   <a class="record-back" href="https://map.kakao.com/link/map/{{ venue.place|urlencode }},{{ located.lat }},{{ located.lon }}" target="_blank" rel="noopener">지도에서 위치 확인 ›</a>
@@ -21,6 +23,23 @@
   </div>
   <div class="row between opponent-total"><b>{{ totals.rows|length }}경기</b><span class="muted">득점 {{ totals.ours }} · 실점 {{ totals.theirs }}</span></div>
 </section>
+{% if g.me.can('schedule') %}
+<dialog class="sheet opponent-picker" id="edit-venue" aria-labelledby="edit-venue-title">
+  <div class="row between"><h2 id="edit-venue-title">경기장 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+  <form class="form" method="post" action="{{ url_for('views.edit_venue', mid=venue.id) }}" data-venue-edit="{{ url_for('views.venue_location', mid=venue.id) }}">
+    <label for="venue-edit-name">경기장 이름</label>
+    <input id="venue-edit-name" name="name" value="{{ venue.place }}" maxlength="100" required>
+    <label for="venue-edit-address">주소</label>
+    <input id="venue-edit-address" name="address" value="{{ venue.address or '' }}" maxlength="200" required>
+    <input type="hidden" name="location_token">
+    <button type="button" class="btn ghost sm" data-venue-check>지도에서 주소 찾기</button>
+    <a class="record-back" data-venue-map target="_blank" rel="noopener" hidden>지도에서 위치 확인 ›</a>
+    <label data-venue-confirm-map hidden><input type="checkbox"> 지도에서 경기장 위치를 확인했어요</label>
+    <p class="muted small" role="status"></p>
+    <button class="btn" disabled>저장</button>
+  </form>
+</dialog>
+{% endif %}
 <h2 class="sec">지난 경기</h2>
 {% for row in totals.rows %}
 {% if loop.first or row.match.date_time.year != loop.previtem.match.date_time.year or row.match.date_time.month != loop.previtem.match.date_time.month %}

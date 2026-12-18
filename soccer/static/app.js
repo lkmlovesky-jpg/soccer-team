@@ -882,6 +882,53 @@
     });
     preview();
   }
+  $$("[data-venue-edit]").forEach(form => {
+    const {address, location_token: token} = form.elements;
+    const check = $("[data-venue-check]", form);
+    const map = $("[data-venue-map]", form);
+    const confirmation = $("[data-venue-confirm-map]", form);
+    const confirmed = $("input", confirmation);
+    const status = $("[role=status]", form);
+    const save = $('button:not([type])', form);
+    let candidate = "";
+    const reset = () => {
+      candidate = token.value = "";
+      confirmed.checked = false;
+      map.hidden = confirmation.hidden = save.disabled = true;
+      status.textContent = "";
+    };
+    address.addEventListener("input", reset);
+    check.onclick = async () => {
+      reset();
+      const value = address.value.trim();
+      if (!value) {
+        status.textContent = "주소를 입력해 주세요.";
+        address.focus();
+        return;
+      }
+      check.disabled = true;
+      status.textContent = "지도에서 주소를 찾고 있어요.";
+      try {
+        const response = await fetch(form.dataset.venueEdit, {method: "POST", body: new URLSearchParams({address: value})});
+        const result = await response.json();
+        if (address.value.trim() !== value) return;
+        if (!response.ok) throw new Error(result.error);
+        candidate = result.token;
+        map.href = result.map_url;
+        map.hidden = false;
+        status.textContent = "지도에서 위치를 확인해 주세요.";
+      } catch (error) {
+        if (address.value.trim() === value) status.textContent = error.message || "주소를 확인하지 못했어요.";
+      } finally {
+        check.disabled = false;
+      }
+    };
+    map.addEventListener("click", () => { confirmation.hidden = false; });
+    confirmed.addEventListener("change", () => {
+      token.value = confirmed.checked ? candidate : "";
+      save.disabled = !token.value;
+    });
+  });
   $$("[data-venue-history]").forEach(control => {
     const form = control.closest("form");
     const picker = $("dialog", control);
