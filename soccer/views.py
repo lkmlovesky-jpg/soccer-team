@@ -862,25 +862,65 @@ def _opponent_records(team_id):
         Match.team_id == team_id, Match.status == "done", Match.cancelled.is_(False),
         Match.opponent.isnot(None)
     ).order_by(Match.date_time.desc(), Match.id.desc()).all()
-    scores = _record_scores([match.id for match in matches])
-    teams = {}
+    grouped = {}
     for match in matches:
         key = _opponent_key(match.opponent)
-        if not key:
-            continue
-        profile = profiles.get(key)
-        name = profile.name if profile else match.opponent.strip()
-        team = teams.setdefault(_opponent_key(name), dict(
-            name=name, notes=profile.notes if profile else "", wins=0, draws=0, losses=0,
-            ours=0, theirs=0, rows=[]
-        ))
-        ours, theirs = scores.get(match.id, (0, 0))
-        team["rows"].append(dict(match=match, ours=ours, theirs=theirs, result=_result(ours, theirs)))
-        team["ours"] += ours
-        team["theirs"] += theirs
-        team["wins" if ours > theirs else "draws" if ours == theirs else "losses"] += 1
-    return teams
+        if key:
+            profile = profiles.get(key)
+            name = profile.name if profile else match.opponent.strip()
+            _, rows = grouped.setdefault(_opponent_key(name), (dict(name=name, notes=profile.notes if profile else ""), []))
+            rows.append(match)
+    scores = _record_scores([match.id for match in matches])
+    return {key: dict(team, **_standings(rows, scores)) for key, (team, rows) in grouped.items()}
 
+
+def _standings(matches, scores):
+    totals = dict(wins=0, draws=0, losses=0, ours=0, theirs=0, rows=[])
+    for match in matches:
+        ours, theirs = scores.get(match.id, (0, 0))
+        totals["rows"].append(dict(match=match, ours=ours, theirs=theirs, result=_result(ours, theirs)))
+        totals["ours"] += ours
+        totals["theirs"] += theirs
+        totals["wins" if ours > theirs else "draws" if ours == theirs else "losses"] += 1
+    return totals
+
+
+def _venue_key(match):
+    return _opponent_key(match.place), _opponent_key(match.address)
+
+
+def _venue_matches(team_id):
+    return Match.query.filter_by(team_id=team_id, status="done", cancelled=False).order_by(
+        Match.date_time.desc(), Match.id.desc()
+    ).all()
+
+
+@bp.get("/records/venues")
+@login_required
+def venue_records():
+    matches = _venue_matches(g.me.team_id)
+    scores = _record_scores([match.id for match in matches])
+    groups = {}
+    for match in matches:
+        if match.place.strip():
+            groups.setdefault(_venue_key(match), []).append(match)
+    query = request.args.get("q", "").strip()[:200]
+    key = _opponent_key(query)
+    venues = [dict(venue=rows[0], **_standings(rows, scores))
+              for pair, rows in groups.items() if key in pair[0] or key in pair[1]]
+    return render_template("venue_records.html", venues=venues, query=query, tab="record")
+
+
+@bp.get("/records/venues/<int:mid>")
+@login_required
+def venue_detail(mid):
+    venue = Match.query.filter_by(id=mid, team_id=g.me.team_id).first_or_404()
+    key = _venue_key(venue)
+    matches = [match for match in _venue_matches(venue.team_id) if _venue_key(match) == key]
+    scores = _record_scores([match.id for match in matches])
+    located = next((match for match in [venue, *matches] if match.lat is not None and match.lon is not None), None)
+    return render_template("venue_records.html", venue=venue, totals=_standings(matches, scores),
+                           located=located, tab="record")
 
 @bp.get("/records/opponents")
 @login_required
@@ -911,7 +951,16 @@ def opponent_detail():
     teams = _opponent_records(team_id)
     opponent = teams.get(key)
     if opponent is None:
-        abort(404)
+        if request.method == "POST":
+            abort(404)
+        upcoming = next((match for match in Match.query.filter(Match.team_id == team_id,
+                         Match.cancelled.is_(False), Match.opponent.isnot(None))
+                         if _opponent_key(match.opponent) == requested), None)
+        if not upcoming and profile is None:
+            abort(404)
+        opponent = dict(name=profile.name if profile else upcoming.opponent.strip(),
+                        notes=profile.notes if profile else "", **_standings([], {}))
+        can_edit = False
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         notes = request.form.get("notes", "").strip()

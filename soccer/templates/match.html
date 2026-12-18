@@ -25,12 +25,12 @@
 <section class="card hero {{ 'wx' if w }}">
   <div class="row between"><p class="label">이번 경기</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '지난 경기') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
-  <h2 class="place">{{ m.place }}</h2>
+  <h2 class="place"><a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a></h2>
   {% if m.opponent %}
   <div class="matchup">
     <div class="matchup-sticker">
       <span class="matchup-vs" aria-hidden="true">VS</span>
-      <div><b class="matchup-name"><span class="sr-only">상대팀 </span>{{ m.opponent }}</b>
+      <div><b class="matchup-name"><a class="match-detail-link" href="{{ url_for('views.opponent_detail', name=m.opponent) }}"><span class="sr-only">상대팀 </span>{{ m.opponent }} <span aria-hidden="true">›</span></a></b>
         <span class="matchup-record">{% if h2h and (h2h.w + h2h.d + h2h.l) %}{{ h2h.w }}승 {{ h2h.d }}무 {{ h2h.l }}패{% else %}첫 대결{% endif %}</span>
       </div>
     </div>
