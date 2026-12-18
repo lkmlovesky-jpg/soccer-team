@@ -1188,6 +1188,24 @@
     if (/^#q[1-4]$/.test(location.hash)) show("board");
   }
 
+  // 팀 테마: 고르는 즉시 내 화면에서 미리 보기 (저장해야 팀 전체에 적용)
+  const ts = document.querySelector(".theme-set form");
+  if (ts) {
+    const root = document.documentElement;
+    const c1 = ts.elements.color1, c2 = ts.elements.color2;
+    const paint = () => {
+      const k = (ts.querySelector("input[name=skin]:checked") || {}).value || "";
+      if (k) root.dataset.skin = k; else delete root.dataset.skin;
+      root.style.setProperty("--tc1", c1.value);
+      root.style.setProperty("--tc2", c2.value);
+    };
+    ts.addEventListener("change", paint);
+    ts.addEventListener("input", e => { if (e.target.type === "color") paint(); });
+    ts.querySelectorAll(".pre").forEach(b => b.addEventListener("click", () => {
+      c1.value = b.dataset.c1; c2.value = b.dataset.c2; paint();
+    }));
+  }
+
   // 저장(POST) 후 같은 화면으로 돌아오면 보던 위치 그대로 (맨 위로 튀지 않게)
   const SK = "scroll:" + location.pathname;
   try {

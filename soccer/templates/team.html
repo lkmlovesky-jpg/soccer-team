@@ -2,6 +2,30 @@
 {% from "_team_tabs.html" import team_tabs %}
 {% block body %}
 {{ team_tabs('members') }}
+{% if g.me.can('team') %}
+{% set c1 = team.color1 or COLOR_PRESETS[0][0] %}{% set c2 = team.color2 or COLOR_PRESETS[0][1] %}
+<details class="card more theme-set" id="team-theme">
+  <summary>팀 테마 · {{ (THEMES|selectattr(0, 'equalto', team.skin or '')|first)[1] }}</summary>
+  <form class="form" method="post" action="{{ url_for('views.save_team_theme') }}">
+    <p class="muted small">고르면 팀원 화면까지 바로 바뀌어요. 저장 전에는 내 화면에서만 미리 보여요. 밝은 테마는 폰이 다크 모드면 기본 다크 화면으로 보여요.</p>
+    <fieldset class="tgrid"><legend class="sr">테마</legend>
+    {% for key, name, _ in THEMES %}
+      <label class="tpick"><input type="radio" name="skin" value="{{ key }}" {{ 'checked' if (team.skin or '') == key }}><i class="sw sw-{{ key or 'base' }}" aria-hidden="true"></i><b>{{ name }}</b></label>
+    {% endfor %}
+    </fieldset>
+    <div class="tcol">
+      <b class="small">유니폼 색</b>
+      <div class="pres">
+      {% for a, b, n in COLOR_PRESETS %}
+        <button type="button" class="pre" data-c1="{{ a }}" data-c2="{{ b }}"><i style="background:linear-gradient(135deg,{{ a }} 0 55%,{{ b }} 55%)" aria-hidden="true"></i><span>{{ n }}</span></button>
+      {% endfor %}
+      </div>
+      <div class="row tcolors"><label class="cpick">주색 <input type="color" name="color1" value="{{ c1 }}"></label><label class="cpick">보조색 <input type="color" name="color2" value="{{ c2 }}"></label></div>
+    </div>
+    <button class="btn">테마 저장</button>
+  </form>
+</details>
+{% endif %}
 {% if g.me.can('schedule') %}
 <details class="card more">
   <summary>역할별 권한</summary>
