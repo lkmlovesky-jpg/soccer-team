@@ -92,7 +92,7 @@ def test_start_after_match_day_stays_open_until_closed(app):
 def test_mom_headline_rotates_per_match():
     from types import SimpleNamespace
     from soccer.card import MOM_HEADLINES, mom_headline
-    assert len(MOM_HEADLINES) == 10
-    seen = {mom_headline(SimpleNamespace(id=i)) for i in range(10)}
-    assert len(seen) == 10
+    assert len(MOM_HEADLINES) == 30
+    seen = {mom_headline(SimpleNamespace(id=i)) for i in range(30)}
+    assert len(seen) == 30
     assert mom_headline(SimpleNamespace(id=3)) == mom_headline(SimpleNamespace(id=3))
