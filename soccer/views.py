@@ -1168,14 +1168,12 @@ def record(mid):
     mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() else None
     mvp_version = None
     mvp_roster_height = 0
-    mvp_result_height = 0
     mvp_recap_height = 0
-    if mvp_preview:
+    if not m.cancelled and m.status == "done":  # 결과·명단 공유는 MVP 투표와 상관없이
         details = _mvp_results(goals, att)
         roster = _mvp_roster(att)
         mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
-        mvp_result_height = card.match_share_height(details[0], roster)
         mvp_recap_height = card.result_recap_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
@@ -1186,7 +1184,7 @@ def record(mid):
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
-                           mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
+                           mvp_roster_height=mvp_roster_height,
                            mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
                            venue_history=_venue_history(m.team_id) if m.status == "done" and m.team_id == g.me.team_id
                            and g.me.can("schedule") else (),
@@ -1314,9 +1312,11 @@ def finish(mid):
         abort(409)
     was_done = m.status == "done"
     m.status = "done"
+    if not was_done and m.mvp_state is None:
+        m.mvp_state = "ready"  # 결과부터 공유하고, MVP 투표는 운영자가 따로 연다
     db.session.commit()
     mvp_open = m.mvp_open()
-    next_url = url_for("views.record", mid=mid, _anchor="share" if mvp_open else "mvp")
+    next_url = url_for("views.record", mid=mid, _anchor="share" if mvp_open else "result-share" if m.mvp_state == "ready" else "mvp")
     if request.accept_mimetypes.best == "application/json":
         return jsonify(next_url=next_url, share_vote=not was_done and mvp_open)
     return redirect(next_url)
@@ -1337,8 +1337,13 @@ def reopen_match(mid):
 @bp.post("/m/<int:mid>/mvp/<act>")
 @perm_required("lineup")
 def mvp_ctl(mid, act):
-    """운영자: MVP 투표 마감(close) / 재개(open)."""
+    """운영자: MVP 투표 열기(start) / 마감(close) / 재개(open)."""
     m = _my_match(mid)
+    if act == "start" and m.status == "done" and m.mvp_state == "ready":
+        # 경기 당일이면 원래대로 밤 12시 자동 마감, 다음 날 이후 열면 운영자가 마감할 때까지
+        m.mvp_state = None if match_now() <= m.mvp_deadline() else "open"
+        db.session.commit()
+        return redirect(url_for("views.record", mid=mid) + "#share")
     if act in ("close", "open") and m.status == "done":
         m.mvp_state = "closed" if act == "close" else "open"
         db.session.commit()
@@ -1375,8 +1380,9 @@ def mvp_card(mid):
     """카톡 공유용 MVP 결과 카드 (로그인 불필요, 서명된 주소만)."""
     _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
-    if m.cancelled or m.status != "done" or m.mvp_open():
-        abort(404)
+    recap_or_roster = request.args.get("recap") == "1" or request.args.get("roster") == "1"
+    if m.cancelled or m.status != "done" or (m.mvp_open() and not recap_or_roster):
+        abort(404)  # 결과·명단 그림은 MVP 투표 중에도 공유 가능
     attendees = _attendees(m)
     if request.args.get("roster") == "1":
         png = card.render_mvp_roster(_mvp_roster(attendees), card.mvp_card_variant(m))
@@ -1385,11 +1391,7 @@ def mvp_card(mid):
         gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
         quarters, participants = _mvp_results(gs, attendees)
         team_name = t.name if t else ""
-        if request.args.get("combined") == "1":
-            us = sum(1 for e in gs if e.kind == "goal")
-            png = card.render_match_share(m, team_name, _mvp_podium(_mvp_tally(mid)),
-                                          us, len(gs) - us, quarters, _mvp_roster(attendees))
-        elif request.args.get("quarters") == "1":
+        if request.args.get("quarters") == "1":
             png = card.render_quarter_share(m, team_name, quarters)
         elif request.args.get("recap") == "1":
             us = sum(1 for e in gs if e.kind == "goal")

@@ -811,39 +811,3 @@ def render_mvp_roster(roster, variant, *, height=None):
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
-
-
-MATCH_SHARE_PANEL_WIDTH = 392
-MATCH_SHARE_GAP = 16
-
-
-def match_share_panel_height(quarters, roster):
-    return max(quarter_share_height(quarters) + 24, mvp_roster_height(roster))
-
-
-def match_share_height(quarters, roster):
-    return MVP_SHARE_HEIGHT + MATCH_SHARE_GAP + round(
-        match_share_panel_height(quarters, roster) * MATCH_SHARE_PANEL_WIDTH / 800
-    )
-
-
-def render_match_share(match, team, podium, ours, theirs, quarters, roster):
-    variant = mvp_card_variant(match)
-    theme = variant if isinstance(variant, ShareTheme) else SHARE_THEMES[variant]
-    panel_height = match_share_panel_height(quarters, roster)
-    height = match_share_height(quarters, roster)
-    image = Image.new("RGB", (800, height), theme.background)
-    lower_y = MVP_SHARE_HEIGHT + MATCH_SHARE_GAP
-    panels = (
-        (render_mvp_summary(match, team, podium, ours, theirs), 0, 0),
-        (render_quarter_share(match, team, quarters, height=panel_height), 0, lower_y),
-        (render_mvp_roster(roster, variant, height=panel_height), MATCH_SHARE_PANEL_WIDTH + MATCH_SHARE_GAP, lower_y),
-    )
-    for png, x, y in panels:
-        with Image.open(io.BytesIO(png)) as panel:
-            if y:
-                panel = panel.resize((MATCH_SHARE_PANEL_WIDTH, height - y), Image.Resampling.LANCZOS)
-            image.paste(panel, (x, y))
-    buf = io.BytesIO()
-    image.save(buf, "PNG", optimize=True)
-    return buf.getvalue()

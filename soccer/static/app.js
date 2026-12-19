@@ -1267,3 +1267,11 @@
     addEventListener("resize", mark);
   }
 }
+{
+  // 경기 종료 직후: 경기 결과 공유 미리보기를 바로 띄움
+  const resultShare = document.getElementById("result-share-preview");
+  if (location.hash === "#result-share" && resultShare?.showModal) {
+    history.replaceState(history.state, "", location.pathname + location.search + "#mvp");
+    resultShare.showModal();
+  }
+}
