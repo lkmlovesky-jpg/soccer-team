@@ -52,7 +52,7 @@ class ShareTheme:
     line: str
     muted: str
     steps: tuple
-    pop: str = ""  # 썸네일 강조 글자("누구?") 색. 비면 accent
+    pop: str = ""  # 썸네일 강조 글자("하드캐리한 사람?") 색. 비면 accent
 
 
 SHARE_THEMES = (
@@ -371,9 +371,9 @@ def render_mvp_vote(match, team_name, theme, crest=None):
         emblem.draw(image, 72, 56, 52, crest)
         tx = 108
     d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
-    t1 = _fit(d, "오늘의 MOM은", display, 64, 420)
-    d.text((48, 96), "오늘의 MOM은", font=t1, fill=theme.text, anchor="lt")
-    d.text((48, 168), "누구?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
+    t1 = _fit(d, "하드캐리한 사람?", display, 64, 420)
+    d.text((48, 96), "오늘 경기", font=t1, fill=theme.text, anchor="lt")
+    d.text((48, 168), "하드캐리한 사람?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
@@ -381,7 +381,7 @@ def render_mvp_vote(match, team_name, theme, crest=None):
     d.text((48, 300), "경기에 참석한 팀원은 투표해 주세요", font=body, fill=theme.muted, anchor="lt")
     d.ellipse((480, 60, 760, 340), fill=theme.panel, outline=theme.line, width=2)
     _draw_mvp_trophy(image, 620, 205, theme, theme, scale=2.6)
-    label = "투표하기 ›"
+    label = "MOM 투표하기 ›"
     tf = _f(display, 26)
     tw = d.textlength(label, font=tf)
     d.rounded_rectangle((48, 338, 48 + tw + 36, 378), radius=20, fill=theme.accent)
