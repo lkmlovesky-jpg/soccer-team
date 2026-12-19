@@ -201,6 +201,7 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .record-ticket .side strong{font-size:20px;font-variant-numeric:tabular-nums}
 .result-card{gap:14px}
 .result-card p{margin:0}
+.result-badge,.dd.result-badge{font:700 12px/1.2 "Noto Sans KR",sans-serif;letter-spacing:0}
 .result-badge{border-radius:999px;padding:4px 10px;background:var(--line);color:var(--ink);font-weight:700;font-size:12px}
 .result-badge.won{background:var(--g2);color:var(--action)}
 .result-badge.lost{background:light-dark(#fce8e3,#41251e);color:var(--r)}
