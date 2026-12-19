@@ -100,6 +100,7 @@ class Team(db.Model):
     name = db.Column(db.String(50), nullable=False)
     next_mvp_vote_card = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
     target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
+    annual_dues = db.Column(db.Integer, default=200000, server_default=db.text("200000"), nullable=False)
     skin = db.Column(db.String(12))     # 팀 테마 키 (themes.THEMES). 비면 기본
     color1 = db.Column(db.String(7))    # 팀 컬러 테마 주색 #rrggbb
     mascot = db.Column(db.String(12))   # 고른 백호 엠블럼 키 (emblem.BAEKHO). 비면 기본 백호

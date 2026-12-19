@@ -40,7 +40,7 @@
 <body>
 <header class="top">
   <div class="top-bar">
-  <div class="team">{% if m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
+  <div class="team">{% if m and tab == 'record' %}<a href="{{ url_for('views.records') }}" class="back" aria-label="경기 기록 목록으로">‹</a>{% elif m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
   {% if g.me and g.me.is_admin %}
   <details class="screen-switch">
     <summary class="mylink{{ '' if session.as_member else ' is-operator' }}">{{ '팀원으로 보는 중' if session.as_member else '운영자 모드' }}</summary>
@@ -48,10 +48,9 @@
   </details>
   {% elif g.me %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
   </div>
-  {% if m and tab not in ['vote', 'record'] %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
+  {% if m and tab != 'vote' %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
-  {% if join_requests and request.endpoint != 'views.team_page' %}<a class="card join-notice" href="{{ url_for('views.team_page', _anchor='join-requests') }}"><b>가입 신청 {{ join_requests|length }}명</b><span class="muted small">승인을 기다려요 ›</span></a>{% endif %}
   {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
@@ -64,7 +63,7 @@
   <a href="{{ vote_url }}" {% if tab=='vote' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg></b>투표</a>
   {% if tm and g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.6"/><path d="M9 3.5v3h6v-3M9 20.5v-3h6v3"/></svg></b>스쿼드</a>{% endif %}
   <a href="{{ url_for('views.records') }}" {% if tab=='record' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V9M10 20V5M15 20v-8M20 20V8"/></svg></b>기록</a>
-  <a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.1c2.3-.3 4.2 1.2 4.7 4.4"/></svg></b>팀</a>
+  <a href="{{ url_for('views.team_page') }}" {% if tab=='team' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.1c2.3-.3 4.2 1.2 4.7 4.4"/></svg>{% if join_requests %}<i class="tab-badge">{{ join_requests|length }}</i>{% endif %}</b>팀{% if join_requests %}<span class="sr-only"> (가입 신청 {{ join_requests|length }}명)</span>{% endif %}</a>
 </nav>
 {% endif %}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
