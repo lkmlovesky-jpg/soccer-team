@@ -55,3 +55,25 @@ def test_annual_dues_amount_setting(app):
 def test_record_header_back_to_records(app):
     page = _client(app, 1).get("/m/1/record").get_data(as_text=True)
     assert 'aria-label="경기 기록 목록으로"' in page and 'class="when"' in page
+
+
+def test_record_entry_live_bar_and_undo(app):
+    from soccer.models import Goal
+    owner = _client(app, 1)
+    with app.app_context():
+        team = Team.query.first()
+        live = Match(team_id=team.id, date_time=match_now() - timedelta(minutes=35), place="구장", status="assigned")
+        db.session.add(live)
+        db.session.commit()
+        mid = live.id
+    page = owner.get(f"/m/{mid}/record").get_data(as_text=True)
+    assert 'id="live-score"' in page and 'aria-selected="true" tabindex="0"\n    data-q="2"' in page  # 35분 → 2쿼터
+    r = owner.post(f"/m/{mid}/goal", data={"kind": "conceded", "quarter": 2})
+    assert f"added=" in r.headers["Location"]
+    page = owner.get(r.headers["Location"]).get_data(as_text=True)
+    assert "data-undo-toast" in page and "2Q 실점 기록했어요" in page
+    with app.app_context():
+        gid = Goal.query.filter_by(match_id=mid).one().id
+    owner.post(f"/m/{mid}/goal/{gid}/delete")
+    with app.app_context():
+        assert Goal.query.filter_by(match_id=mid, deleted_at=None).count() == 0

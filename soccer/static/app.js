@@ -185,6 +185,11 @@
           $("#record-event-quarter", tools).textContent = q + "쿼터 기록";
           $("#record-add-event", tools).dataset.open = "record-event-" + q;
         }
+        const live = $("#live-score");
+        if (live) {
+          $("[data-live-add]", live).dataset.open = "record-event-" + q;
+          $("[data-live-quarter]", live).value = q;
+        }
       }
     }
   };
@@ -718,6 +723,8 @@
       const k = kind(), s = scorer();
       $(".f-scorer", f).hidden = k === "conceded";
       $(".f-assist", f).hidden = k !== "goal" || !s;
+      const submit = $(".gsubmit", f);
+      if (submit) { submit.hidden = k !== "conceded"; submit.textContent = "실점 추가"; }
       // 득점자는 자기 골에 도움을 줄 수 없음
       $$("input[name=assist_id]", f).forEach(r => {
         r.disabled = !!s && r.value !== "" && r.value !== "guest" && r.value === s.value;
@@ -736,6 +743,12 @@
     }));
     sync();
   });
+  // 기록 직후 되돌리기 안내: 잠깐 보여주고 사라짐
+  const undoToast = $("[data-undo-toast]");
+  if (undoToast) {
+    setTimeout(() => undoToast.classList.add("gone"), 8000);
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
   // 달력 날짜 → 새 경기 팝업 (날짜 자동 입력)
   const dlg = $("#newm");
   if (dlg) {
