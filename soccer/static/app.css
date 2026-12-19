@@ -753,3 +753,19 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .mom-pin i{font-style:normal;font-size:22px;font-weight:700}
 .record-mom{font-weight:700;color:var(--ink)}
 .alert.ok{background:var(--g2);color:var(--action);border-color:transparent}
+/* 경기 기록: 상단 고정 점수판 */
+.live-score{position:sticky;top:8px;z-index:4;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 10px 8px 16px;border-radius:16px;background:var(--pitch-surface);color:#fff;box-shadow:0 6px 18px #0003}
+.live-score .ls-score{display:flex;align-items:baseline;gap:6px;font:28px/1 "Black Han Sans",sans-serif}
+.live-score .ls-score i{font-style:normal;opacity:.6;font-size:20px}
+.live-score .btn{min-height:40px;justify-self:end}
+.live-score [data-live-add]{background:#fff;color:var(--action);border-color:#fff}
+.live-score form{margin:0}
+.live-score .btn.ghost{background:#ffffff1f;color:#fff;border-color:#ffffff59}
+.pchips-label{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--action)}
+.pchips-more{margin-top:6px}
+.pchips-more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--mute);padding:6px 0}
+.pchips-more .pchips{margin-top:4px}
+.undo-toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:536px;margin-inline:auto;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:#13201a;color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px #0004;transition:opacity .3s,transform .3s}
+.undo-toast .btn{background:transparent;color:var(--y);border-color:#ffffff40}
+.undo-toast.gone{opacity:0;transform:translateY(12px);pointer-events:none}
+.live-score ~ .record-event-tools #record-add-event{display:none}

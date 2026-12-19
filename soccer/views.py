@@ -1154,6 +1154,13 @@ def record(mid):
                  if g.me.can("lineup") and m.team_id == g.me.team_id else None)
     lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
               for q in range(1, 5)}
+    live_quarter = None
+    now = match_now()
+    if m.status != "done" and not m.cancelled and m.date_time.date() == now.date() and m.date_time <= now:
+        per = (m.quarter_minutes or 25) + 5  # 쿼터 + 쉬는 시간 대략
+        live_quarter = min(4, int((now - m.date_time).total_seconds() // 60 // per) + 1)
+    added_goal = next((goal for goal in goals if goal.id == request.args.get("added", type=int)), None) \
+        if g.me.can("lineup") else None
     scored_goals = [goal for goal in goals if goal.kind == "goal"]
     ours = len(scored_goals)
     scorer_counts = Counter(goal.scorer_id for goal in scored_goals)
@@ -1187,6 +1194,7 @@ def record(mid):
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
+                           live_quarter=live_quarter, added_goal=added_goal,
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
@@ -1285,7 +1293,7 @@ def add_goal(mid):
         gl.assist_id = f.get("assist_id", type=int)
     db.session.add(gl)
     db.session.commit()
-    return redirect(url_for("views.record", mid=mid) + f"#rq{gl.quarter}")
+    return redirect(url_for("views.record", mid=mid, added=gl.id) + f"#rq{gl.quarter}")
 
 
 @bp.post("/m/<int:mid>/goal/<int:gid>/delete")
