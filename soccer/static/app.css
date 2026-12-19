@@ -745,3 +745,9 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 /* 가입 신청: 팀 탭 숫자 배지 */
 .tabs b{position:relative}
 .tab-badge{position:absolute;top:-5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:800 11px/17px "Noto Sans KR",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card)}
+/* MOM 투표 안 한 참석자: 투표 탭 맨 위 고정 */
+.mom-pin{position:sticky;top:8px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:12px 16px;border-radius:16px;background:var(--y);color:#13201a;text-decoration:none;box-shadow:0 6px 18px #0003}
+.mom-pin span{display:grid;gap:2px}
+.mom-pin small{font-size:12px;font-weight:700;opacity:.75}
+.mom-pin b{font-size:17px}
+.mom-pin i{font-style:normal;font-size:22px;font-weight:700}

@@ -96,3 +96,36 @@ def test_mom_headline_rotates_per_match():
     seen = {mom_headline(SimpleNamespace(id=i)) for i in range(30)}
     assert len(seen) == 30
     assert mom_headline(SimpleNamespace(id=3)) == mom_headline(SimpleNamespace(id=3))
+
+
+def test_mom_pin_on_vote_tab_until_voted(app):
+    owner, player = _client(app, 1), _client(app, 2)
+    with app.app_context():
+        team = Team.query.first()
+        nxt = Match(team_id=team.id, date_time=match_now() + timedelta(days=3), place="다음 구장")
+        db.session.add(nxt)
+        db.session.commit()
+        nid = nxt.id
+    owner.post("/m/1/finish")
+    assert "mom-pin" not in player.get(f"/m/{nid}").get_data(as_text=True)  # 아직 투표 안 열림
+    owner.post("/m/1/mvp/start")
+    assert "mom-pin" in player.get(f"/m/{nid}").get_data(as_text=True)
+    assert "mom-pin" not in player.get("/records").get_data(as_text=True)  # 투표 탭에서만
+    player.post("/m/1/mvp", data={"candidate_id": 1})
+    assert "mom-pin" not in player.get(f"/m/{nid}").get_data(as_text=True)
+
+
+def test_mom_pin_hidden_after_vote_closed(app):
+    owner, player = _client(app, 1), _client(app, 2)
+    owner.post("/m/1/finish")
+    owner.post("/m/1/mvp/start")
+    owner.post("/m/1/mvp/close")
+    with app.app_context():
+        assert db.session.get(Match, 1).mvp_state == "closed"
+    with app.app_context():
+        team = Team.query.first()
+        nxt = Match(team_id=team.id, date_time=match_now() + timedelta(days=3), place="다음 구장")
+        db.session.add(nxt)
+        db.session.commit()
+        nid = nxt.id
+    assert "mom-pin" not in player.get(f"/m/{nid}").get_data(as_text=True)
