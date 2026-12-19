@@ -1123,12 +1123,21 @@ def records():
             names = scorers.setdefault(mid, [])
             names.append(("용병", count))
             names.sort(key=lambda item: (-item[1], item[0]))
+    moms = {}
+    for m in matches:
+        if m.status == "done" and m.mvp_state != "ready" and not m.mvp_open(now):
+            winners = _mvp_winners(m.id)
+            if winners:
+                moms[m.id] = winners
+    names = dict(db.session.query(Member.id, Member.nickname).filter(
+        Member.id.in_({pid for ws in moms.values() for pid, _ in ws}))) if moms else {}
     rows, today_rows = [], []
     for m in matches:
         ours, theirs = scores.get(m.id, (0, 0))
         today_pending = m.status != "done" and m.date_time.date() == now.date()
         (today_rows if today_pending else rows).append(dict(
             match=m, ours=ours, theirs=theirs, scorers=scorers.get(m.id, []),
+            moms=[names[pid] for pid, _ in moms.get(m.id, []) if pid in names],
             result=_result(ours, theirs) if m.status == "done" else None,
             pending_label="경기 전" if m.date_time > now else "결과 미확정"))
     return render_template("records.html", rows=rows, today_rows=today_rows, order=order, tab="record")
@@ -1433,6 +1442,10 @@ def mvp(mid):
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
     db.session.add(v)
     db.session.commit()
+    nxt = request.form.get("back", "")
+    if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt:
+        flash("MOM 투표를 마쳤어요. 고마워요!", "ok")
+        return redirect(nxt)
     return redirect(url_for("views.record", mid=mid) + "#mvp")
 
 

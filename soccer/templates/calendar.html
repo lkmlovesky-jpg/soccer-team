@@ -28,7 +28,9 @@
 </section>
 
 <h2 class="sec">다가오는 경기</h2>
+{% set up_month = namespace(key=(today.year, today.month)) %}
 {% for x in upcoming %}{% set dd = (x.date_time.date() - today).days %}{% set my_vote = mine.get(x.id, 'none') %}
+{% if (x.date_time.year, x.date_time.month) != up_month.key %}<h3 class="record-month">{{ x.date_time.year ~ '년 ' if x.date_time.year != today.year }}{{ x.date_time.month }}월</h3>{% set up_month.key = (x.date_time.year, x.date_time.month) %}{% endif %}
 <article class="ticket calendar-ticket">
   {{ match_time(x.date_time) }}
   <div class="info">
