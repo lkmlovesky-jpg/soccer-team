@@ -81,6 +81,13 @@
     {{ opponent_field('record-opponent-name', m.opponent, opps) }}
     <button class="btn">저장</button>
   </form>
+  {% if g.me.can('lineup') %}
+<form class="reopen-match" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
+  onsubmit="return confirm('경기를 다시 열까요? 득점과 MOM 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MOM 투표가 일시 중지돼요.')">
+  <p class="muted small">결과를 크게 고쳐야 하면 경기를 다시 열고 기록한 뒤 종료를 다시 확정해 주세요.</p>
+  <button class="btn ghost danger">경기 다시 열기</button>
+</form>
+  {% endif %}
 </dialog>
 {% endif %}
 </div>
@@ -207,12 +214,6 @@
 </section>
 {% endif %}
 
-{% if result and g.me.can('lineup') and m.team_id == g.me.team_id %}
-<form class="result-tools" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
-  onsubmit="return confirm('경기를 다시 열까요? 득점과 MOM 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MOM 투표가 일시 중지돼요.')">
-  <button class="btn ghost sm">경기 다시 열기</button>
-</form>
-{% endif %}
 
 <details class="card record-participants" id="historical-roster" open>
   <summary>참가 선수 {{ att|length }}명</summary>

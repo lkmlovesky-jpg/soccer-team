@@ -733,3 +733,5 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .result-admin-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
 .result-admin-row:empty{display:none}
 .result-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.reopen-match{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.reopen-match p{margin:0}
