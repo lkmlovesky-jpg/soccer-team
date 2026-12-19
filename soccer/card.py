@@ -52,7 +52,7 @@ class ShareTheme:
     line: str
     muted: str
     steps: tuple
-    pop: str = ""  # 썸네일 강조 글자("하드캐리한 사람?") 색. 비면 accent
+    pop: str = ""  # 썸네일 강조 글자(아랫줄 문구) 색. 비면 accent
 
 
 SHARE_THEMES = (
@@ -362,6 +362,25 @@ def render_mvp_standalone(match, podium):
     return buf.getvalue()
 
 
+MOM_HEADLINES = (
+    ("오늘 경기", "하드캐리한 사람?"),
+    ("오늘 날아다닌", "그 사람 누구?"),
+    ("우리 팀을 살린", "오늘의 해결사는?"),
+    ("오늘 경기장의", "주인공은 누구?"),
+    ("엄지 척!", "누구에게 줄까?"),
+    ("공만 잡으면", "뭔가 되던 사람?"),
+    ("오늘의 MOM,", "한 표로 정하자!"),
+    ("이 구역의", "에이스는 누구?"),
+    ("오늘 미쳤던", "그 선수는?"),
+    ("치킨 한 마리", "사주고 싶은 사람?"),
+)
+
+
+def mom_headline(match):
+    """경기마다 하나로 고정된 MOM 투표 썸네일 문구(카톡 캐시와 어긋나지 않게)."""
+    return MOM_HEADLINES[(match.id or 0) % len(MOM_HEADLINES)]
+
+
 def render_mvp_vote(match, team_name, theme, crest=None):
     """팀 테마가 있을 때 MOM 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
     image, d, theme = _share_canvas(400, theme)
@@ -371,9 +390,10 @@ def render_mvp_vote(match, team_name, theme, crest=None):
         emblem.draw(image, 72, 56, 52, crest)
         tx = 108
     d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
-    t1 = _fit(d, "하드캐리한 사람?", display, 64, 420)
-    d.text((48, 96), "오늘 경기", font=t1, fill=theme.text, anchor="lt")
-    d.text((48, 168), "하드캐리한 사람?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
+    top, pop = mom_headline(match)
+    t1 = _fit(d, max((top, pop), key=lambda x: d.textlength(x, font=_f(display, 64))), display, 64, 420)
+    d.text((48, 96), top, font=t1, fill=theme.text, anchor="lt")
+    d.text((48, 168), pop, font=t1, fill=theme.pop or theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")

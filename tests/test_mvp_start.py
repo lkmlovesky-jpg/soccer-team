@@ -87,3 +87,12 @@ def test_start_after_match_day_stays_open_until_closed(app):
     with app.app_context():
         m = db.session.get(Match, 1)
         assert m.mvp_state == "open" and m.mvp_open()
+
+
+def test_mom_headline_rotates_per_match():
+    from types import SimpleNamespace
+    from soccer.card import MOM_HEADLINES, mom_headline
+    assert len(MOM_HEADLINES) == 10
+    seen = {mom_headline(SimpleNamespace(id=i)) for i in range(10)}
+    assert len(seen) == 10
+    assert mom_headline(SimpleNamespace(id=3)) == mom_headline(SimpleNamespace(id=3))
