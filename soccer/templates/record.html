@@ -25,7 +25,6 @@
 {% block body %}
 {% set opponent_label %}{% if m.opponent %}<a class="match-detail-link" href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }} <span aria-hidden="true">›</span></a>{% else %}상대팀{% endif %}{% endset %}
 {% set can_share_record = g.me.can('lineup') and m.team_id == g.me.team_id %}
-<a class="record-back" href="{{ url_for('views.records') }}">‹ 경기 기록 목록</a>
 {% if m.cancelled %}
 <section class="card"><h1>취소된 경기</h1><p class="muted">경기 취소를 해제하면 기록을 다시 볼 수 있어요.</p></section>
 {% else %}
@@ -45,8 +44,7 @@
   {% endif %}
   {% if not result and not g.me.can('lineup') %}<p class="muted small result-pending">결과 입력 대기</p>{% endif %}
   <div class="result-meta muted small">
-    <time datetime="{{ m.date_time.isoformat() }}">{{ m.date_time|kday }} · {{ m.date_time|ktime }}</time>
-    <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a>
+    <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} 전적 보기 <span aria-hidden="true">›</span></a>
     {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
   </div>
 <div class="result-admin-row">

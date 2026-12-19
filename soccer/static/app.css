@@ -546,8 +546,12 @@ details.more > .row h2{display:none}
 .profile-link{justify-self:start;display:inline-flex;align-items:center;min-height:44px;color:var(--action);font-size:12px;font-weight:700}
 .roster .nm2:has(.profile-link){grid-template-columns:minmax(0,max-content) auto;align-items:center;column-gap:6px}
 .roster .nm2:has(.profile-link)>.small{grid-column:1/-1}
-.dues-year{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
-.dues-year label{grid-column:1/-1}
+.dues-year{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
+.dues-year b{font-size:18px;min-width:70px;text-align:center}
+.dues-year .btn{min-width:44px}
+.dues-amount{margin-top:6px}
+.dues-amount summary{cursor:pointer}
+.dues-amount .form{margin-top:8px}
 .dues-list{list-style:none;margin:0;padding:0}
 .dues-list li{padding:8px 0;border-bottom:1px solid var(--line)}
 .dues-list li form:not(.row){margin-top:8px}
@@ -737,3 +741,6 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .reopen-match p{margin:0}
 .finish-match{display:grid;gap:6px;margin-top:4px}
 .finish-match p{margin:0}
+/* 가입 신청: 팀 탭 숫자 배지 */
+.tabs b{position:relative}
+.tab-badge{position:absolute;top:-5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:800 11px/17px "Noto Sans KR",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card)}

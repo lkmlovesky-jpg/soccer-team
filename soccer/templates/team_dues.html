@@ -14,15 +14,28 @@
   </div>
   </details>
   {% if view == 'payments' %}
+  <div class="dues-year" role="group" aria-label="조회 연도">
+    <a class="btn sm ghost" href="{{ url_for('views.team_dues', view='payments', year=year - 1, month=month.strftime('%Y-%m')) }}" aria-label="{{ year - 1 }}년 보기">‹</a>
+    <b>{{ year }}년</b>
+    <a class="btn sm ghost" href="{{ url_for('views.team_dues', view='payments', year=year + 1, month=month.strftime('%Y-%m')) }}" aria-label="{{ year + 1 }}년 보기">›</a>
+  </div>
   <div class="row between">
-    <b>{{ year }}년 연회비 {{ '{:,}'.format(annual_amount) }}원</b>
+    <b>연회비 {{ '{:,}'.format(annual_amount) }}원</b>
     <span class="my {{ 'attend' if mine else 'none' }}">내 회비 · {{ '납부' if mine else '미납' }}</span>
   </div>
-  <form class="dues-year" method="get">
-    <input type="hidden" name="view" value="payments">
-    <label for="dues-year">조회 연도</label><input id="dues-year" name="year" type="number" min="1" max="9999" value="{{ year }}" required>
-    <button class="btn sm ghost">조회</button>
-  </form>
+  {% if g.me.can('dues') %}
+  <details class="dues-amount">
+    <summary class="muted small">연회비 금액 바꾸기</summary>
+    <form class="form" method="post" action="{{ url_for('views.save_dues') }}">
+      <input type="hidden" name="action" value="annual_amount"><input type="hidden" name="year" value="{{ year }}">
+      <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
+      <label for="annual-dues">연회비 (원)</label>
+      <input id="annual-dues" name="annual_dues" type="number" inputmode="numeric" min="1" max="10000000" step="1000" value="{{ annual_amount }}" required>
+      <p class="muted small">이미 낸 회비 기록은 바뀌지 않아요. 앞으로 납부 처리하는 금액과 미납 합계에 쓰여요.</p>
+      <button class="btn">저장</button>
+    </form>
+  </details>
+  {% endif %}
   {% endif %}
 </section>
 <nav class="record-tabs" aria-label="회비 메뉴">

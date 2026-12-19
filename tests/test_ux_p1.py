@@ -1,0 +1,57 @@
+"""P1-2 가입 신청 배지, P1-7 연회비 금액 설정, P1-8 기록 화면 머리말."""
+from datetime import timedelta
+
+import pytest
+
+from config import TestConfig
+from soccer import create_app
+from soccer.models import db, Match, Member, Team, DuesHistory, match_now
+
+
+@pytest.fixture
+def app():
+    app = create_app(TestConfig)
+    app.config["DEV_LOGIN"] = True
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add_all([
+            Member(team_id=team.id, kakao_id="1", nickname="구단주", position="MF", age=30, role="owner"),
+            Member(team_id=team.id, kakao_id="2", nickname="팀원", position="DF", age=30),
+            Member(team_id=team.id, kakao_id="3", nickname="신청자", position="DF", age=30, pending=True),
+            Match(team_id=team.id, date_time=match_now() - timedelta(days=3), place="구장", status="done"),
+        ])
+        db.session.commit()
+    yield app
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
+
+
+def _client(app, mid):
+    c = app.test_client()
+    c.get(f"/auth/dev/{mid}")
+    return c
+
+
+def test_join_request_badge_on_team_tab(app):
+    page = _client(app, 1).get("/records").get_data(as_text=True)
+    assert 'class="tab-badge">1<' in page and "join-notice" not in page
+    assert "tab-badge" not in _client(app, 2).get("/records").get_data(as_text=True)
+
+
+def test_annual_dues_amount_setting(app):
+    owner, player = _client(app, 1), _client(app, 2)
+    y = match_now().year
+    assert player.post("/team/dues", data={"action": "annual_amount", "annual_dues": "1", "month": f"{y}-01"}).status_code == 403
+    owner.post("/team/dues", data={"action": "annual_amount", "annual_dues": "150000", "year": y, "month": f"{y}-01"})
+    page = owner.get(f"/team/dues?view=payments&year={y}").get_data(as_text=True)
+    assert "연회비 150,000원" in page and f"{y - 1}년 보기" in page
+    owner.post("/team/dues", data={"action": "paid", "member_id": 2, "year": y, "month": f"{y}-01"})
+    with app.app_context():
+        assert DuesHistory.query.filter_by(member_id=2, kind="payment").one().amount == 150000
+        assert db.session.get(Team, 1).annual_dues == 150000
+
+
+def test_record_header_back_to_records(app):
+    page = _client(app, 1).get("/m/1/record").get_data(as_text=True)
+    assert 'aria-label="경기 기록 목록으로"' in page and 'class="when"' in page

@@ -1642,6 +1642,10 @@ def _dues_month(value):
 ANNUAL_DUES_AMOUNT = 200_000
 
 
+def _annual_amount(team):
+    return (team.annual_dues if team and team.annual_dues else None) or ANNUAL_DUES_AMOUNT
+
+
 def _unreversed_dues(team_id, kind):
     reversed_ids = db.select(DuesHistory.reversal_of).where(
         DuesHistory.team_id == team_id, DuesHistory.reversal_of.is_not(None))
@@ -1687,13 +1691,14 @@ def team_dues():
         .paginate(page=max(1, request.args.get("page", 1, type=int)), per_page=30, error_out=False)
     reversed_ids = {row.reversal_of for row in DuesHistory.query.filter(
         DuesHistory.team_id == team_id, DuesHistory.reversal_of.in_([entry.id for entry in entries.items]))}
-    return render_template("team_dues.html", month=month, year=year, annual_amount=ANNUAL_DUES_AMOUNT, mine=mine, members=members, paid=paid,
+    team = db.session.get(Team, team_id)
+    return render_template("team_dues.html", month=month, year=year, annual_amount=_annual_amount(team), mine=mine, members=members, paid=paid,
                            entries=entries, reversed_ids=reversed_ids, monthly=monthly, today=_today(), view=view,
                            expense_key=token_hex(16) if view == "expenses" else None,
                            income=totals.get("payment", 0) - totals.get("payment_reversal", 0),
                            expenses=totals.get("expense", 0) - totals.get("expense_reversal", 0),
                            opening=opening, has_opening=has_opening, recent_expenses=recent_expenses, tab="team",
-                           team=db.session.get(Team, team_id),
+                           team=team,
                            notice_sig=_dues_notice_sig(team_id, year) if manager and view == "payments" else None)
 
 
@@ -1710,7 +1715,7 @@ def dues_notice_card(tid, year):
     total = Member.query.filter_by(team_id=tid, is_guest=False, is_active=True).count()
     paid = _annual_payments(tid, year).join(Member, Member.id == DuesHistory.member_id) \
         .filter(Member.is_guest.is_(False), Member.is_active.is_(True)).count()
-    r = make_response(card.render_dues_notice(t.name, year, ANNUAL_DUES_AMOUNT, paid, total, card.team_share_theme(t), crest=t))
+    r = make_response(card.render_dues_notice(t.name, year, _annual_amount(t), paid, total, card.team_share_theme(t), crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
     return r
@@ -1723,7 +1728,7 @@ def save_dues():
     if not month:
         abort(400)
     team_id = g.me.team_id
-    db.session.get(Team, team_id, with_for_update=True)
+    team = db.session.get(Team, team_id, with_for_update=True)
     action = request.form.get("action")
     return_view = request.form.get("view")
     if return_view not in ("payments", "expenses", "history"):
@@ -1733,6 +1738,16 @@ def save_dues():
     if action == "amount":
         flash("월회비는 현재 운영하지 않아요.")
         return redirect(back)
+    elif action == "annual_amount":
+        year = request.form.get("year", _today().year, type=int)
+        amount = request.form.get("annual_dues", type=int)
+        if amount is None or not 0 < amount <= 10_000_000:
+            flash("연회비는 1원부터 1,000만 원까지 입력할 수 있어요.")
+        else:
+            team.annual_dues = amount
+            db.session.commit()
+            flash(f"연회비를 {amount:,}원으로 바꿨어요. 이미 낸 회비 기록은 그대로예요.")
+        return redirect(url_for("views.team_dues", view="payments", year=year, month=month.strftime("%Y-%m")))
     elif action in ("paid", "unpaid"):
         year = request.form.get("year", type=int)
         if year is None or not 1 <= year <= 9999:
@@ -1743,7 +1758,7 @@ def save_dues():
                                         is_guest=False, is_active=True).first_or_404()
         entry = _annual_payments(team_id, year).filter_by(member_id=member.id).first()
         if action == "paid" and entry is None:
-            _write_dues("payment", annual_period, ANNUAL_DUES_AMOUNT, _today(), member_id=member.id, annual=True)
+            _write_dues("payment", annual_period, _annual_amount(team), _today(), member_id=member.id, annual=True)
         elif action == "unpaid" and entry is not None:
             _write_dues("payment_reversal", annual_period, entry.amount, _today(), member_id=member.id,
                         annual=True, reversal_of=entry.id)
