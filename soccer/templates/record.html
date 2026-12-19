@@ -47,16 +47,8 @@
   <div class="result-meta muted small">
     <time datetime="{{ m.date_time.isoformat() }}">{{ m.date_time|kday }} · {{ m.date_time|ktime }}</time>
     <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a>
-    {% if m.status != 'done' %}<span>경기 종료 후 MOM 투표가 열려요.</span>{% endif %}
+    {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
   </div>
-{% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
-<form class="result-tools" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
-  {{ mvp_share_attrs(m) }}
-  onsubmit="return confirm('경기 종료를 확정할까요? 결과를 먼저 공유하고, MOM 투표는 따로 열 수 있어요.')">
-  <button class="btn sm">경기 종료 확정</button>
-  <p class="muted small" role="status"></p>
-</form>
-{% endif %}
 <div class="result-admin-row">
 {% if m.date_time.date() == vote_today and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
 <a class="btn ghost sm" href="{{ url_for('views.match', mid=m.id, _anchor='match-attendance') }}">당일 불참 처리</a>
@@ -167,6 +159,15 @@
 </section>
 {% endfor %}
 
+{% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
+<form class="card result-tools finish-match" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
+  {{ mvp_share_attrs(m) }}
+  onsubmit="return confirm('경기 종료를 확정할까요? 결과를 먼저 공유하고, MOM 투표는 따로 열 수 있어요.')">
+  <p class="muted small">4쿼터까지 기록했으면 종료를 확정해 주세요. 결과 공유 창이 바로 떠요.</p>
+  <button class="btn">경기 종료 확정</button>
+  <p class="muted small" role="status"></p>
+</form>
+{% endif %}
 {% if m.status == 'done' %}
 <section class="card" id="mvp">
   <div class="row between">

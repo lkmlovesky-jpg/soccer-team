@@ -116,7 +116,7 @@ def index():
     todays_match = matches.filter(Match.date_time >= datetime.combine(today, datetime.min.time()), Match.date_time < tomorrow) \
         .order_by(Match.date_time, Match.id).first()
     if todays_match:
-        anchor = "mvp" if todays_match.status == "done" else None
+        anchor = "mvp" if todays_match.status == "done" and todays_match.mvp_state != "ready" else None
         return redirect(url_for("views.record", mid=todays_match.id, _anchor=anchor))
     upcoming = matches.filter(Match.status != "done", Match.date_time >= tomorrow) \
         .order_by(Match.date_time, Match.id).first()
