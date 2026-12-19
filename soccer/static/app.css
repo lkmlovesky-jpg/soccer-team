@@ -751,3 +751,4 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .mom-pin small{font-size:12px;font-weight:700;opacity:.75}
 .mom-pin b{font-size:17px}
 .mom-pin i{font-style:normal;font-size:22px;font-weight:700}
+.record-mom{font-weight:700;color:var(--ink)}

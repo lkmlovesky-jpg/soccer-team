@@ -129,3 +129,14 @@ def test_mom_pin_hidden_after_vote_closed(app):
         db.session.commit()
         nid = nxt.id
     assert "mom-pin" not in player.get(f"/m/{nid}").get_data(as_text=True)
+
+
+def test_records_card_shows_mom_after_close(app):
+    from soccer.models import MvpVote
+    owner, player = _client(app, 1), _client(app, 2)
+    owner.post("/m/1/finish")
+    owner.post("/m/1/mvp/start")
+    player.post("/m/1/mvp", data={"candidate_id": 1})
+    assert "MOM 구단주" not in owner.get("/records").get_data(as_text=True)  # 투표 중엔 안 보임
+    owner.post("/m/1/mvp/close")
+    assert "MOM 구단주" in owner.get("/records").get_data(as_text=True)
