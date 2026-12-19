@@ -371,10 +371,9 @@ def render_mvp_vote(match, team_name, theme, crest=None):
         emblem.draw(image, 72, 56, 52, crest)
         tx = 108
     d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
-    t1 = _fit(d, "오늘의 MOM", display, 64, 420)
-    d.text((48, 96), "오늘의 MOM", font=t1, fill=theme.text, anchor="lt")
-    d.text((48, 168), "위너는", font=t1, fill=theme.text, anchor="lt")
-    d.text((48 + d.textlength("위너는 ", font=t1), 168), "누구?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
+    t1 = _fit(d, "오늘의 MOM은", display, 64, 420)
+    d.text((48, 96), "오늘의 MOM은", font=t1, fill=theme.text, anchor="lt")
+    d.text((48, 168), "누구?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
