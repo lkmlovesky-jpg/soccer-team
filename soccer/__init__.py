@@ -31,7 +31,7 @@ def create_app(config="config.Config"):
         team = db.session.get(Team, match.team_id)
         theme = team_share_theme(team)
         if theme:
-            v = sha256(repr((theme, match.date_time, match.opponent, team.name, team.mascot, team.crest_v, EMBLEM_VERSION)).encode()).hexdigest()[:12]
+            v = sha256(repr((theme, match.date_time, match.opponent, team.name, team.mascot, team.crest_v, EMBLEM_VERSION, "mom")).encode()).hexdigest()[:12]
             return url_for("views.mvp_vote_card", mid=match.id, v=v, **kw)
         return url_for("static", filename=mvp_vote_image(match), v="mom", **kw)
     app.jinja_env.globals["mvp_vote_url"] = mvp_vote_url
