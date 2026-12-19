@@ -14,7 +14,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 15
+MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -85,7 +85,7 @@ def _light(c):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55
 
 
-# 팀 테마별 MVP·결과 카드 색 (themes.py 키)
+# 팀 테마별 MOM·결과 카드 색 (themes.py 키)
 THEME_SHARE = {
     "a": ShareTheme("#0a120e", "#111c16", "#ecf4ee", "#d4ff3a", "#24382c", "#94a89b",
                     (("#1d3a29", "#d4ff3a"), ("#1b2e22", "#cfe3d6"), ("#2a2a1c", "#e2d27a"))),
@@ -198,7 +198,7 @@ def _podium_text(d, x, y, value, width, size, color):
 
 
 def _golden_ball(base_color, w=64, h=74, k=4):
-    """MVP 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
+    """MOM 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
     import math
     k = k * w / 64  # 좌표는 64×74 기준, 크기에 맞춰 키움
     W, H = round(64 * k), round(74 * k)
@@ -271,7 +271,7 @@ def render_mvp_summary(match, team, podium, ours, theirs):
     d.text((40, 44), "경기 결과", font=title, anchor="lt", fill=score_color if variant == 1 else theme.accent)
     d.text((40, 89), f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})", font=small, anchor="lt", fill=theme.muted)
     d.line((388, 46, 388, 354), fill=theme.line, width=2)
-    d.text((416, 40), "MVP 시상", font=title, anchor="lt", fill=theme.accent)
+    d.text((416, 40), "MOM 시상", font=title, anchor="lt", fill=theme.accent)
     d.line((416, 82, 756, 82), fill=theme.line)
 
     for x, name, score in ((113, team or "우리 팀", ours), (289, match.opponent or "상대 팀", theirs)):
@@ -344,7 +344,7 @@ def render_mvp_standalone(match, podium):
     variant = mvp_card_variant(match)
     image, draw, theme = _share_canvas(MVP_STANDALONE_HEIGHT, variant)
     display = "BlackHanSans-Regular.ttf"
-    draw.text((48, 58), "MVP 시상", font=_f(display, 58), fill=theme.accent, anchor="lt")
+    draw.text((48, 58), "MOM 시상", font=_f(display, 58), fill=theme.accent, anchor="lt")
     draw.line((48, 128, 752, 128), fill=theme.line, width=2)
     _draw_mvp_trophy(image, 400, 243, theme, variant, scale=2.5)
     if not podium:
@@ -363,7 +363,7 @@ def render_mvp_standalone(match, podium):
 
 
 def render_mvp_vote(match, team_name, theme, crest=None):
-    """팀 테마가 있을 때 MVP 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
+    """팀 테마가 있을 때 MOM 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
     image, d, theme = _share_canvas(400, theme)
     display = "BlackHanSans-Regular.ttf"
     tx = 48
@@ -642,7 +642,7 @@ def mvp_share_height(quarters, *, include_details=True):
 
 
 def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False, summary_only=False):
-    """MVP 결과 카드. winners: [(이름, 표수)]"""
+    """MOM 결과 카드. winners: [(이름, 표수)]"""
     height = mvp_share_height(quarters, include_details=not summary_only) if preview else mvp_height(quarters, participants)
     img = Image.new("RGB", (800, height), INK)
     d = ImageDraw.Draw(img)
@@ -675,7 +675,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
             cell(x, 128, name, 220, _fit(d, name, display, 34, 220), anchor="mm")
 
     d.line((40, 190, 760, 190), fill=(67, 98, 81), width=2)
-    mvp_label = "공동 MVP" if len(winners) > 1 else "오늘의 MVP"
+    mvp_label = "공동 MOM" if len(winners) > 1 else "오늘의 MOM"
     if winners:
         mvp_label += f" · {winners[0][1]}표"
     names = ", ".join(n for n, _ in winners) or "투표 없음"
@@ -688,7 +688,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
         d.rounded_rectangle((center - 59, 234, center - 47, 246), radius=4, fill=INK)
         d.line((center - 53, 245, center - 53, 251), fill=INK, width=2)
         d.line((center - 58, 252, center - 48, 252), fill=INK, width=2)
-        d.text((center + 15, 237), "공동 MVP" if len(winners) > 1 else "오늘의 MVP", font=body, anchor="mt", fill=INK)
+        d.text((center + 15, 237), "공동 MOM" if len(winners) > 1 else "오늘의 MOM", font=body, anchor="mt", fill=INK)
         cell(center, 278, names, 296, _fit(d, names, display, 64, 296), anchor="mt", fill=Y)
         if winners:
             d.text((center, 345), f"{winners[0][1]}표", font=label, anchor="mt", fill=W)

@@ -119,7 +119,7 @@
   <p class="muted small">이름을 누른 순서대로 선착순 번호가 붙어요. 지각 선수는 자동 배정에서 1쿼터를 쉬고, 이후 최대 2쿼터까지 출전해요.</p>
   {% if can_mark_absent %}
   <form id="roster-absence" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}" hidden
-    onsubmit="return confirm(event.submitter.dataset.playerName + ' 선수를 불참 처리할까요? 이 선수의 쿼터 자리가 비워지고 관련 MVP 표가 집계에서 제외됩니다.')">
+    onsubmit="return confirm(event.submitter.dataset.playerName + ' 선수를 불참 처리할까요? 이 선수의 쿼터 자리가 비워지고 관련 MOM 표가 집계에서 제외됩니다.')">
     <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
     <input type="hidden" name="source" value="roster">
   </form>

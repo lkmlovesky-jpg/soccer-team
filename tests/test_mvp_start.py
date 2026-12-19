@@ -1,4 +1,4 @@
-"""경기 종료 = 결과만 확정, MVP 투표는 운영자가 따로 연다."""
+"""경기 종료 = 결과만 확정, MOM 투표는 운영자가 따로 연다."""
 from datetime import timedelta
 
 import pytest
@@ -43,8 +43,8 @@ def test_finish_shares_result_before_mvp_vote(app):
         assert m.mvp_state == "ready" and not m.mvp_open()
 
     page = owner.get("/m/1/record").get_data(as_text=True)
-    assert "MVP 투표 열기" in page and "경기 결과 공유" in page and "참가 명단 공유" in page
-    assert "전체 공유" not in page and "카카오톡으로 MVP 투표 공유" not in page
+    assert "MOM 투표 열기" in page and "경기 결과 공유" in page and "참가 명단 공유" in page
+    assert "전체 공유" not in page and "카카오톡으로 MOM 투표 공유" not in page
     assert "운영진이 투표를 열면" in player.get("/m/1/record").get_data(as_text=True)
 
     player.post("/m/1/mvp", data={"candidate_id": 1})
@@ -68,12 +68,12 @@ def test_start_opens_vote_and_result_share_stays(app):
         assert m.mvp_state is None and m.mvp_open()
 
     page = owner.get("/m/1/record").get_data(as_text=True)
-    assert "카카오톡으로 MVP 투표 공유" in page and "경기 결과 공유" in page
+    assert "카카오톡으로 MOM 투표 공유" in page and "경기 결과 공유" in page
     with app.app_context():
         sig = share_signature(1)
     assert owner.get(f"/m/1/mvp.png?recap=1&s={sig}").status_code == 200
     assert owner.get(f"/m/1/mvp.png?roster=1&s={sig}").status_code == 200
-    assert owner.get(f"/m/1/mvp.png?podium=1&s={sig}").status_code == 404  # MVP 결과는 마감 뒤에만
+    assert owner.get(f"/m/1/mvp.png?podium=1&s={sig}").status_code == 404  # MOM 결과는 마감 뒤에만
 
 
 def test_start_after_match_day_stays_open_until_closed(app):

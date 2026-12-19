@@ -126,7 +126,7 @@
   <details class="more">
     <summary>당일 불참 처리</summary>
     <form class="form" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}"
-      onsubmit="return confirm(this.elements.member_id.selectedOptions[0].textContent.trim() + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MVP 표는 집계에서 제외됩니다.')">
+      onsubmit="return confirm(this.elements.member_id.selectedOptions[0].textContent.trim() + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MOM 표는 집계에서 제외됩니다.')">
       <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
       <label for="match-absent-member">불참할 선수</label>
       <select id="match-absent-member" name="member_id" required>

@@ -7,7 +7,7 @@
   {% set voting = invite and (request.args.get('mvp') == 'vote' or (not request.args.get('mvp') and invite.status != 'done')) %}
   {% if invite %}
   <div class="card login-invite">
-    <span class="muted small">{{ 'MVP 투표' if request.args.get('mvp') == 'vote' else '참석 투표' if voting else '경기 기록' }}</span>
+    <span class="muted small">{{ 'MOM 투표' if request.args.get('mvp') == 'vote' else '참석 투표' if voting else '경기 기록' }}</span>
     <b>{{ invite.date_time|kday }} {{ invite.date_time|ktime }} 경기</b>
     <span class="muted small">{{ invite.place }}{{ ' · vs ' ~ invite.opponent if invite.opponent }}</span>
   </div>

@@ -16,7 +16,7 @@
 {% if season %}
 <section class="card">
   <div class="scroll"><table class="season">
-    <thead><tr><th scope="col">#</th><th scope="col">선수</th><th scope="col">참가</th><th scope="col">득점</th><th scope="col">도움</th><th scope="col">MVP</th></tr></thead>
+    <thead><tr><th scope="col">#</th><th scope="col">선수</th><th scope="col">참가</th><th scope="col">득점</th><th scope="col">도움</th><th scope="col">MOM</th></tr></thead>
     <tbody>{% for r in season %}<tr class="{{ 'me' if r.m.id == g.me.id }}"><td>{{ loop.index }}</td><td>{{ r.m.nickname }}</td><td>{{ r.apps }}</td><td><b>{{ r.g }}</b></td><td>{{ r.a }}</td><td>{{ r.mvp }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
