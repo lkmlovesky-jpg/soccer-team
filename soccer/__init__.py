@@ -25,15 +25,15 @@ def create_app(config="config.Config"):
     app.jinja_env.globals["mvp_vote_image"] = mvp_vote_image
 
     def mvp_vote_url(match, **kw):
-        """MVP 투표 링크 썸네일 주소: 팀 테마가 있으면 테마 색으로 그린 카드, 아니면 기본 그림."""
+        """MOM 투표 링크 썸네일 주소: 팀 테마가 있으면 테마 색으로 그린 카드, 아니면 기본 그림."""
         from hashlib import sha256
         from .card import EMBLEM_VERSION, team_share_theme
         team = db.session.get(Team, match.team_id)
         theme = team_share_theme(team)
         if theme:
-            v = sha256(repr((theme, match.date_time, match.opponent, team.name, team.mascot, team.crest_v, EMBLEM_VERSION)).encode()).hexdigest()[:12]
+            v = sha256(repr((theme, match.date_time, match.opponent, team.name, team.mascot, team.crest_v, EMBLEM_VERSION, "mom5")).encode()).hexdigest()[:12]
             return url_for("views.mvp_vote_card", mid=match.id, v=v, **kw)
-        return url_for("static", filename=mvp_vote_image(match), **kw)
+        return url_for("static", filename=mvp_vote_image(match), v="mom", **kw)
     app.jinja_env.globals["mvp_vote_url"] = mvp_vote_url
     app.config.from_object(config)
     app.config.setdefault("DEV_LOGIN", os.getenv("DEV_LOGIN") == "1")

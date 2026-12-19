@@ -95,7 +95,7 @@ PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수�
 
 
 class Team(db.Model):
-    """멀티팀 확장(수익화) 대비. MVP는 팀 1개."""
+    """멀티팀 확장(수익화) 대비. MOM은 팀 1개."""
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
     next_mvp_vote_card = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
@@ -173,14 +173,14 @@ class Match(db.Model):
     place = db.Column(db.String(100), nullable=False)
     opponent = db.Column(db.String(40))  # 상대팀 이름
     mvp_vote_card = db.Column(db.Integer)
-    mvp_state = db.Column(db.String(10))  # MVP 투표: None 자동(경기 당일 밤 마감) / closed 수동 마감 / open 수동 재개
+    mvp_state = db.Column(db.String(10))  # MOM 투표: None 자동(경기 당일 밤 마감) / ready 경기 종료 후 열기 전 / closed 수동 마감 / open 수동 재개
 
     def mvp_deadline(self):
         return datetime.combine(self.date_time.date(), datetime.max.time().replace(microsecond=0))
 
     def mvp_open(self, now=None):
         """경기 종료 후 열리고, 당일 23:59:59에 자동 마감. 운영자가 마감/재개하면 그게 우선."""
-        if self.status != "done" or self.mvp_state == "closed":
+        if self.status != "done" or self.mvp_state in ("closed", "ready"):
             return False
         return self.mvp_state == "open" or (now or match_now()) <= self.mvp_deadline()
     status = db.Column(db.Enum("open", "closed", "assigned", "done", name="match_status"),
@@ -266,7 +266,7 @@ class Goal(db.Model):
 
 
 class MvpVote(db.Model):
-    """경기 종료(status=done) 후 MVP 투표. 1인 1표, 재투표 시 덮어쓰기, 본인 투표 불가."""
+    """경기 종료(status=done) 후 MOM 투표. 1인 1표, 재투표 시 덮어쓰기, 본인 투표 불가."""
     match_id = db.Column(db.Integer, db.ForeignKey("match.id"), primary_key=True)
     voter_id = db.Column(db.Integer, db.ForeignKey("member.id"), primary_key=True)
     candidate_id = db.Column(db.Integer, db.ForeignKey("member.id"), nullable=False)

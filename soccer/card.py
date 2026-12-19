@@ -14,7 +14,7 @@ FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
 NOTICE_CARD_VERSION = 3
-MVP_CARD_VERSION = 15
+MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
 MVP_QUARTER_HEADER = 43
@@ -52,7 +52,7 @@ class ShareTheme:
     line: str
     muted: str
     steps: tuple
-    pop: str = ""  # 썸네일 강조 글자("누구?") 색. 비면 accent
+    pop: str = ""  # 썸네일 강조 글자(아랫줄 문구) 색. 비면 accent
 
 
 SHARE_THEMES = (
@@ -85,7 +85,7 @@ def _light(c):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55
 
 
-# 팀 테마별 MVP·결과 카드 색 (themes.py 키)
+# 팀 테마별 MOM·결과 카드 색 (themes.py 키)
 THEME_SHARE = {
     "a": ShareTheme("#0a120e", "#111c16", "#ecf4ee", "#d4ff3a", "#24382c", "#94a89b",
                     (("#1d3a29", "#d4ff3a"), ("#1b2e22", "#cfe3d6"), ("#2a2a1c", "#e2d27a"))),
@@ -198,7 +198,7 @@ def _podium_text(d, x, y, value, width, size, color):
 
 
 def _golden_ball(base_color, w=64, h=74, k=4):
-    """MVP 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
+    """MOM 트로피: 받침대 위 황금 축구공 (4배로 그린 뒤 줄임)."""
     import math
     k = k * w / 64  # 좌표는 64×74 기준, 크기에 맞춰 키움
     W, H = round(64 * k), round(74 * k)
@@ -271,7 +271,7 @@ def render_mvp_summary(match, team, podium, ours, theirs):
     d.text((40, 44), "경기 결과", font=title, anchor="lt", fill=score_color if variant == 1 else theme.accent)
     d.text((40, 89), f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})", font=small, anchor="lt", fill=theme.muted)
     d.line((388, 46, 388, 354), fill=theme.line, width=2)
-    d.text((416, 40), "MVP 시상", font=title, anchor="lt", fill=theme.accent)
+    d.text((416, 40), "MOM 시상", font=title, anchor="lt", fill=theme.accent)
     d.line((416, 82, 756, 82), fill=theme.line)
 
     for x, name, score in ((113, team or "우리 팀", ours), (289, match.opponent or "상대 팀", theirs)):
@@ -344,7 +344,7 @@ def render_mvp_standalone(match, podium):
     variant = mvp_card_variant(match)
     image, draw, theme = _share_canvas(MVP_STANDALONE_HEIGHT, variant)
     display = "BlackHanSans-Regular.ttf"
-    draw.text((48, 58), "MVP 시상", font=_f(display, 58), fill=theme.accent, anchor="lt")
+    draw.text((48, 58), "MOM 시상", font=_f(display, 58), fill=theme.accent, anchor="lt")
     draw.line((48, 128, 752, 128), fill=theme.line, width=2)
     _draw_mvp_trophy(image, 400, 243, theme, variant, scale=2.5)
     if not podium:
@@ -362,8 +362,48 @@ def render_mvp_standalone(match, podium):
     return buf.getvalue()
 
 
+MOM_HEADLINES = (
+    # 재미 15개 + 수비·미드필더·골키퍼 느낌 5개씩, 포지션이 고르게 돌도록 섞어 둠
+    ("오늘 경기", "하드캐리한 사람?"),
+    ("오늘 뒷문을", "잠근 사람은?"),
+    ("치킨 한 마리", "사주고 싶은 사람?"),
+    ("중원을 지배한", "엔진은 누구?"),
+    ("내일 근육통", "1등은 누구?"),
+    ("오늘 실점을", "줄여준 사람?"),
+    ("상대팀이 제일", "싫어한 사람?"),
+    ("상대 공격수", "울린 사람?"),
+    ("이 사람 없었으면", "어쩔 뻔했어?"),
+    ("패스 한 방에", "길을 연 사람?"),
+    ("뒤풀이 건배사", "누가 할까?"),
+    ('"그걸 막네?"', "소리 나온 사람?"),
+    ("공만 잡으면", "뭔가 되던 사람?"),
+    ("몸 던진", "태클 장인은?"),
+    ("단톡방 주인공", "오늘은 누구?"),
+    ("오늘 경기장", "제일 많이 뛴 사람?"),
+    ("오늘 경기", "지분 1위는?"),
+    ("뒤에서 든든했던", "그 사람은?"),
+    ("오늘 진짜", "축구 좀 한 사람?"),
+    ("오늘 수비", "통곡의 벽은?"),
+    ("감독님도", "박수 친 사람?"),
+    ("공수 연결", "연결고리는?"),
+    ("이 구역의", "에이스는 누구?"),
+    ("마지막 순간", "팀을 구한 사람?"),
+    ("오늘의", "클러치 장인은?"),
+    ("공 뺏는", "소매치기 누구?"),
+    ("오늘 경기", "씬스틸러는?"),
+    ("오늘의", "킬패스 장인은?"),
+    ("오늘 미쳤던", "그 선수는?"),
+    ("오늘 제일", "몸 날린 사람?"),
+)
+
+
+def mom_headline(match):
+    """경기마다 하나로 고정된 MOM 투표 썸네일 문구(카톡 캐시와 어긋나지 않게)."""
+    return MOM_HEADLINES[(match.id or 0) % len(MOM_HEADLINES)]
+
+
 def render_mvp_vote(match, team_name, theme, crest=None):
-    """팀 테마가 있을 때 MVP 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
+    """팀 테마가 있을 때 MOM 투표 링크 썸네일 (기본 테마는 static/mvp-vote 그림)."""
     image, d, theme = _share_canvas(400, theme)
     display = "BlackHanSans-Regular.ttf"
     tx = 48
@@ -371,10 +411,10 @@ def render_mvp_vote(match, team_name, theme, crest=None):
         emblem.draw(image, 72, 56, 52, crest)
         tx = 108
     d.text((tx, 44), team_name, font=_fit(d, team_name, display, 28, 460 - tx), fill=theme.muted, anchor="lt")
-    t1 = _fit(d, "오늘의 발롱도르", display, 64, 420)
-    d.text((48, 96), "오늘의 발롱도르", font=t1, fill=theme.text, anchor="lt")
-    d.text((48, 168), "위너는", font=t1, fill=theme.text, anchor="lt")
-    d.text((48 + d.textlength("위너는 ", font=t1), 168), "누구?", font=t1, fill=theme.pop or theme.accent, anchor="lt")
+    top, pop = mom_headline(match)
+    t1 = _fit(d, max((top, pop), key=lambda x: d.textlength(x, font=_f(display, 64))), display, 64, 420)
+    d.text((48, 96), top, font=t1, fill=theme.text, anchor="lt")
+    d.text((48, 168), pop, font=t1, fill=theme.pop or theme.accent, anchor="lt")
     dt = match.date_time
     when = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})" + (f" · vs {match.opponent}" if match.opponent else "")
     d.text((48, 258), when, font=_fit(d, when, "NanumGothic-Bold.ttf", 28, 460), fill=theme.text, anchor="lt")
@@ -382,7 +422,7 @@ def render_mvp_vote(match, team_name, theme, crest=None):
     d.text((48, 300), "경기에 참석한 팀원은 투표해 주세요", font=body, fill=theme.muted, anchor="lt")
     d.ellipse((480, 60, 760, 340), fill=theme.panel, outline=theme.line, width=2)
     _draw_mvp_trophy(image, 620, 205, theme, theme, scale=2.6)
-    label = "투표하기 ›"
+    label = "MOM 투표하기 ›"
     tf = _f(display, 26)
     tw = d.textlength(label, font=tf)
     d.rounded_rectangle((48, 338, 48 + tw + 36, 378), radius=20, fill=theme.accent)
@@ -642,7 +682,7 @@ def mvp_share_height(quarters, *, include_details=True):
 
 
 def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, preview=False, summary_only=False):
-    """MVP 결과 카드. winners: [(이름, 표수)]"""
+    """MOM 결과 카드. winners: [(이름, 표수)]"""
     height = mvp_share_height(quarters, include_details=not summary_only) if preview else mvp_height(quarters, participants)
     img = Image.new("RGB", (800, height), INK)
     d = ImageDraw.Draw(img)
@@ -675,7 +715,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
             cell(x, 128, name, 220, _fit(d, name, display, 34, 220), anchor="mm")
 
     d.line((40, 190, 760, 190), fill=(67, 98, 81), width=2)
-    mvp_label = "공동 MVP" if len(winners) > 1 else "오늘의 MVP"
+    mvp_label = "공동 MOM" if len(winners) > 1 else "오늘의 MOM"
     if winners:
         mvp_label += f" · {winners[0][1]}표"
     names = ", ".join(n for n, _ in winners) or "투표 없음"
@@ -688,7 +728,7 @@ def render_mvp(m, team, winners, ours, theirs, quarters, participants, *, previe
         d.rounded_rectangle((center - 59, 234, center - 47, 246), radius=4, fill=INK)
         d.line((center - 53, 245, center - 53, 251), fill=INK, width=2)
         d.line((center - 58, 252, center - 48, 252), fill=INK, width=2)
-        d.text((center + 15, 237), "공동 MVP" if len(winners) > 1 else "오늘의 MVP", font=body, anchor="mt", fill=INK)
+        d.text((center + 15, 237), "공동 MOM" if len(winners) > 1 else "오늘의 MOM", font=body, anchor="mt", fill=INK)
         cell(center, 278, names, 296, _fit(d, names, display, 64, 296), anchor="mt", fill=Y)
         if winners:
             d.text((center, 345), f"{winners[0][1]}표", font=label, anchor="mt", fill=W)
@@ -810,40 +850,4 @@ def render_mvp_roster(roster, variant, *, height=None):
         d.text((40, 120), "등록된 참가 선수 없음", font=label, anchor="lt", fill=theme.muted)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-MATCH_SHARE_PANEL_WIDTH = 392
-MATCH_SHARE_GAP = 16
-
-
-def match_share_panel_height(quarters, roster):
-    return max(quarter_share_height(quarters) + 24, mvp_roster_height(roster))
-
-
-def match_share_height(quarters, roster):
-    return MVP_SHARE_HEIGHT + MATCH_SHARE_GAP + round(
-        match_share_panel_height(quarters, roster) * MATCH_SHARE_PANEL_WIDTH / 800
-    )
-
-
-def render_match_share(match, team, podium, ours, theirs, quarters, roster):
-    variant = mvp_card_variant(match)
-    theme = variant if isinstance(variant, ShareTheme) else SHARE_THEMES[variant]
-    panel_height = match_share_panel_height(quarters, roster)
-    height = match_share_height(quarters, roster)
-    image = Image.new("RGB", (800, height), theme.background)
-    lower_y = MVP_SHARE_HEIGHT + MATCH_SHARE_GAP
-    panels = (
-        (render_mvp_summary(match, team, podium, ours, theirs), 0, 0),
-        (render_quarter_share(match, team, quarters, height=panel_height), 0, lower_y),
-        (render_mvp_roster(roster, variant, height=panel_height), MATCH_SHARE_PANEL_WIDTH + MATCH_SHARE_GAP, lower_y),
-    )
-    for png, x, y in panels:
-        with Image.open(io.BytesIO(png)) as panel:
-            if y:
-                panel = panel.resize((MATCH_SHARE_PANEL_WIDTH, height - y), Image.Resampling.LANCZOS)
-            image.paste(panel, (x, y))
-    buf = io.BytesIO()
-    image.save(buf, "PNG", optimize=True)
     return buf.getvalue()

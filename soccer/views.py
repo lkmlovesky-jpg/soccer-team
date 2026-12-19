@@ -116,7 +116,7 @@ def index():
     todays_match = matches.filter(Match.date_time >= datetime.combine(today, datetime.min.time()), Match.date_time < tomorrow) \
         .order_by(Match.date_time, Match.id).first()
     if todays_match:
-        anchor = "mvp" if todays_match.status == "done" else None
+        anchor = "mvp" if todays_match.status == "done" and todays_match.mvp_state != "ready" else None
         return redirect(url_for("views.record", mid=todays_match.id, _anchor=anchor))
     upcoming = matches.filter(Match.status != "done", Match.date_time >= tomorrow) \
         .order_by(Match.date_time, Match.id).first()
@@ -258,7 +258,7 @@ def fav_place():
 @bp.post("/m/<int:mid>/delete")
 @perm_required("schedule")
 def delete_match(mid):
-    """경기 삭제: 투표·스쿼드·기록·MVP와 이 경기에만 온 용병까지 같이 지움."""
+    """경기 삭제: 투표·스쿼드·기록·MOM과 이 경기에만 온 용병까지 같이 지움."""
     m = _my_match(mid)
     gids = [a.member_id for a in Attendance.query.filter_by(match_id=mid) if a.member.is_guest]
     for M in (Attendance, QuarterAssignment, Goal, MvpVote):
@@ -396,13 +396,13 @@ def match_card(mid):
 
 @bp.get("/m/<int:mid>/mvp-vote.png")
 def mvp_vote_card(mid):
-    """팀 테마가 있을 때 MVP 투표 링크 썸네일. 기본 테마면 기존 그림으로 보냄."""
+    """팀 테마가 있을 때 MOM 투표 링크 썸네일. 기본 테마면 기존 그림으로 보냄."""
     _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
     t = db.session.get(Team, m.team_id)
     theme = card.team_share_theme(t)
     if not theme:
-        return redirect(url_for("static", filename=card.mvp_vote_image(m)))
+        return redirect(url_for("static", filename=card.mvp_vote_image(m), v="mom"))
     r = make_response(card.render_mvp_vote(m, t.name, theme, crest=t))
     r.headers["Content-Type"] = "image/png"
     r.headers["Cache-Control"] = "public, max-age=300"
@@ -838,7 +838,7 @@ def publish(mid):
     return redirect(url_for("views.quarters", mid=mid))
 
 
-# ---------- 화면 3: 기록 + MVP ----------
+# ---------- 화면 3: 기록 + MOM ----------
 def _mvp_ballots(mid):
     attending = db.session.query(Attendance.member_id).filter_by(match_id=mid, vote="attend")
     return MvpVote.query.filter(MvpVote.match_id == mid, MvpVote.voter_id.in_(attending),
@@ -851,7 +851,7 @@ def _mvp_tally(mid):
 
 
 def _mvp_winners(mid):
-    """[(member_id, 표수)] 최다 득표자 (동점이면 공동 MVP)."""
+    """[(member_id, 표수)] 최다 득표자 (동점이면 공동 MOM)."""
     t = _mvp_tally(mid).items()
     top = max((c for _, c in t), default=0)
     return [(pid, c) for pid, c in t if c == top and top]
@@ -876,9 +876,9 @@ def _season(team_id):
                 .group_by(Attendance.member_id).all())
     mvps = {}
     for m in Match.query.filter(*finished):
-        if m.mvp_open():  # 마감된 투표만 시즌 MVP에 반영
+        if m.mvp_open():  # 마감된 투표만 시즌 MOM에 반영
             continue
-        for pid, _ in _mvp_winners(m.id):  # 공동 MVP는 각각 1회
+        for pid, _ in _mvp_winners(m.id):  # 공동 MOM은 각각 1회
             mvps[pid] = mvps.get(pid, 0) + 1
     rows = [dict(m=mb, apps=apps.get(mb.id, 0), g=goals.get(mb.id, 0), a=assists.get(mb.id, 0),
                  mvp=mvps.get(mb.id, 0)) for mb in Member.query.filter_by(team_id=team_id, is_guest=False, is_active=True)]
@@ -1168,14 +1168,12 @@ def record(mid):
     mvp_preview = m if not m.cancelled and m.status == "done" and not m.mvp_open() else None
     mvp_version = None
     mvp_roster_height = 0
-    mvp_result_height = 0
     mvp_recap_height = 0
-    if mvp_preview:
+    if not m.cancelled and m.status == "done":  # 결과·명단 공유는 MOM 투표와 상관없이
         details = _mvp_results(goals, att)
         roster = _mvp_roster(att)
         mvp_roster_height = card.mvp_roster_height(roster)
         team = db.session.get(Team, m.team_id)
-        mvp_result_height = card.match_share_height(details[0], roster)
         mvp_recap_height = card.result_recap_height(details[0])
         mvp_version = sha256(repr((card.MVP_CARD_VERSION, team.name if team else "", m.date_time, m.opponent, ours, len(goals),
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
@@ -1186,7 +1184,7 @@ def record(mid):
                            tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
-                           mvp_roster_height=mvp_roster_height, mvp_result_height=mvp_result_height,
+                           mvp_roster_height=mvp_roster_height,
                            mvp_recap_height=mvp_recap_height, mvp_standalone_height=card.MVP_STANDALONE_HEIGHT,
                            venue_history=_venue_history(m.team_id) if m.status == "done" and m.team_id == g.me.team_id
                            and g.me.can("schedule") else (),
@@ -1314,9 +1312,11 @@ def finish(mid):
         abort(409)
     was_done = m.status == "done"
     m.status = "done"
+    if not was_done and m.mvp_state is None:
+        m.mvp_state = "ready"  # 결과부터 공유하고, MOM 투표는 운영자가 따로 연다
     db.session.commit()
     mvp_open = m.mvp_open()
-    next_url = url_for("views.record", mid=mid, _anchor="share" if mvp_open else "mvp")
+    next_url = url_for("views.record", mid=mid, _anchor="share" if mvp_open else "result-share" if m.mvp_state == "ready" else "mvp")
     if request.accept_mimetypes.best == "application/json":
         return jsonify(next_url=next_url, share_vote=not was_done and mvp_open)
     return redirect(next_url)
@@ -1337,8 +1337,13 @@ def reopen_match(mid):
 @bp.post("/m/<int:mid>/mvp/<act>")
 @perm_required("lineup")
 def mvp_ctl(mid, act):
-    """운영자: MVP 투표 마감(close) / 재개(open)."""
+    """운영자: MOM 투표 열기(start) / 마감(close) / 재개(open)."""
     m = _my_match(mid)
+    if act == "start" and m.status == "done" and m.mvp_state == "ready":
+        # 경기 당일이면 원래대로 밤 12시 자동 마감, 다음 날 이후 열면 운영자가 마감할 때까지
+        m.mvp_state = None if match_now() <= m.mvp_deadline() else "open"
+        db.session.commit()
+        return redirect(url_for("views.record", mid=mid) + "#share")
     if act in ("close", "open") and m.status == "done":
         m.mvp_state = "closed" if act == "close" else "open"
         db.session.commit()
@@ -1372,11 +1377,12 @@ def _mvp_results(goals, attendees):
 
 @bp.get("/m/<int:mid>/mvp.png")
 def mvp_card(mid):
-    """카톡 공유용 MVP 결과 카드 (로그인 불필요, 서명된 주소만)."""
+    """카톡 공유용 MOM 결과 카드 (로그인 불필요, 서명된 주소만)."""
     _check_share_signature(mid)
     m = db.get_or_404(Match, mid)
-    if m.cancelled or m.status != "done" or m.mvp_open():
-        abort(404)
+    recap_or_roster = request.args.get("recap") == "1" or request.args.get("roster") == "1"
+    if m.cancelled or m.status != "done" or (m.mvp_open() and not recap_or_roster):
+        abort(404)  # 결과·명단 그림은 MOM 투표 중에도 공유 가능
     attendees = _attendees(m)
     if request.args.get("roster") == "1":
         png = card.render_mvp_roster(_mvp_roster(attendees), card.mvp_card_variant(m))
@@ -1385,11 +1391,7 @@ def mvp_card(mid):
         gs = Goal.query.filter_by(match_id=mid, deleted_at=None).all()
         quarters, participants = _mvp_results(gs, attendees)
         team_name = t.name if t else ""
-        if request.args.get("combined") == "1":
-            us = sum(1 for e in gs if e.kind == "goal")
-            png = card.render_match_share(m, team_name, _mvp_podium(_mvp_tally(mid)),
-                                          us, len(gs) - us, quarters, _mvp_roster(attendees))
-        elif request.args.get("quarters") == "1":
+        if request.args.get("quarters") == "1":
             png = card.render_quarter_share(m, team_name, quarters)
         elif request.args.get("recap") == "1":
             us = sum(1 for e in gs if e.kind == "goal")
@@ -1418,14 +1420,14 @@ def mvp(mid):
     cid = request.form.get("candidate_id", type=int)
     back = url_for("views.record", mid=mid, _anchor="mvp")
     if m.cancelled or not m.mvp_open():
-        flash("MVP 투표가 마감됐어요.")
+        flash("MOM 투표가 마감됐어요.")
         return redirect(back)
     if not cid or cid == g.me.id:
         return redirect(back)
     attending = Attendance.query.filter(Attendance.match_id == mid, Attendance.vote == "attend",
                                         Attendance.member_id.in_([g.me.id, cid])).count()
     if attending != 2:
-        flash("이 경기 참석자만 MVP 투표에 참여할 수 있어요.")
+        flash("이 경기 참석자만 MOM 투표에 참여할 수 있어요.")
         return redirect(back)
     v = db.session.get(MvpVote, (mid, g.me.id)) or MvpVote(match_id=mid, voter_id=g.me.id)
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
@@ -1602,7 +1604,7 @@ def delete_inactive_member(member_id):
         ("경기 참석 투표", Attendance.member_id == member_id),
         ("스쿼드 배정", QuarterAssignment.member_id == member_id),
         ("득점·도움", (Goal.scorer_id == member_id) | (Goal.assist_id == member_id)),
-        ("MVP 투표", (MvpVote.voter_id == member_id) | (MvpVote.candidate_id == member_id)),
+        ("MOM 투표", (MvpVote.voter_id == member_id) | (MvpVote.candidate_id == member_id)),
         ("팀 투표", TeamBallot.member_id == member_id),
         ("회비", (DuesHistory.member_id == member_id) | (DuesHistory.actor_id == member_id)),
         ("기존 회비", DuesPayment.member_id == member_id),

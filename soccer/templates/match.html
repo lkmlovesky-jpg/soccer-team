@@ -47,6 +47,9 @@
   <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine_attending else '불참' }}</b>{% if leave_label %} <span class="match-leave-badge">{{ leave_label }}</span>{% endif %}{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
 </section>
 
+{% if dday == 0 and g.me.can('lineup') and not m.cancelled and m.status != 'done' %}
+<a class="btn" href="{{ url_for('views.record', mid=m.id) }}">경기 기록하기 ›</a>
+{% endif %}
 {% if admin and attendance_open %}
 <button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="경기 참석 여부를 알려주세요" data-btn="참석 투표하기">카카오톡으로 투표 링크 보내기</button>
 {% endif %}
@@ -126,7 +129,7 @@
   <details class="more">
     <summary>당일 불참 처리</summary>
     <form class="form" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}"
-      onsubmit="return confirm(this.elements.member_id.selectedOptions[0].textContent.trim() + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MVP 표는 집계에서 제외됩니다.')">
+      onsubmit="return confirm(this.elements.member_id.selectedOptions[0].textContent.trim() + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MOM 표는 집계에서 제외됩니다.')">
       <input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
       <label for="match-absent-member">불참할 선수</label>
       <select id="match-absent-member" name="member_id" required>

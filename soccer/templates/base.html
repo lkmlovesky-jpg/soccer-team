@@ -11,13 +11,13 @@
 {% set vote_preview = mvp_vote_preview or (m if request.endpoint == 'views.record' and request.args.get('mvp') == 'vote' and mvp_open and not m.cancelled else none) %}
 {% if vote_preview %}
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ vote_preview.date_time|kday }} 경기 MVP 투표">
-<meta property="og:description" content="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요.">
+<meta property="og:title" content="{{ vote_preview.date_time|kday }} 경기 MOM 투표">
+<meta property="og:description" content="경기에 참석한 팀원은 오늘의 MOM에 투표해 주세요.">
 <meta property="og:image" content="{{ mvp_vote_url(vote_preview, _external=True, _scheme='https') }}">
 <meta property="og:image:width" content="800"><meta property="og:image:height" content="400">
 {% elif mvp_preview %}
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ mvp_preview.date_time|kday }} 경기 {{ 'MVP 결과' if winners else '결과' }}">
+<meta property="og:title" content="{{ mvp_preview.date_time|kday }} 경기 {{ 'MOM 결과' if winners else '결과' }}">
 <meta property="og:description" content="{{ mvp_preview.place }} · 득점·도움 및 참가 선수">
 {% if winners %}
 <meta property="og:image" content="{{ url_for('views.mvp_card', mid=mvp_preview.id, preview=1, summary=1, v=mvp_version, _external=True, _scheme='https') }}">

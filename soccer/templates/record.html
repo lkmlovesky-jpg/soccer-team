@@ -2,9 +2,23 @@
 {% macro mvp_share_attrs(m) %}
     data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
     data-img="{{ mvp_vote_url(m) }}" data-width="800" data-height="400"
-    data-title="{{ m.date_time|kday }} 경기 MVP 투표"
-    data-place="경기에 참석한 팀원은 오늘의 MVP에 투표해 주세요."
-    data-btn="MVP 투표하기"
+    data-title="{{ m.date_time|kday }} 경기 MOM 투표"
+    data-place="경기에 참석한 팀원은 오늘의 MOM에 투표해 주세요."
+    data-btn="MOM 투표하기"
+{% endmacro %}
+{% macro share_dialog(key, label, image, filename, height) %}
+  <dialog class="sheet result-share-preview" id="{{ key }}-share-preview" aria-labelledby="{{ key }}-share-title">
+    <div class="row between"><h2 id="{{ key }}-share-title">{{ label }} 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <a href="{{ image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
+      <img src="{{ image }}" loading="lazy" alt="{{ label }} 공유 이미지">
+    </a>
+    <button type="button" class="btn kakao" data-share-photo="{{ filename }}" data-img="{{ image }}"
+    data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ height }}"
+    data-title="{% if key == 'result' %}경기 결과 · 쿼터별 기록{% elif not winners %}경기 전체 기록{% else %}🏆 오늘의 MOM: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}"
+    data-place="{{ team.name }} {{ ours }} : {{ theirs }} {{ m.opponent or '상대 팀' }}" data-btn="기록 보기">카카오톡으로 보내기</button>
+    <p data-share-preview-status role="status" class="muted small"></p>
+    <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ image }}" download="{{ filename }}">{{ label }} 이미지 저장</a></div>
+  </dialog>
 {% endmacro %}
 {% from "_opponent_field.html" import opponent_field %}
 {% from "_venue_history.html" import venue_history_picker %}
@@ -33,16 +47,9 @@
   <div class="result-meta muted small">
     <time datetime="{{ m.date_time.isoformat() }}">{{ m.date_time|kday }} · {{ m.date_time|ktime }}</time>
     <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a>
-    {% if m.status != 'done' %}<span>경기 종료 후 MVP 투표가 열려요.</span>{% endif %}
+    {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
   </div>
-{% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
-<form class="result-tools" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
-  {{ mvp_share_attrs(m) }}
-  onsubmit="return confirm('경기 종료를 확정할까요? MVP 투표가 열리면 카카오톡 공유 창을 열어요.')">
-  <button class="btn sm">경기 종료 확정</button>
-  <p class="muted small" role="status"></p>
-</form>
-{% endif %}
+<div class="result-admin-row">
 {% if m.date_time.date() == vote_today and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
 <a class="btn ghost sm" href="{{ url_for('views.match', mid=m.id, _anchor='match-attendance') }}">당일 불참 처리</a>
 {% endif %}
@@ -66,78 +73,32 @@
     {{ opponent_field('record-opponent-name', m.opponent, opps) }}
     <button class="btn">저장</button>
   </form>
+  {% if g.me.can('lineup') %}
+<form class="reopen-match" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
+  onsubmit="return confirm('경기를 다시 열까요? 득점과 MOM 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MOM 투표가 일시 중지돼요.')">
+  <p class="muted small">결과를 크게 고쳐야 하면 경기를 다시 열고 기록한 뒤 종료를 다시 확정해 주세요.</p>
+  <button class="btn ghost danger">경기 다시 열기</button>
+</form>
+  {% endif %}
 </dialog>
 {% endif %}
-</section>
-{% if mvp_open and can_share_record %}
-  <button type="button" class="btn kakao" id="share" {{ mvp_share_attrs(m) }}>카카오톡으로 MVP 투표 공유</button>
+</div>
+{% if result and can_share_record %}
+{% set result_image = url_for('views.mvp_card', mid=m.id, recap=1, v=mvp_version) %}
+{% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
+<div class="record-share-actions result-share-actions">
+  <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
+  <button type="button" class="btn kakao" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
+    data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
+    data-place="주 포지션별 전체 명단" data-btn="명단 보기">참가 명단 공유</button>
+</div>
+{{ share_dialog('result', '경기 결과', result_image, 'match-result.png', mvp_recap_height) }}
+<span id="mvp-share-status" role="status" class="muted small"></span>
+<div id="mvp-share-downloads" hidden>
+  <a class="btn ghost sm" href="{{ roster_image }}" download="match-roster.png" hidden>참가 명단 이미지 저장</a>
+</div>
 {% endif %}
-{% if m.status == 'done' %}
-<section class="card" id="mvp">
-  <div class="row between">
-    <h2>오늘의 MVP</h2>
-    {% if mvp_voting_complete %}<span class="my attend">참석 팀원 전원 투표 완료</span>{% endif %}
-  </div>
-  {% if not mvp_open %}
-  <div class="mvpres">
-    <p class="label">🏆 투표 마감 · 총 {{ total }}표</p>
-    {% if winners %}<b>{% for w, c in winners %}{{ w.nickname }}{{ ' · ' if not loop.last }}{% endfor %}</b>
-    <span>{{ winners[0][1] }}표{{ ' · 공동 MVP' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
-  </div>
-  {% if mvp_preview and can_share_record %}
-  {% set result_image = url_for('views.mvp_card', mid=m.id, recap=1, v=mvp_version) %}
-  {% set podium_image = url_for('views.mvp_card', mid=m.id, podium=1, v=mvp_version) %}
-  {% set combined_image = url_for('views.mvp_card', mid=m.id, combined=1, v=mvp_version) %}
-  {% set roster_image = url_for('views.mvp_card', mid=m.id, roster=1, v=mvp_version) %}
-  <div class="record-share-actions">
-    <button type="button" class="btn kakao" data-open="result-share-preview">경기 결과 공유</button>
-    {% if winners %}<button type="button" class="btn ghost" data-open="mvp-share-preview">MVP 공유</button>{% endif %}
-    <button type="button" class="btn ghost" data-share-photo="match-roster.png" data-img="{{ roster_image }}"
-      data-url="{{ roster_image }}" data-height="{{ mvp_roster_height }}" data-title="참가 선수 {{ att|length }}명"
-      data-place="주 포지션별 전체 명단" data-btn="명단 보기">참가 명단 공유</button>
-    <button type="button" class="btn ghost" data-open="full-share-preview">전체 공유</button>
-  </div>
-  {% for key, label, image, filename, height in [
-    ('result', '경기 결과', result_image, 'match-result.png', mvp_recap_height),
-    ('mvp', 'MVP', podium_image, 'match-mvp.png', mvp_standalone_height),
-    ('full', '전체 기록', combined_image, 'match-full.png', mvp_result_height)
-  ] if key != 'mvp' or winners %}
-  <dialog class="sheet result-share-preview" id="{{ key }}-share-preview" aria-labelledby="{{ key }}-share-title">
-    <div class="row between"><h2 id="{{ key }}-share-title">{{ label }} 미리보기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
-    <a href="{{ image }}" target="_blank" rel="noopener" aria-label="공유 이미지 원본 보기">
-      <img src="{{ image }}" loading="lazy" alt="{{ label }} 공유 이미지">
-    </a>
-    <button type="button" class="btn kakao" data-share-photo="{{ filename }}" data-img="{{ image }}"
-    data-url="{{ url_for('views.record', mid=m.id, v=mvp_version, _anchor='quarter-records') }}" data-height="{{ height }}"
-    data-title="{% if key == 'result' %}경기 결과 · 쿼터별 기록{% elif not winners %}경기 전체 기록{% else %}🏆 오늘의 MVP: {% for w, c in winners %}{{ w.nickname }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}"
-    data-place="{{ team.name }} {{ ours }} : {{ theirs }} {{ m.opponent or '상대 팀' }}" data-btn="기록 보기">카카오톡으로 보내기</button>
-    <p data-share-preview-status role="status" class="muted small"></p>
-    <div data-share-preview-downloads hidden><a class="btn ghost sm" href="{{ image }}" download="{{ filename }}">{{ label }} 이미지 저장</a></div>
-  </dialog>
-  {% endfor %}
-  <span id="mvp-share-status" role="status" class="muted small"></span>
-  <div id="mvp-share-downloads" hidden>
-    <a class="btn ghost sm" href="{{ roster_image }}" download="match-roster.png" hidden>참가 명단 이미지 저장</a>
-  </div>
-  {% endif %}
-  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}
-  {% else %}
-  <p class="muted small">{% if not can_vote %}<b>이 경기 참석자만 투표할 수 있어요.</b> {% endif %}참석자 1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표 · {% if m.mvp_state == 'open' %}운영자가 마감할 때까지{% else %}{{ m.date_time.month }}/{{ m.date_time.day }} 밤 12시 마감{% endif %}</p>
-  <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
-  {% for a in att|sort(attribute='member.nickname') %}
-    <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id or not can_vote }}>
-      <span class="mvp-candidate">
-        <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span>
-        {% set gl, asst = scorer_counts[a.member_id], assist_counts[a.member_id] %}{% if gl or asst %}<span class="mvp-stats">{{ ('골 ' ~ gl) if gl }}{{ ' · ' if gl and asst }}{{ ('도움 ' ~ asst) if asst }}</span>{% endif %}
-        {% if my_vote and my_vote.candidate_id == a.member_id %}<small class="mvp-picked">✓ 내 투표</small>{% endif %}
-      </span>
-    </button>
-  {% endfor %}
-  </form>
-  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='close') }}"><button class="btn ghost">지금 투표 마감하기</button></form>{% endif %}
-  {% endif %}
 </section>
-{% endif %}
 
 <h2 class="sec" id="quarter-records">쿼터별 득점과 도움</h2>
 {% set initial_quarter = 1 if g.me.can('lineup') and m.status != 'done' else 'all' %}
@@ -198,12 +159,62 @@
 </section>
 {% endfor %}
 
-{% if result and g.me.can('lineup') and m.team_id == g.me.team_id %}
-<form class="result-tools" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
-  onsubmit="return confirm('경기를 다시 열까요? 득점과 MVP 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MVP 투표가 일시 중지돼요.')">
-  <button class="btn ghost sm">경기 다시 열기</button>
+{% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
+<form class="card result-tools finish-match" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
+  {{ mvp_share_attrs(m) }}
+  onsubmit="return confirm('경기 종료를 확정할까요? 결과를 먼저 공유하고, MOM 투표는 따로 열 수 있어요.')">
+  <p class="muted small">4쿼터까지 기록했으면 종료를 확정해 주세요. 결과 공유 창이 바로 떠요.</p>
+  <button class="btn">경기 종료 확정</button>
+  <p class="muted small" role="status"></p>
 </form>
 {% endif %}
+{% if m.status == 'done' %}
+<section class="card" id="mvp">
+  <div class="row between">
+    <h2>오늘의 MOM</h2>
+    {% if mvp_voting_complete %}<span class="my attend">참석 팀원 전원 투표 완료</span>{% endif %}
+  </div>
+  {% set mvp_ready = m.mvp_state == 'ready' %}
+  {% if mvp_open and can_share_record %}<button type="button" class="btn kakao" id="share" {{ mvp_share_attrs(m) }}>카카오톡으로 MOM 투표 공유</button>{% endif %}
+  {% if not mvp_open %}
+  {% if mvp_ready %}
+  <div class="mvpres mvp-ready">
+    <p class="label">MOM 투표 전</p>
+    <b>아직 투표를 열지 않았어요</b>
+    <span>{{ '결과를 먼저 공유하고, 준비되면 투표를 열어 주세요.' if can_share_record else '운영진이 투표를 열면 여기서 투표할 수 있어요.' }}</span>
+  </div>
+  {% if can_share_record %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='start') }}"><button class="btn">MOM 투표 열기</button></form>{% endif %}
+  {% else %}
+  <div class="mvpres">
+    <p class="label">🏆 투표 마감 · 총 {{ total }}표</p>
+    {% if winners %}<b>{% for w, c in winners %}{{ w.nickname }}{{ ' · ' if not loop.last }}{% endfor %}</b>
+    <span>{{ winners[0][1] }}표{{ ' · 공동 MOM' if winners|length > 1 }}</span>{% else %}<b>투표 없음</b>{% endif %}
+  </div>
+  {% endif %}
+  {% if mvp_preview and can_share_record and not mvp_ready and winners %}
+  {% set podium_image = url_for('views.mvp_card', mid=m.id, podium=1, v=mvp_version) %}
+  <button type="button" class="btn kakao" data-open="mvp-share-preview">MOM 공유</button>
+  {{ share_dialog('mvp', 'MOM', podium_image, 'match-mvp.png', mvp_standalone_height) }}
+  {% endif %}
+  {% if g.me.can('lineup') and not mvp_ready %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='open') }}"><button class="btn ghost">투표 다시 열기</button></form>{% endif %}
+  {% else %}
+  <p class="muted small">{% if not can_vote %}<b>이 경기 참석자만 투표할 수 있어요.</b> {% endif %}참석자 1인 1표, 다시 누르면 바뀌어요. 자기 자신은 못 뽑아요. 총 {{ total }}표 · {% if m.mvp_state == 'open' %}운영자가 마감할 때까지{% else %}{{ m.date_time.month }}/{{ m.date_time.day }} 밤 12시 마감{% endif %}</p>
+  <form method="post" action="{{ url_for('views.mvp', mid=m.id) }}" class="mvp">
+  {% for a in att|sort(attribute='member.nickname') %}
+    <button name="candidate_id" value="{{ a.member_id }}" class="{{ 'mine' if my_vote and my_vote.candidate_id==a.member_id }}" {{ 'disabled' if a.member_id == g.me.id or not can_vote }}>
+      <span class="mvp-candidate">
+        <span class="nm">{{ a.member.nickname }}{% if a.member_id == g.me.id %} (나){% endif %}</span>
+        {% set gl, asst = scorer_counts[a.member_id], assist_counts[a.member_id] %}{% if gl or asst %}<span class="mvp-stats">{{ ('골 ' ~ gl) if gl }}{{ ' · ' if gl and asst }}{{ ('도움 ' ~ asst) if asst }}</span>{% endif %}
+        {% if my_vote and my_vote.candidate_id == a.member_id %}<small class="mvp-picked">✓ 내 투표</small>{% endif %}
+      </span>
+    </button>
+  {% endfor %}
+  </form>
+  {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.mvp_ctl', mid=m.id, act='close') }}"><button class="btn ghost">지금 투표 마감하기</button></form>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
 
 <details class="card record-participants" id="historical-roster" open>
   <summary>참가 선수 {{ att|length }}명</summary>

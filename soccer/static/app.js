@@ -1252,3 +1252,26 @@
     try { sessionStorage.setItem(SK, JSON.stringify({y: document.body.classList.contains("locked") ? lockY : scrollY, t: Date.now()})); } catch {}
   });
 }
+{
+  // 기록 메뉴 칩: 지금 칩이 보이게 맞추고, 옆에 더 있으면 끝을 흐리게
+  const chips = document.querySelector(".record-chips");
+  if (chips) {
+    const mark = () => {
+      chips.classList.toggle("more-left", chips.scrollLeft > 2);
+      chips.classList.toggle("more-right", chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);
+    };
+    const on = chips.querySelector("[aria-current]");
+    if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - (chips.clientWidth - on.offsetWidth) / 2;
+    mark();
+    chips.addEventListener("scroll", mark, { passive: true });
+    addEventListener("resize", mark);
+  }
+}
+{
+  // 경기 종료 직후: 경기 결과 공유 미리보기를 바로 띄움
+  const resultShare = document.getElementById("result-share-preview");
+  if (location.hash === "#result-share" && resultShare?.showModal) {
+    history.replaceState(history.state, "", location.pathname + location.search + "#mvp");
+    resultShare.showModal();
+  }
+}
