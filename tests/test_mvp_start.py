@@ -111,8 +111,12 @@ def test_mom_pin_on_vote_tab_until_voted(app):
     owner.post("/m/1/mvp/start")
     assert "mom-pin" in player.get(f"/m/{nid}").get_data(as_text=True)
     assert "mom-pin" not in player.get("/records").get_data(as_text=True)  # 투표 탭에서만
-    player.post("/m/1/mvp", data={"candidate_id": 1})
+    page = player.get(f"/m/{nid}").get_data(as_text=True)
+    assert 'id="mom-pin-sheet"' in page and 'value="1"' in page
+    r = player.post("/m/1/mvp", data={"candidate_id": 1, "back": f"/m/{nid}"})
+    assert r.headers["Location"].endswith(f"/m/{nid}")
     assert "mom-pin" not in player.get(f"/m/{nid}").get_data(as_text=True)
+    assert player.post("/m/1/mvp", data={"candidate_id": 1, "back": "//evil.example"}).headers["Location"].endswith("#mvp")
 
 
 def test_mom_pin_hidden_after_vote_closed(app):

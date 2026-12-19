@@ -169,7 +169,7 @@
 {% if m.status == 'done' %}
 <section class="card" id="mvp">
   <div class="row between">
-    <h2>오늘의 MOM</h2>
+    <h2>{{ '오늘의 MOM' if m.date_time.date() == vote_today else '이 경기 MOM' }}</h2>
     {% if mvp_voting_complete %}<span class="my attend">참석 팀원 전원 투표 완료</span>{% endif %}
   </div>
   {% set mvp_ready = m.mvp_state == 'ready' %}

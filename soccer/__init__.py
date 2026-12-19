@@ -120,7 +120,7 @@ def create_app(config="config.Config"):
             today_vote_match = active.filter(Match.date_time >= today, Match.date_time < today + timedelta(days=1)) \
                 .order_by(Match.date_time, Match.id).first()
             nav_m = today_vote_match or next_vote_match or matches.order_by(Match.date_time.desc()).first()
-        pending_mom = None
+        pending_mom, pending_mom_candidates = None, []
         if team and g.get("me") and not g.me.is_guest:
             from .models import Attendance, MvpVote
             recent = Match.query.join(Attendance, (Attendance.match_id == Match.id) & (Attendance.member_id == g.me.id)) \
@@ -131,12 +131,16 @@ def create_app(config="config.Config"):
                 if rm.mvp_open() and not MvpVote.query.filter_by(match_id=rm.id, voter_id=g.me.id).first():
                     pending_mom = rm
                     break
+            if pending_mom:
+                pending_mom_candidates = Member.query.join(Attendance, Attendance.member_id == Member.id) \
+                    .filter(Attendance.match_id == pending_mom.id, Attendance.vote == "attend", Member.id != g.me.id) \
+                    .order_by(Member.nickname).all()
         join_requests = []
         if team and g.get("me") and g.me.can("schedule"):
             join_requests = Member.query.filter_by(team_id=team.id, pending=True, deleted_at=None) \
                 .order_by(Member.id).all()
         return {"join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
-                "today_vote_match": today_vote_match, "vote_today": vote_today, "pending_mom": pending_mom,
+                "today_vote_match": today_vote_match, "vote_today": vote_today, "pending_mom": pending_mom, "pending_mom_candidates": pending_mom_candidates,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team,
                 "THEMES": THEMES, "emblem": emblem_svg, "emblem_preview": emblem_preview, "BAEKHO": BAEKHO, "BAEKHO_CLASSIC": BAEKHO_CLASSIC, "BAEKHO_PURPLE": BAEKHO_PURPLE, "emblem_ink": emblem_ink, "COLOR_PRESETS": COLOR_PRESETS, "theme_color": theme_meta_color(team), "theme_font": theme_font(team)}
 

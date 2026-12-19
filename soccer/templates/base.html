@@ -51,8 +51,16 @@
   {% if m and tab != 'vote' %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
-{% if pending_mom and tab == 'vote' %}<a class="mom-pin" href="{{ url_for('views.record', mid=pending_mom.id, mvp='vote', _anchor='mvp') }}"><span><small>{{ pending_mom.date_time|kday }} 경기</small><b>🏆 MOM 투표하기</b></span><i aria-hidden="true">›</i></a>{% endif %}
-  {% with msgs = get_flashed_messages() %}{% for x in msgs %}<p class="alert">{{ x }}</p>{% endfor %}{% endwith %}
+{% if pending_mom and tab == 'vote' %}<button type="button" class="mom-pin" data-open="mom-pin-sheet"><span><small>{{ pending_mom.date_time|kday }} 경기</small><b>🏆 MOM 투표하기</b></span><i aria-hidden="true">›</i></button>
+<dialog class="sheet" id="mom-pin-sheet" aria-labelledby="mom-pin-title">
+  <div class="row between"><h2 id="mom-pin-title">{{ pending_mom.date_time|kday }} 경기 MOM</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+  <p class="muted small">함께 뛴 사람 중 한 명을 골라 주세요. 자기 자신은 못 뽑아요.</p>
+  <form method="post" action="{{ url_for('views.mvp', mid=pending_mom.id) }}" class="mvp">
+    <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+    {% for c in pending_mom_candidates %}<button name="candidate_id" value="{{ c.id }}"><span class="mvp-candidate"><span class="nm">{{ c.nickname }}</span></span></button>{% endfor %}
+  </form>
+</dialog>{% endif %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, x in msgs %}<p class="alert{{ ' ok' if cat == 'ok' }}" role="status">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
 {% if g.me and not g.me.pending %}

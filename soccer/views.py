@@ -1442,6 +1442,10 @@ def mvp(mid):
     v.candidate_id, v.voted_at = cid, datetime.utcnow()
     db.session.add(v)
     db.session.commit()
+    nxt = request.form.get("back", "")
+    if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt:
+        flash("MOM 투표를 마쳤어요. 고마워요!", "ok")
+        return redirect(nxt)
     return redirect(url_for("views.record", mid=mid) + "#mvp")
 
 
