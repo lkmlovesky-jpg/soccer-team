@@ -134,3 +134,22 @@ def test_wrap_match_moves_it_to_records(app):
     page = c.get("/m/1/record").get_data(as_text=True)
     assert "경기 마무리 · 기록으로 보내기" not in page and 'href="/m/1/record"' not in page
     assert _client(app, 2).post("/m/1/wrap").status_code in (302, 403)
+
+
+def test_start_match_button_switches_match_tab(app):
+    c = _client(app, 1)
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() - timedelta(minutes=10), place="구장"))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    # 시작 시간이 지나도 운영자가 누르기 전엔 투표 화면
+    page = c.get(f"/m/{mid}").get_data(as_text=True)
+    assert "경기 시작</button>" in page
+    assert _client(app, 2).post(f"/m/{mid}/start").status_code in (302, 403)
+    with app.app_context():
+        assert not db.session.get(Match, mid).started
+    r = c.post(f"/m/{mid}/start")
+    assert r.headers["Location"].endswith(f"/m/{mid}/record")
+    assert c.get(f"/m/{mid}").status_code == 302
+    assert f'href="/m/{mid}/record"' in c.get("/records").get_data(as_text=True)

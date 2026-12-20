@@ -414,7 +414,7 @@ def mvp_vote_card(mid):
 @login_required
 def match(mid):
     m = _my_match(mid)
-    if not m.cancelled and (m.status == "done" or m.date_time <= match_now()) and not request.args.get("vote"):
+    if not m.cancelled and (m.status == "done" or m.started) and not request.args.get("vote"):
         return redirect(url_for("views.record", mid=mid))
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)
@@ -1278,8 +1278,10 @@ def historical_attendance(mid):
 @bp.post("/m/<int:mid>/goal")
 @perm_required("lineup")
 def add_goal(mid):
-    if _my_match(mid).cancelled:
+    gm = _my_match(mid)
+    if gm.cancelled:
         abort(409)
+    gm.started = True
     f = request.form
     kind = f.get("kind", "goal")
     quarter = f.get("quarter", type=int)
@@ -1353,6 +1355,17 @@ def reopen_match(mid):
         m.wrapped = False
         db.session.commit()
         flash("경기를 다시 열었어요. 기록 수정 후 경기 종료를 다시 확정할 수 있어요.")
+    return redirect(url_for("views.record", mid=mid))
+
+
+@bp.post("/m/<int:mid>/start")
+@perm_required("lineup")
+def start_match(mid):
+    """운영자: 경기 시작. 이때부터 경기 탭이 진행 화면(점수판·기록)으로 바뀐다."""
+    m = _my_match(mid)
+    if not m.cancelled and m.status != "done":
+        m.started = True
+        db.session.commit()
     return redirect(url_for("views.record", mid=mid))
 
 
