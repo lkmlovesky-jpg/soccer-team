@@ -115,7 +115,7 @@ def index():
     tomorrow = datetime.combine(today + timedelta(days=1), datetime.min.time())
     todays_match = matches.filter(Match.date_time >= datetime.combine(today, datetime.min.time()), Match.date_time < tomorrow) \
         .order_by(Match.date_time, Match.id).first()
-    if todays_match:
+    if todays_match and not todays_match.wrapped:
         anchor = "mvp" if todays_match.status == "done" and todays_match.mvp_state != "ready" else None
         return redirect(url_for("views.record", mid=todays_match.id, _anchor=anchor))
     upcoming = matches.filter(Match.status != "done", Match.date_time >= tomorrow) \
@@ -1350,8 +1350,24 @@ def reopen_match(mid):
     if m.status == "done":
         has_lineup = QuarterAssignment.query.filter_by(match_id=mid).first() is not None
         m.status = "assigned" if has_lineup else "open"
+        m.wrapped = False
         db.session.commit()
         flash("경기를 다시 열었어요. 기록 수정 후 경기 종료를 다시 확정할 수 있어요.")
+    return redirect(url_for("views.record", mid=mid))
+
+
+@bp.post("/m/<int:mid>/wrap")
+@perm_required("lineup")
+def wrap_match(mid):
+    """운영자: 결과 공유·MOM까지 끝낸 경기를 마무리하고 기록 탭으로 보낸다."""
+    m = _my_match(mid)
+    if m.status == "done":
+        if m.mvp_open():
+            m.mvp_state = "closed"
+        m.wrapped = True
+        db.session.commit()
+        flash("경기를 마무리했어요. 이 경기는 기록 탭에서 볼 수 있어요.", "ok")
+        return redirect(url_for("views.records"))
     return redirect(url_for("views.record", mid=mid))
 
 

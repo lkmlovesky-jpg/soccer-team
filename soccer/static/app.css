@@ -792,3 +792,4 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .qswitch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
 .qswitch button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
 .qswitch button.on{background:var(--g);border-color:transparent;color:#fff}
+.wrap-match h2{margin:0 0 4px}.wrap-match p{margin:0 0 12px}.wrap-match .btn{width:100%}

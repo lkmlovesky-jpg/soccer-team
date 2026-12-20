@@ -121,8 +121,12 @@ def create_app(config="config.Config"):
             today_vote_match = active.filter(Match.date_time >= today, Match.date_time < today + timedelta(days=1)) \
                 .order_by(Match.date_time, Match.id).first()
             nav_m = today_vote_match or next_vote_match or matches.order_by(Match.date_time.desc()).first()
-            today_match = matches.filter(Match.cancelled.is_(False), Match.date_time >= today,
+            today_match = matches.filter(Match.cancelled.is_(False), Match.status != "done", Match.date_time >= today,
                                          Match.date_time < today + timedelta(days=1)).order_by(Match.date_time, Match.id).first()
+            if not (today_match and today_match.date_time <= match_now()):
+                today_match = matches.filter(Match.cancelled.is_(False), Match.status == "done", Match.wrapped.is_(False),
+                                             Match.date_time >= today - timedelta(days=3)) \
+                    .order_by(Match.date_time.desc(), Match.id.desc()).first()
         pending_mom, pending_mom_candidates = None, []
         if team and g.get("me") and not g.me.is_guest:
             from .models import Attendance, MvpVote

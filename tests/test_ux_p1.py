@@ -118,3 +118,19 @@ def test_match_tab_moves_to_match_page_after_kickoff(app):
     assert c.get("/m/1?vote=1").status_code == 200
     page = c.get("/m/1/record").get_data(as_text=True)
     assert 'aria-label="일정으로"' in page and "경기</a>" in page and "투표</a>" not in page
+
+
+def test_wrap_match_moves_it_to_records(app):
+    c = _client(app, 1)
+    with app.app_context():
+        m = db.session.get(Match, 1)
+        m.date_time = match_now() - timedelta(hours=3)
+        db.session.commit()
+    page = c.get("/m/1/record").get_data(as_text=True)
+    assert "경기 마무리 · 기록으로 보내기" in page
+    assert 'href="/m/1/record"' in page  # 경기 탭이 마무리 전 경기를 가리킴
+    r = c.post("/m/1/wrap")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/records")
+    page = c.get("/m/1/record").get_data(as_text=True)
+    assert "경기 마무리 · 기록으로 보내기" not in page and 'href="/m/1/record"' not in page
+    assert _client(app, 2).post("/m/1/wrap").status_code in (302, 403)
