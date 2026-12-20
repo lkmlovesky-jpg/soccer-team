@@ -145,7 +145,7 @@ def create_app(config="config.Config"):
             join_requests = Member.query.filter_by(team_id=team.id, pending=True, deleted_at=None) \
                 .order_by(Member.id).all()
         return {"join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
-                "today_vote_match": today_vote_match, "vote_today": vote_today, "today_match": today_match,
+                "today_vote_match": today_vote_match, "vote_today": vote_today, "today_match": today_match, "now_kst": match_now(),
  "pending_mom": pending_mom, "pending_mom_candidates": pending_mom_candidates,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team,
                 "THEMES": THEMES, "emblem": emblem_svg, "emblem_preview": emblem_preview, "BAEKHO": BAEKHO, "BAEKHO_CLASSIC": BAEKHO_CLASSIC, "BAEKHO_PURPLE": BAEKHO_PURPLE, "emblem_ink": emblem_ink, "COLOR_PRESETS": COLOR_PRESETS, "theme_color": theme_meta_color(team), "theme_font": theme_font(team)}

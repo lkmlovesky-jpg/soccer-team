@@ -811,3 +811,13 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .hero-pending{font-weight:800;font-size:20px;display:flex;gap:8px;align-items:center;margin:0}
 .record-hero-when{margin:0;font-size:13px;opacity:.85;position:relative;z-index:1}
 .result-card .result-meta:first-child{border-top:0;padding-top:0}
+.live-score{position:fixed;top:8px;left:50%;width:min(calc(100% - 24px),528px);transform:translate(-50%,-140%);transition:transform .2s ease;z-index:6}
+.live-score.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.live-score{transition:none}}
+.hero-live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:1}
+.hero-live-actions form{margin:0;display:grid}
+.hero-live-actions .btn{min-height:50px;font-size:17px}
+.hero-live-actions [data-live-add]{background:#fff;color:var(--action);border-color:#fff}
+.hero-live-actions .btn.ghost{background:#ffffff1f;color:#fff;border-color:#ffffff59}
+.record-hero .match-detail-link{color:inherit}
+.result-card:not(:has(.btn,.result-meta)){display:none}

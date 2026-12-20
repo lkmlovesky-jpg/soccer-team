@@ -47,7 +47,7 @@
   <div class="row between">
     <p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}{{ '오늘 경기' if rday == 0 else '지난 경기' }}</p>
     {% if result %}<em class="dd result-badge {{ 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</em>
-    {% elif m.status != 'done' and rday == 0 %}<em class="dd record-live">● LIVE</em>{% endif %}
+    {% elif m.status != 'done' and rday == 0 and m.date_time <= now_kst %}<em class="dd record-live">● LIVE</em>{% elif m.status != 'done' %}<em class="dd">기록 전</em>{% endif %}
   </div>
   <h1 class="sr-only">경기 결과</h1>
   {% if result or g.me.can('lineup') %}
@@ -60,12 +60,14 @@
   <p class="hero-pending">{{ team.name }} <i class="vs-mini" aria-hidden="true">VS</i> {{ opponent_label }}</p>
   <p class="muted small">결과 입력 대기</p>
   {% endif %}
+  <p class="record-hero-when">{{ m.date_time|kday }} {{ m.date_time|ktime }} · <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} 전적 <span aria-hidden="true">›</span></a></p>
+  {% if g.me.can('lineup') and m.status != 'done' %}<div class="hero-live-actions">
+    <button type="button" class="btn" data-open="record-event-{{ add_quarter }}" data-live-add>+ 우리 골</button>
+    <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}"><input type="hidden" name="kind" value="conceded"><input type="hidden" name="quarter" value="{{ add_quarter }}" data-live-quarter><button class="btn ghost">+ 실점</button></form>
+  </div>{% endif %}
 </section>
 <section class="card result-card">
-  <div class="result-meta muted small">
-    <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} 전적 보기 <span aria-hidden="true">›</span></a>
-    {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
-  </div>
+  {% if m.status != 'done' and g.me.can('lineup') %}<p class="result-meta muted small">경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</p>{% endif %}
 <div class="result-admin-row">
 {% set can_edit_info = result and g.me.can('schedule') and m.team_id == g.me.team_id %}
 {% set can_absent = att and m.team_id == g.me.team_id and g.me.can('lineup') and (m.date_time.date() == vote_today or m.status == 'done') %}

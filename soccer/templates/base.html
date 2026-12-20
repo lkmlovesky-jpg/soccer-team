@@ -48,7 +48,7 @@
   </details>
   {% elif g.me %}<a class="mylink" href="{{ url_for('auth.profile') }}">내 정보</a>{% endif %}
   </div>
-  {% if m and tab != 'vote' %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
+  {% if m and tab not in ('vote', 'match') %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
 {% if pending_mom and tab == 'vote' %}<button type="button" class="mom-pin" data-open="mom-pin-sheet"><span><small>{{ pending_mom.date_time|kday }} 경기</small><b>🏆 MOM 투표하기</b></span><i aria-hidden="true">›</i></button>

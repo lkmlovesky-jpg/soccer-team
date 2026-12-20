@@ -54,7 +54,7 @@ def test_annual_dues_amount_setting(app):
 
 def test_record_header_back_to_records(app):
     page = _client(app, 1).get("/m/1/record?from=records").get_data(as_text=True)
-    assert 'aria-label="경기 기록 목록으로"' in page and 'class="when"' in page
+    assert 'aria-label="경기 기록 목록으로"' in page and 'class="record-hero-when"' in page
 
 
 def test_record_entry_live_bar_and_undo(app):
