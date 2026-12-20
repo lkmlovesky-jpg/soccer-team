@@ -214,6 +214,9 @@
   }
   const qbox = $("#quarter-records-box");
   if (qbox && (/^#rq/.test(location.hash) || location.hash === "#quarter-records")) qbox.open = true;
+  const rosterBox = $("#historical-roster");
+  const openRoster = () => { if (rosterBox && location.hash === "#historical-roster") rosterBox.open = true; };
+  openRoster(); addEventListener("hashchange", openRoster);
   const h = location.hash.match(/^#(r?q)([1-4]|all)$/);
   if (h) pick(h[1] === "q" ? "q" : "r", h[2]);
   if (location.hash === "#team-match-settings") {

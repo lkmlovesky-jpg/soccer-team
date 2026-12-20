@@ -244,8 +244,9 @@
 {% endif %}
 
 
-<details class="card record-participants" id="historical-roster" open>
-  <summary>참가 선수 {{ att|length }}명</summary>
+{% set guest_n = att|selectattr('member.is_guest')|list|length %}
+<details class="card record-participants fold-card" id="historical-roster" {{ 'open' if not att }}>
+  <summary><h2 class="sec">참가 선수 {{ att|length }}명</h2><span class="muted small">{% if att %}팀원 {{ att|length - guest_n }}{{ ' · 용병 %d'|format(guest_n) if guest_n }}{% else %}아직 없음{% endif %}</span></summary>
   {% if att %}
   <ul class="record-roster">
     {% for a in att|sort(attribute='member.nickname') %}
