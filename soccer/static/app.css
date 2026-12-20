@@ -778,3 +778,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .qrecords>summary .sec{margin:0;flex:1}
 .absent-edit{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .absent-edit h3{margin:0;font-size:16px}
+/* 기록 카드: 상대팀 앞 VS 스티커 (투표 화면 VS와 같은 모양, 작게) */
+.record-opp{display:flex;align-items:center;gap:7px;min-width:0}
+.record-opp>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-mini{flex:none;padding:3px 5px 2px;background:#13201a;color:var(--y);border-radius:4px;font:12px/1 "Black Han Sans",sans-serif;letter-spacing:.02em;transform:rotate(-4deg);box-shadow:2px 2px 0 var(--y)}
