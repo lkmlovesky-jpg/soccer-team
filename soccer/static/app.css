@@ -821,3 +821,10 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .hero-live-actions .btn.ghost{background:#ffffff1f;color:#fff;border-color:#ffffff59}
 .record-hero .match-detail-link{color:inherit}
 .result-card:not(:has(.btn,.result-meta)){display:none}
+/* 테마가 .btn을 바꿔도 점수 카드 안 버튼·숫자는 항상 보이게 */
+.hero-score strong{color:currentColor}
+.record-hero .hero-live-actions .btn{background:#fff!important;color:#111!important;border:1px solid #fff!important;box-shadow:none!important;text-shadow:none!important}
+.record-hero .hero-live-actions .btn.ghost{background:#ffffff26!important;color:#fff!important;border-color:#ffffff80!important}
+:root[data-skin="b"] .hero-score strong{text-shadow:none}
+:root[data-skin="b"] .record-hero .hero-live-actions .btn{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+:root[data-skin="b"] .record-hero .hero-live-actions .btn.ghost{background:transparent!important;color:#191f28!important;border-color:#d1d6db!important}
