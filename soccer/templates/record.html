@@ -61,14 +61,14 @@
     {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
   </div>
 <div class="result-admin-row">
-{% if m.date_time.date() == vote_today and att and m.team_id == g.me.team_id and g.me.can('lineup') %}
-<a class="btn ghost sm" href="{{ url_for('views.match', mid=m.id, _anchor='match-attendance') }}">당일 불참 처리</a>
-{% endif %}
+{% set can_edit_info = result and g.me.can('schedule') and m.team_id == g.me.team_id %}
+{% set can_absent = att and m.team_id == g.me.team_id and g.me.can('lineup') and (m.date_time.date() == vote_today or m.status == 'done') %}
 {% if historical_roster %}<a class="btn ghost sm" href="#historical-roster">{{ '참가 선수 수정' if att else '참가 선수 입력' }}</a>{% endif %}
-{% if result and g.me.can('schedule') and m.team_id == g.me.team_id %}
+{% if can_edit_info or can_absent %}
 <button type="button" class="btn ghost sm" data-open="record-opponent">경기 정보 수정</button>
 <dialog class="sheet" id="record-opponent" aria-labelledby="record-opponent-title">
   <div class="row between"><h2 id="record-opponent-title">경기 정보 수정</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+  {% if can_edit_info %}
   <form class="form" method="post" action="{{ url_for('views.record_opponent', mid=m.id) }}">
     <div class="two">
       <div><label for="record-match-date">경기 날짜</label><input id="record-match-date" type="date" name="date" value="{{ m.date_time.strftime('%Y-%m-%d') }}" max="{{ vote_today.isoformat() }}" required></div>
@@ -84,7 +84,18 @@
     {{ opponent_field('record-opponent-name', m.opponent, opps) }}
     <button class="btn">저장</button>
   </form>
-  {% if g.me.can('lineup') %}
+  {% endif %}
+  {% if can_absent %}
+  <form class="form absent-edit" method="post" action="{{ url_for('views.mark_absent', mid=m.id) }}"
+    onsubmit="const c=this.querySelector('input[name=member_id]:checked');return !!c && confirm(c.dataset.name + ' 선수를 불참 처리할까요? 배정된 자리는 비워지고, 이 선수가 주고받은 MOM 표는 집계에서 제외돼요.')">
+    <h3>당일 불참 처리</h3>
+    <p class="muted small">참석으로 투표했지만 오지 않은 선수를 골라 주세요. 골·도움 기록이 있는 선수는 기록을 먼저 지워야 해요.</p>
+    <input type="hidden" name="source" value="record"><input type="hidden" name="schedule_revision" value="{{ m.schedule_revision }}">
+    <div class="pchips">{% for a in att|sort(attribute='member.nickname') %}<label><input type="radio" name="member_id" value="{{ a.member_id }}" data-name="{{ a.member.nickname }}" required><span>{{ a.member.nickname }}{{ ' (용병)' if a.member.is_guest }}</span></label>{% endfor %}</div>
+    <button class="btn ghost">불참 처리</button>
+  </form>
+  {% endif %}
+  {% if can_edit_info and g.me.can('lineup') %}
 <form class="reopen-match" method="post" action="{{ url_for('views.reopen_match', mid=m.id) }}"
   onsubmit="return confirm('경기를 다시 열까요? 득점과 MOM 투표 기록은 유지되고, 종료를 다시 확정할 때까지 결과 집계와 MOM 투표가 일시 중지돼요.')">
   <p class="muted small">결과를 크게 고쳐야 하면 경기를 다시 열고 기록한 뒤 종료를 다시 확정해 주세요.</p>

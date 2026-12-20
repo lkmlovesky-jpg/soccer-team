@@ -484,8 +484,9 @@ def _can_mark_absent(match):
 @perm_required("lineup")
 def mark_absent(mid):
     m = Match.query.filter_by(id=mid, team_id=g.me.team_id).with_for_update().first_or_404()
-    from_roster = request.form.get("source") == "roster"
-    back = url_for("views.quarters", mid=mid, view="members") if from_roster else url_for("views.match", mid=mid)
+    source = request.form.get("source")
+    back = url_for("views.quarters", mid=mid, view="members") if source == "roster" else \
+        url_for("views.record", mid=mid) if source == "record" else url_for("views.match", mid=mid)
     if not _can_mark_absent(m):
         flash("당일 경기나 종료된 경기에서 불참 처리할 수 있어요.")
         return redirect(back)
@@ -514,7 +515,7 @@ def mark_absent(mid):
         m.quarter_totals = {key: value for key, value in m.quarter_totals.items() if key != str(pid)} or None
     db.session.commit()
     flash(f"{a.member.nickname} 선수를 불참 처리했어요.")
-    return redirect(back if from_roster else url_for("views.match", mid=mid, _anchor="match-attendance"))
+    return redirect(back if source in ("roster", "record") else url_for("views.match", mid=mid, _anchor="match-attendance"))
 
 
 @bp.post("/m/<int:mid>/guest")

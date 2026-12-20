@@ -77,3 +77,23 @@ def test_record_entry_live_bar_and_undo(app):
     owner.post(f"/m/{mid}/goal/{gid}/delete")
     with app.app_context():
         assert Goal.query.filter_by(match_id=mid, deleted_at=None).count() == 0
+
+
+def test_absent_inside_match_info_sheet(app):
+    from soccer.models import Attendance
+    owner = _client(app, 1)
+    with app.app_context():
+        team = Team.query.first()
+        live = Match(team_id=team.id, date_time=match_now() - timedelta(minutes=10), place="구장", status="assigned")
+        db.session.add(live)
+        db.session.flush()
+        Attendance.cast(live.id, 1, "attend")
+        Attendance.cast(live.id, 2, "attend")
+        db.session.commit()
+        mid = live.id
+    page = owner.get(f"/m/{mid}/record").get_data(as_text=True)
+    assert 'class="form absent-edit"' in page and "당일 불참 처리</a>" not in page
+    r = owner.post(f"/m/{mid}/attendance/absent", data={"member_id": 2, "source": "record", "schedule_revision": 0})
+    assert r.headers["Location"].endswith(f"/m/{mid}/record")
+    with app.app_context():
+        assert db.session.get(Attendance, (mid, 2)).vote == "absent"
