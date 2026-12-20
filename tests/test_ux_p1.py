@@ -134,3 +134,17 @@ def test_wrap_match_moves_it_to_records(app):
     page = c.get("/m/1/record").get_data(as_text=True)
     assert "경기 마무리 · 기록으로 보내기" not in page and 'href="/m/1/record"' not in page.split('<nav class="tabs"')[1]
     assert _client(app, 2).post("/m/1/wrap").status_code in (302, 403)
+
+
+def test_records_list_match_keeps_record_tab(app):
+    c = _client(app, 1)
+    page = c.get("/m/1/record?from=records").get_data(as_text=True)
+    nav = page.split('<nav class="tabs"')[1]
+    assert 'class="on" aria-current="page"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V9' in nav
+    assert 'href="/m/1?vote=1&amp;from=records"' in page
+    info = c.get("/m/1?vote=1&from=records").get_data(as_text=True).split('<nav class="tabs"')[1]
+    assert 'class="on" aria-current="page"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V9' in info
+    # 마무리한 경기는 그냥 열어도 기록 탭
+    c.post("/m/1/wrap")
+    nav = c.get("/m/1/record").get_data(as_text=True).split('<nav class="tabs"')[1]
+    assert 'class="on" aria-current="page"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V9' in nav

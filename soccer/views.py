@@ -105,6 +105,12 @@ def _today():
     return match_now().date()
 
 
+def _match_tab(m):
+    """기록 탭에서 열었거나 마무리(또는 3일 지난) 경기면 하단 탭은 '기록', 아니면 '경기'."""
+    archived = m.status == "done" and (m.wrapped or m.date_time.date() < _today() - timedelta(days=3))
+    return "record" if archived or request.args.get("from") == "records" else None
+
+
 # ---------- 홈: 달력 일정 ----------
 @bp.get("/")
 @login_required
@@ -437,7 +443,7 @@ def match(mid):
                            poll_notices=poll_notices, poll_history=poll_history,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR,
                            venue_history=_venue_history(m.team_id) if g.me.can("schedule") and m.team_id == g.me.team_id else (),
-                           formations=FORMATIONS, ogm=m, tab="vote", full_keeper=bool(keeper and not keeper.leave))
+                           formations=FORMATIONS, ogm=m, tab=_match_tab(m) or "vote", full_keeper=bool(keeper and not keeper.leave))
 
 
 @bp.post("/m/<int:mid>/vote")
@@ -1202,7 +1208,7 @@ def record(mid):
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
-                           tab="match", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
+                           tab=_match_tab(m) or "match", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height,
