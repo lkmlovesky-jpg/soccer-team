@@ -769,3 +769,10 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .undo-toast .btn{background:transparent;color:var(--y);border-color:#ffffff40}
 .undo-toast.gone{opacity:0;transform:translateY(12px);pointer-events:none}
 .live-score ~ .record-event-tools #record-add-event{display:none}
+/* 기록 화면: 끝난 경기는 쿼터별 기록 접어 두기 */
+.qrecords{display:grid;gap:12px}
+.qrecords>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:4px 2px}
+.qrecords>summary::-webkit-details-marker{display:none}
+.qrecords>summary::after{content:"▾";color:var(--mute);font-size:14px;transition:transform .2s}
+.qrecords:not([open])>summary::after{transform:rotate(-90deg)}
+.qrecords>summary .sec{margin:0;flex:1}

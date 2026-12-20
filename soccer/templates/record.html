@@ -111,7 +111,9 @@
 {% endif %}
 </section>
 
-<h2 class="sec" id="quarter-records">쿼터별 득점과 도움</h2>
+{% set n_goals = goals|selectattr('kind','ne','conceded')|list|length %}{% set n_assists = goals|selectattr('assist_id')|list|length + goals|selectattr('assist_guest')|list|length %}
+<details class="qrecords" id="quarter-records-box" {{ 'open' if m.status != 'done' }}>
+<summary><h2 class="sec" id="quarter-records">쿼터별 득점과 도움</h2><span class="muted small">{% if goals %}골 {{ n_goals }}{{ ' · 도움 %d'|format(n_assists) if n_assists }}{{ ' · 실점 %d'|format(goals|length - n_goals) if goals|length > n_goals }}{% else %}기록 없음{% endif %}</span></summary>
 {% set initial_quarter = (live_quarter or 1) if g.me.can('lineup') and m.status != 'done' else 'all' %}
 {% if g.me.can('lineup') and m.status != 'done' and not m.cancelled %}
 <div class="live-score" id="live-score">
@@ -172,6 +174,7 @@
   {% endif %}
 </section>
 {% endfor %}
+</details>
 
 {% if not result and g.me.can('lineup') and m.team_id == g.me.team_id %}
 <form class="card result-tools finish-match" method="post" action="{{ url_for('views.finish', mid=m.id) }}" data-finish-match
