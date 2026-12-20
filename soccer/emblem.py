@@ -36,14 +36,23 @@ def tinted(key, color):
     """고른 백호 그림을 color로 칠한 PNG 바이트 (key는 KEYS 중 하나, color는 #rrggbb)."""
     ck = (key, color.lower())
     if ck not in _cache:
-        import numpy as np
-        a = np.asarray(Image.open(io.BytesIO(_bytes(_FILES[key]))).convert("RGBA")).astype(float)
-        lum = a[..., :3].mean(2)
-        dark = np.percentile(lum[a[..., 3] > 200], 2)
-        t = np.clip((255 - lum) / max(1.0, 255 - dark), 0, 1)[..., None]
-        c = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)], float)
-        rgb = 255 * (1 - t) + c * t
-        img = Image.fromarray(np.dstack([rgb, a[..., 3]]).astype("uint8"), "RGBA")
+        # numpy 없이 Pillow만으로 칠함 (운영 서버에는 numpy가 없음)
+        src = Image.open(io.BytesIO(_bytes(_FILES[key]))).convert("RGBA")
+        r, g, b, alpha = src.split()
+        lum = Image.merge("RGB", (r, g, b)).convert("L")
+        hist = lum.histogram(mask=alpha.point(lambda v: 255 if v > 200 else 0))
+        total, acc, dark = sum(hist), 0, 0
+        for v, n in enumerate(hist):  # 어두운 쪽 2% 지점
+            acc += n
+            if total and acc >= total * 0.02:
+                dark = v
+                break
+        span = max(1.0, 255 - dark)
+        c = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+
+        def lut(ch):
+            return [round(255 * (1 - t) + ch * t) for t in (min(1.0, max(0.0, (255 - v) / span)) for v in range(256))]
+        img = Image.merge("RGBA", (lum.point(lut(c[0])), lum.point(lut(c[1])), lum.point(lut(c[2])), alpha))
         buf = io.BytesIO()
         img.quantize(colors=32, method=Image.FASTOCTREE).save(buf, "PNG", optimize=True)
         _cache[ck] = buf.getvalue()
