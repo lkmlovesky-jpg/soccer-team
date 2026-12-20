@@ -68,7 +68,7 @@
   <a href="{{ url_for('views.home') }}" {% if tab=='home' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></b>일정</a>
   {% set tm = nav_m if request.endpoint == 'views.record' else (m or nav_m) %}
   {% set vote_match = today_vote_match or (m if m and m.date_time.date() > vote_today and m.status != 'done' and not m.cancelled else next_vote_match) %}
-  {% if today_match and match_started(today_match) %}{% set vote_url = url_for('views.record', mid=today_match.id) %}
+  {% if today_match %}{% set vote_url = url_for('views.record', mid=today_match.id) %}
   {% else %}{% set vote_url = url_for('views.match', mid=vote_match.id, calendar=request.args.get('calendar')) if vote_match else url_for('polls.index') %}{% endif %}
   <a href="{{ vote_url }}" {% if tab in ('vote', 'match') %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m12 7.6 3.6 2.6-1.4 4.2H9.8L8.4 10.2z"/><path d="M12 3.5v4.1M20.1 9.4l-4.5.8M17 19.2l-2.8-4.8M7 19.2l2.8-4.8M3.9 9.4l4.5.8"/></svg></b>경기</a>
   {% if tm and g.me.can('lineup') %}<a href="{{ url_for('views.quarters', mid=tm.id, calendar=request.args.get('calendar')) }}" {% if tab=='quarters' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.6"/><path d="M9 3.5v3h6v-3M9 20.5v-3h6v3"/></svg></b>스쿼드</a>{% endif %}

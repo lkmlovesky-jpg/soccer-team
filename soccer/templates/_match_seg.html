@@ -1,0 +1,5 @@
+{% macro match_seg(m, cur) %}{% if not m.cancelled and (m.status == 'done' or m.date_time.date() <= vote_today) %}
+<nav class="mseg" aria-label="경기 화면">
+  <a href="{{ url_for('views.match', mid=m.id, vote=1) }}" {% if cur == 'info' %}class="on" aria-current="page"{% endif %}>정보</a>
+  <a href="{{ url_for('views.record', mid=m.id) }}" {% if cur == 'record' %}class="on" aria-current="page"{% endif %}>기록{% if m.status != 'done' and m.date_time.date() == vote_today %}<i class="mseg-live">LIVE</i>{% endif %}</a>
+</nav>{% endif %}{% endmacro %}

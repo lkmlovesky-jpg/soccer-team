@@ -414,7 +414,7 @@ def mvp_vote_card(mid):
 @login_required
 def match(mid):
     m = _my_match(mid)
-    if not m.cancelled and (m.status == "done" or m.date_time <= match_now()) and not request.args.get("vote"):
+    if not m.cancelled and m.status == "done" and not request.args.get("vote"):
         return redirect(url_for("views.record", mid=mid))
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)

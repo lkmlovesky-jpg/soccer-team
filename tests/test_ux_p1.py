@@ -132,5 +132,5 @@ def test_wrap_match_moves_it_to_records(app):
     r = c.post("/m/1/wrap")
     assert r.status_code == 302 and r.headers["Location"].endswith("/records")
     page = c.get("/m/1/record").get_data(as_text=True)
-    assert "경기 마무리 · 기록으로 보내기" not in page and 'href="/m/1/record"' not in page
+    assert "경기 마무리 · 기록으로 보내기" not in page and 'href="/m/1/record"' not in page.split('<nav class="tabs"')[1]
     assert _client(app, 2).post("/m/1/wrap").status_code in (302, 403)
