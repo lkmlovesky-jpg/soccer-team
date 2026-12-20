@@ -123,7 +123,7 @@ def create_app(config="config.Config"):
             nav_m = today_vote_match or next_vote_match or matches.order_by(Match.date_time.desc()).first()
             today_match = matches.filter(Match.cancelled.is_(False), Match.status != "done", Match.date_time >= today,
                                          Match.date_time < today + timedelta(days=1)).order_by(Match.date_time, Match.id).first()
-            if not (today_match and today_match.started):
+            if not (today_match and today_match.date_time <= match_now()):
                 today_match = matches.filter(Match.cancelled.is_(False), Match.status == "done", Match.wrapped.is_(False),
                                              Match.date_time >= today - timedelta(days=3)) \
                     .order_by(Match.date_time.desc(), Match.id.desc()).first()
@@ -148,7 +148,7 @@ def create_app(config="config.Config"):
                 .order_by(Member.id).all()
         return {"join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
                 "today_vote_match": today_vote_match, "vote_today": vote_today, "today_match": today_match,
-                "match_started": lambda x: bool(x) and not x.cancelled and (x.status == "done" or x.started), "pending_mom": pending_mom, "pending_mom_candidates": pending_mom_candidates,
+                "match_started": lambda x: bool(x) and not x.cancelled and (x.status == "done" or x.date_time <= match_now()), "pending_mom": pending_mom, "pending_mom_candidates": pending_mom_candidates,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team,
                 "THEMES": THEMES, "emblem": emblem_svg, "emblem_preview": emblem_preview, "BAEKHO": BAEKHO, "BAEKHO_CLASSIC": BAEKHO_CLASSIC, "BAEKHO_PURPLE": BAEKHO_PURPLE, "emblem_ink": emblem_ink, "COLOR_PRESETS": COLOR_PRESETS, "theme_color": theme_meta_color(team), "theme_font": theme_font(team)}
 

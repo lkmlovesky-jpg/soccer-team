@@ -174,7 +174,6 @@ class Match(db.Model):
     place = db.Column(db.String(100), nullable=False)
     opponent = db.Column(db.String(40))  # 상대팀 이름
     mvp_vote_card = db.Column(db.Integer)
-    started = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)  # 운영자 '경기 시작'
     wrapped = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)  # 운영자 '경기 마무리' 후 기록 탭으로
     mvp_state = db.Column(db.String(10))  # MOM 투표: None 자동(경기 당일 밤 마감) / ready 경기 종료 후 열기 전 / closed 수동 마감 / open 수동 재개
 

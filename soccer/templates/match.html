@@ -48,8 +48,7 @@
 </section>
 
 {% if dday == 0 and g.me.can('lineup') and not m.cancelled and m.status != 'done' %}
-{% if m.started %}<a class="btn" href="{{ url_for('views.record', mid=m.id) }}">경기 진행 화면으로 ›</a>
-{% else %}<form method="post" action="{{ url_for('views.start_match', mid=m.id) }}" class="start-match"><button class="btn">⚽ 경기 시작</button><p class="muted small">누르면 경기 탭이 점수판과 기록 화면으로 바뀌어요.</p></form>{% endif %}
+<a class="btn" href="{{ url_for('views.record', mid=m.id) }}">경기 기록하기 ›</a>
 {% endif %}
 {% if admin and attendance_open %}
 <button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="경기 참석 여부를 알려주세요" data-btn="참석 투표하기">카카오톡으로 투표 링크 보내기</button>
