@@ -36,7 +36,7 @@
   <div class="info">
     <strong><a class="ticket-link" data-calendar-link aria-label="{{ x.date_time|kdate }} {{ x.place }} · 경기 투표 보기" href="{{ url_for('views.match', mid=x.id, calendar=calendar_key) }}">{{ x.place }}</a></strong>
     {% if x.address %}<span class="muted small">{{ x.address }}</span>{% endif %}
-    {% if x.opponent %}<span class="vsl">vs {{ x.opponent }}</span>{% endif %}
+    {% if x.opponent %}<span class="record-opp vsl"><span class="vs-mini" aria-hidden="true">VS</span><span><span class="sr-only">상대 </span>{{ x.opponent }}</span></span>{% endif %}
   </div>
   <div class="side">
     <em class="dd">{{ 'D-DAY' if dd == 0 else 'D-%d'|format(dd) }}</em>
