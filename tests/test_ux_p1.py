@@ -97,3 +97,14 @@ def test_absent_inside_match_info_sheet(app):
     assert r.headers["Location"].endswith(f"/m/{mid}/record")
     with app.app_context():
         assert db.session.get(Attendance, (mid, 2)).vote == "absent"
+
+
+def test_add_record_from_all_tab_with_quarter_switch(app):
+    c = _client(app, 1)
+    c.post("/m/1/goal", data={"kind": "conceded", "quarter": "3"})
+    page = c.get("/m/1/record").get_data(as_text=True)
+    # 끝난 경기는 '전체' 탭이 기본이어도 기록 추가가 보이고, 마지막 기록 쿼터(3Q) 창을 연다
+    assert 'id="record-add-event" data-open="record-event-3"' in page
+    assert "전체 기록" in page
+    # 기록 창 안에서 쿼터를 바꿀 수 있다
+    assert page.count('class="qswitch"') == 4 and 'data-switch-q="4"' in page
