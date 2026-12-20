@@ -178,7 +178,10 @@
     if (g === "q") { const w = $(".qwrap"); if (w) w.classList.toggle("all", q === "all"); }
     if (g === "r") {
       const tools = $("#record-event-tools");
-      if (tools) tools.hidden = q === "all";
+      if (q === "all" && tools) {
+        $("#record-event-quarter", tools).textContent = "전체 기록";
+        $("#record-add-event", tools).dataset.open = "record-event-" + tools.dataset.defaultQ;
+      }
       if (q !== "all") {
         curQ = +q;
         if (tools) {
@@ -864,6 +867,13 @@
   });
   // 공통 팝업: data-open → 해당 dialog 열기, ×·바깥 누르면 닫기
   $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
+  // 쿼터 기록 창은 숨겨진 쿼터 패널 안에 있어도 열리도록 body로 옮긴다
+  $$('dialog[id^="record-event-"]').forEach(d => document.body.appendChild(d));
+  $$("[data-switch-q]").forEach(b => b.onclick = () => {
+    const cur = b.closest("dialog"), nxt = $("#record-event-" + b.dataset.switchQ);
+    if (!nxt || nxt === cur) return;
+    cur.close(); nxt.showModal();
+  });
   // 팝업 열린 동안 body 고정 → 뒤 화면·브라우저 바가 안 움직임 (닫으면 원래 스크롤로)
   let lockY = 0;
   const lock = on => {

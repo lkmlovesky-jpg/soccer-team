@@ -1196,6 +1196,7 @@ def record(mid):
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            live_quarter=live_quarter, added_goal=added_goal,
+                           add_quarter=live_quarter or max([g.quarter for g in goals if g.quarter in (1, 2, 3, 4)] or [1]),
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
