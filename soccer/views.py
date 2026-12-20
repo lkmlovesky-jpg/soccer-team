@@ -414,6 +414,8 @@ def mvp_vote_card(mid):
 @login_required
 def match(mid):
     m = _my_match(mid)
+    if not m.cancelled and (m.status == "done" or m.date_time <= match_now()) and not request.args.get("vote"):
+        return redirect(url_for("views.record", mid=mid))
     position_order = {position: index for index, position in enumerate(POSITIONS)}
     attendees = _attendees(m)
     keeper = starting_keeper([Player(a.member_id, a.member.position, i, leave=a.leave or 0, late=a.note == "late")
@@ -1200,7 +1202,7 @@ def record(mid):
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
-                           tab="record", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
+                           tab="match", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,
                            mvp_roster_height=mvp_roster_height,

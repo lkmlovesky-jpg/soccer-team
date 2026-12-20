@@ -53,7 +53,7 @@ def test_annual_dues_amount_setting(app):
 
 
 def test_record_header_back_to_records(app):
-    page = _client(app, 1).get("/m/1/record").get_data(as_text=True)
+    page = _client(app, 1).get("/m/1/record?from=records").get_data(as_text=True)
     assert 'aria-label="경기 기록 목록으로"' in page and 'class="when"' in page
 
 
@@ -108,3 +108,13 @@ def test_add_record_from_all_tab_with_quarter_switch(app):
     assert "전체 기록" in page
     # 기록 창 안에서 쿼터를 바꿀 수 있다
     assert page.count('class="qswitch"') == 4 and 'data-switch-q="4"' in page
+
+
+def test_match_tab_moves_to_match_page_after_kickoff(app):
+    c = _client(app, 1)
+    # 이미 시작(종료)한 경기의 투표 주소는 경기 진행 화면으로
+    r = c.get("/m/1")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/m/1/record")
+    assert c.get("/m/1?vote=1").status_code == 200
+    page = c.get("/m/1/record").get_data(as_text=True)
+    assert 'aria-label="일정으로"' in page and "경기</a>" in page and "투표</a>" not in page
