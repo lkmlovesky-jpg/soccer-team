@@ -792,3 +792,39 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .qswitch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
 .qswitch button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
 .qswitch button.on{background:var(--g);border-color:transparent;color:#fff}
+.wrap-match h2{margin:0 0 4px}.wrap-match p{margin:0 0 12px}.wrap-match .btn{width:100%}
+.mseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.mseg a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:10px;font-weight:800;font-size:16px;color:var(--mute);text-decoration:none}
+.mseg a.on{background:var(--g);color:#fff}
+.mseg-live{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:5px;background:#e5484d;color:#fff}
+.record-hero{gap:10px}
+.record-hero .result-badge{font-size:14px;padding:6px 12px}
+.record-hero .result-badge.won{background:var(--y);color:#111}
+.record-hero .result-badge.lost{background:#e5484d;color:#fff}
+.record-live{background:#e5484d;color:#fff;font-style:normal}
+.hero-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:6px;text-align:center;padding:6px 0 2px;position:relative;z-index:1}
+.hero-score div{display:grid;gap:6px}
+.hero-score strong{font:68px/1 "Black Han Sans",sans-serif;color:#fff;text-shadow:0 2px 0 #0003}
+.hero-score span{font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere}
+.hero-score a,.hero-pending a{color:inherit}
+.hero-score-sep{align-self:center;margin-top:-28px;font:44px/1 "Black Han Sans",sans-serif;opacity:.6}
+.hero-pending{font-weight:800;font-size:20px;display:flex;gap:8px;align-items:center;margin:0}
+.record-hero-when{margin:0;font-size:13px;opacity:.85;position:relative;z-index:1}
+.result-card .result-meta:first-child{border-top:0;padding-top:0}
+.live-score{position:fixed;top:8px;left:50%;width:min(calc(100% - 24px),528px);transform:translate(-50%,-140%);transition:transform .2s ease;z-index:6}
+.live-score.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.live-score{transition:none}}
+.hero-live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:1}
+.hero-live-actions form{margin:0;display:grid}
+.hero-live-actions .btn{min-height:50px;font-size:17px}
+.hero-live-actions [data-live-add]{background:#fff;color:var(--action);border-color:#fff}
+.hero-live-actions .btn.ghost{background:#ffffff1f;color:#fff;border-color:#ffffff59}
+.record-hero .match-detail-link{color:inherit}
+.result-card:not(:has(.btn,.result-meta)){display:none}
+/* 테마가 .btn을 바꿔도 점수 카드 안 버튼·숫자는 항상 보이게 */
+.hero-score strong{color:currentColor}
+.record-hero .hero-live-actions .btn{background:#fff!important;color:#111!important;border:1px solid #fff!important;box-shadow:none!important;text-shadow:none!important}
+.record-hero .hero-live-actions .btn.ghost{background:#ffffff26!important;color:#fff!important;border-color:#ffffff80!important}
+:root[data-skin="b"] .hero-score strong{text-shadow:none}
+:root[data-skin="b"] .record-hero .hero-live-actions .btn{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+:root[data-skin="b"] .record-hero .hero-live-actions .btn.ghost{background:transparent!important;color:#191f28!important;border-color:#d1d6db!important}

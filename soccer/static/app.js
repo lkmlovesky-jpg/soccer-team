@@ -188,11 +188,8 @@
           $("#record-event-quarter", tools).textContent = q + "쿼터 기록";
           $("#record-add-event", tools).dataset.open = "record-event-" + q;
         }
-        const live = $("#live-score");
-        if (live) {
-          $("[data-live-add]", live).dataset.open = "record-event-" + q;
-          $("[data-live-quarter]", live).value = q;
-        }
+        $$("[data-live-add]").forEach(b => b.dataset.open = "record-event-" + q);
+        $$("[data-live-quarter]").forEach(i => i.value = q);
       }
     }
   };
@@ -869,6 +866,10 @@
   $$("[data-open]").forEach(b => b.onclick = () => $("#" + b.dataset.open).showModal());
   // 쿼터 기록 창은 숨겨진 쿼터 패널 안에 있어도 열리도록 body로 옮긴다
   $$('dialog[id^="record-event-"]').forEach(d => document.body.appendChild(d));
+  const liveBar = $("#live-score"), recHero = $(".record-hero");
+  if (liveBar && recHero && "IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => liveBar.classList.toggle("show", !e.isIntersecting), { threshold: 0 }).observe(recHero);
+  }
   $$("[data-switch-q]").forEach(b => b.onclick = () => {
     const cur = b.closest("dialog"), nxt = $("#record-event-" + b.dataset.switchQ);
     if (!nxt || nxt === cur) return;

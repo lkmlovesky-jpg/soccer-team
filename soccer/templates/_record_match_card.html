@@ -1,6 +1,6 @@
 {% from "_match_time.html" import match_time %}
 {% macro record_card(row, is_today=False, order=none, opponent_name=none) %}{% set x = row.match %}
-<a class="ticket record-ticket"{% if order %} data-record-order="{{ order }}"{% endif %} href="{{ url_for('views.record', mid=x.id) }}">
+<a class="ticket record-ticket"{% if order %} data-record-order="{{ order }}"{% endif %} href="{{ url_for('views.record', mid=x.id, **{'from': 'records'}) }}">
   {{ match_time(x.date_time) }}
   <div class="info">
     {% if is_today %}<span class="record-today small">오늘 경기</span>{% endif %}

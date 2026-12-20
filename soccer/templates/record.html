@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_match_seg.html" import match_seg with context %}
 {% macro mvp_share_attrs(m) %}
     data-url="{{ url_for('views.record', mid=m.id, mvp='vote', _anchor='mvp') }}"
     data-img="{{ mvp_vote_url(m) }}" data-width="800" data-height="400"
@@ -36,30 +36,38 @@
 {% from "_opponent_field.html" import opponent_field %}
 {% from "_venue_history.html" import venue_history_picker %}
 {% block body %}
+{{ match_seg(m, 'record') }}
 {% set opponent_label %}{% if m.opponent %}<a class="match-detail-link" href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }} <span aria-hidden="true">›</span></a>{% else %}상대팀{% endif %}{% endset %}
 {% set can_share_record = g.me.can('lineup') and m.team_id == g.me.team_id %}
 {% if m.cancelled %}
 <section class="card"><h1>취소된 경기</h1><p class="muted">경기 취소를 해제하면 기록을 다시 볼 수 있어요.</p></section>
 {% else %}
-<section class="card result-card">
+{% set rday = (m.date_time.date() - vote_today).days %}
+<section class="card hero record-hero">
   <div class="row between">
-    <h1>경기 결과</h1>
-    {% if result %}<span class="result-badge {{ 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</span>{% elif g.me.can('lineup') %}<span class="muted small">기록 중</span>{% endif %}
+    <p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}{{ '오늘 경기' if rday == 0 else '지난 경기' }}</p>
+    {% if result %}<em class="dd result-badge {{ 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</em>
+    {% elif m.status != 'done' and rday == 0 and m.date_time <= now_kst %}<em class="dd record-live">● LIVE</em>{% elif m.status != 'done' %}<em class="dd">기록 전</em>{% endif %}
   </div>
+  <h1 class="sr-only">경기 결과</h1>
   {% if result or g.me.can('lineup') %}
-  <div class="result-score">
+  <div class="hero-score">
     <div><strong>{{ ours }}</strong><span>{{ team.name }}</span></div>
-    <span class="result-separator" aria-hidden="true">–</span>
-    <div><strong>{{ theirs }}</strong><span>{{ opponent_label }}</span></div>
+    <span class="hero-score-sep" aria-hidden="true">:</span>
+    <div><strong>{{ theirs }}</strong><span>{% if m.opponent %}<i class="vs-mini" aria-hidden="true">VS</i><a href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }}</a>{% else %}상대팀{% endif %}</span></div>
   </div>
   {% else %}
-  <p class="result-pending">{{ team.name }} <span class="muted">vs</span> {{ opponent_label }}</p>
+  <p class="hero-pending">{{ team.name }} <i class="vs-mini" aria-hidden="true">VS</i> {{ opponent_label }}</p>
+  <p class="muted small">결과 입력 대기</p>
   {% endif %}
-  {% if not result and not g.me.can('lineup') %}<p class="muted small result-pending">결과 입력 대기</p>{% endif %}
-  <div class="result-meta muted small">
-    <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} 전적 보기 <span aria-hidden="true">›</span></a>
-    {% if m.status != 'done' %}<span>경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</span>{% endif %}
-  </div>
+  <p class="record-hero-when">{{ m.date_time|kday }} {{ m.date_time|ktime }} · <a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} 전적 <span aria-hidden="true">›</span></a></p>
+  {% if g.me.can('lineup') and m.status != 'done' %}<div class="hero-live-actions">
+    <button type="button" class="btn" data-open="record-event-{{ add_quarter }}" data-live-add>+ 우리 골</button>
+    <form method="post" action="{{ url_for('views.add_goal', mid=m.id) }}"><input type="hidden" name="kind" value="conceded"><input type="hidden" name="quarter" value="{{ add_quarter }}" data-live-quarter><button class="btn ghost">+ 실점</button></form>
+  </div>{% endif %}
+</section>
+<section class="card result-card">
+  {% if m.status != 'done' and g.me.can('lineup') %}<p class="result-meta muted small">경기 종료 후 결과 공유와 MOM 투표를 할 수 있어요.</p>{% endif %}
 <div class="result-admin-row">
 {% set can_edit_info = result and g.me.can('schedule') and m.team_id == g.me.team_id %}
 {% set can_absent = att and m.team_id == g.me.team_id and g.me.can('lineup') and (m.date_time.date() == vote_today or m.status == 'done') %}
@@ -289,6 +297,11 @@
 {% endif %}
 
 
+{% if m.status == 'done' and not m.wrapped and g.me.can('lineup') %}<section class="card wrap-match">
+  <h2>경기 마무리</h2>
+  <p class="muted small">결과 공유와 MOM 투표까지 끝났으면 눌러 주세요. 경기 탭은 다음 경기로 넘어가고, 이 경기는 기록 탭에 남아요.{% if mvp_open %} 열려 있는 MOM 투표도 함께 마감돼요.{% endif %}</p>
+  <form method="post" action="{{ url_for('views.wrap_match', mid=m.id) }}"><button class="btn">경기 마무리 · 기록으로 보내기</button></form>
+</section>{% endif %}
 {% endif %}{% if added_goal %}<form class="undo-toast" method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=added_goal.id) }}" data-undo-toast role="status">
   <span>✓ {{ added_goal.quarter }}Q {% if added_goal.kind == 'goal' %}{{ added_goal.scorer.nickname if added_goal.scorer else '용병' }} 골{% elif added_goal.kind == 'own_goal' %}자책골{% else %}실점{% endif %} 기록했어요</span>
   <button class="btn sm ghost">되돌리기</button>
