@@ -788,3 +788,4 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .fold-card>summary{border:0;box-shadow:none;background:none}
 .fold-card[open]{padding-bottom:16px}
 .fold-card[open]>*:not(summary){margin-inline:16px}
+.fold-card:not([open]){gap:0}
