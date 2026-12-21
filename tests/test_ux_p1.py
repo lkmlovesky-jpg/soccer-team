@@ -217,3 +217,13 @@ def test_squad_entry_at_bottom_of_match_info(app):
     assert "/quarters" not in page.split('<nav class="tabs"')[1]
     page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
     assert "op-list" not in page
+
+
+def test_squad_back_arrow_returns_to_match(app):
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=5), place="구장"))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    html = _client(app, 1).get(f"/m/{mid}/quarters").get_data(as_text=True)
+    assert f'href="/m/{mid}" class="back" aria-label="경기 정보로"' in html
