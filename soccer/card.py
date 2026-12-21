@@ -649,7 +649,7 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
         uf = _f("BlackHanSans-Regular.ttf", 27)
         label = "투표 마감 임박!"
         lw = d.textlength(label, font=uf)
-        d.rounded_rectangle((36, ys[0] - 14, 36 + lw + 56, ys[0] + 24), radius=8, fill=URGENT_RED)
+        d.rounded_rectangle((36, ys[0] - 14, 36 + lw + 56, ys[0] + 24), radius=8, fill=URGENT_RED, outline="#ffffff", width=3)
         d.ellipse((46, ys[0] - 6, 70, ys[0] + 18), fill="#ffffff")
         d.text((58, ys[0] + 6), "!", font=_f("BlackHanSans-Regular.ttf", 20), fill=URGENT_RED, anchor="mm")
         d.text((80, ys[0] + 5), label, font=uf, fill="#ffffff", anchor="lm")
@@ -677,7 +677,8 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     label = "지금 투표!" if urgent else "투표하기"
     bf = _f("BlackHanSans-Regular.ttf", 26)
     bw = d.textlength(label, font=bf)
-    d.rounded_rectangle((260, y + 26, 260 + bw + 36, y + 62), radius=18, fill=URGENT_RED if urgent else p.text)
+    d.rounded_rectangle((260, y + 26, 260 + bw + 36, y + 62), radius=18, fill=URGENT_RED if urgent else p.text,
+                        outline="#ffffff" if urgent else None, width=3 if urgent else 0)
     d.text((260 + 18 + bw / 2, y + 44), label, font=bf, fill="#ffffff" if urgent else p.bg, anchor="mm")
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
