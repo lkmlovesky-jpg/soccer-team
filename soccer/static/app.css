@@ -793,7 +793,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .qswitch button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
 .qswitch button.on{background:var(--g);border-color:transparent;color:#fff}
 .wrap-match h2{margin:0 0 4px}.wrap-match p{margin:0 0 12px}.wrap-match .btn{width:100%}
-.mseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .mseg a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:10px;font-weight:800;font-size:16px;color:var(--mute);text-decoration:none}
 .mseg a.on{background:var(--g);color:#fff}
 .mseg-live{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:5px;background:#e5484d;color:#fff}
@@ -869,3 +869,8 @@ a.card.lineup-link[hidden]{display:none}
 .danger-zone>summary{color:var(--mute);font-size:14px}
 .danger-zone[open]{display:grid;gap:8px}
 .danger-zone .btn{min-height:44px;font-size:14px}
+.squad-entry{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;text-decoration:none;color:var(--ink)}
+.squad-entry b{flex:1;font-size:16px}
+.squad-entry::after{content:"›";color:var(--mute);font-size:22px;line-height:1}
+.squad-entry-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--g2)}
+.squad-entry-ico svg{width:20px;height:20px;fill:none;stroke:var(--g);stroke-width:1.8}

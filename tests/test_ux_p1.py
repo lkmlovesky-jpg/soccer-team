@@ -204,3 +204,16 @@ def test_match_goal_follows_match_max_attend(app):
     page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
     assert "목표 12명" in page and "/12</small>" in page and "목표 16명" not in page
     assert 'value="16"' in _client(app, 1).get("/calendar").get_data(as_text=True)
+
+
+def test_squad_entry_at_bottom_of_match_info(app):
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=5), place="구장"))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
+    assert 'class="card squad-entry"' in page and f'href="/m/{mid}/quarters"' in page
+    assert "/quarters" not in page.split('<nav class="tabs"')[1]
+    page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
+    assert "squad-entry" not in page
