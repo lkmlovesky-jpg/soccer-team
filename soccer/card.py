@@ -885,3 +885,48 @@ def render_mvp_roster(roster, variant, *, height=None):
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def render_clean(m, team, n, today=None, *, palette=None, crest=None):
+    """투표 링크 카드 (정리판): 무늬 없이 D-day·날짜·구장·인원만 크게. D-2부터는 마감 임박 표시."""
+    p = palette or THEME_MATCH[""]
+    urgent = vote_urgent(m, today)
+    img = Image.new("RGB", (800, 400), p.bg)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.polygon([(536, 0), (800, 0), (800, 400), (456, 400)], fill=p.accent)
+    if urgent:
+        _hazard(d, 0, 14)
+    dd = (m.date_time.date() - (today or datetime.now().date())).days
+    tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
+    cx = 664
+    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 104, 250)
+    d.text((cx, 96), tag, font=tf, anchor="mm", fill=URGENT_RED if urgent else p.badge_text,
+           stroke_width=4 if urgent else 0, stroke_fill="#ffffff")
+    if crest is not None:
+        emblem.draw(img, cx, 262, 190, crest)
+    else:
+        d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
+    if urgent:
+        uf = _f("BlackHanSans-Regular.ttf", 30)
+        label = "투표 마감 임박"
+        lw = d.textlength(label, font=uf)
+        d.rounded_rectangle((40, 34, 40 + lw + 32, 80), radius=10, fill=URGENT_RED, outline="#ffffff", width=3)
+        d.text((56, 57), label, font=uf, fill="#ffffff", anchor="lm")
+    else:
+        d.text((44, 44), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 28, 380), fill=p.accent)
+    dt = m.date_time
+    when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
+    d.text((42, 98), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 430), fill=p.text)
+    d.text((44, 182), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 410), fill=p.accent)
+    if m.opponent:
+        d.text((44, 240), f"vs {m.opponent}", font=_fit(d, f"vs {m.opponent}", "NanumGothic-Bold.ttf", 28, 400), fill=p.sub)
+    need = m.max_attend - n
+    count = f"{need}명 더 필요해요!" if urgent and need > 0 else f"참석 {n} / {m.max_attend}명"
+    d.text((44, 296), count, font=_fit(d, count, "BlackHanSans-Regular.ttf", 40, 400), fill=p.text)
+    d.rounded_rectangle((44, 352, 420, 366), radius=7, fill="#ffffff2e" if p.bg != "#ffffff" else "#0000001a")
+    if n:
+        d.rounded_rectangle((44, 352, 44 + max(14, int(376 * min(1, n / max(1, m.max_attend)))), 366), radius=7,
+                            fill=URGENT_RED if urgent and need > 0 else p.accent)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
