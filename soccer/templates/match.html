@@ -108,10 +108,10 @@
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
 <details class="card att-fold" id="match-attendance">
-  {% set target_attendance = team.target_attendance %}
+  {% set target_attendance = m.max_attend %}
   <summary>
     <div class="att-top"><h2 class="att-num">참석 {{ n }}<small>/{{ m.max_attend }}</small></h2><span class="att-more">{{ '명단 보기' if att else '아직 없음' }} <i aria-hidden="true">▾</i></span></div>
-    <div class="att-bar {{ 'low' if n < target_attendance }}"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%"></i>{% if target_attendance < m.max_attend %}<s style="left:{{ target_attendance / m.max_attend * 100 }}%"></s>{% endif %}</div>
+    <div class="att-bar {{ 'low' if n < target_attendance }}"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%"></i></div>
     <div class="att-sub"><span>목표 {{ target_attendance }}명{% if absent %} · 불참 {{ absent|length }}명{% endif %}</span>{% if attendance_open %}<b class="{{ 'need' if n < target_attendance else 'ok' }}">{{ (target_attendance - n) ~ '명 더 필요해요' if n < target_attendance else '목표 달성!' }}</b>{% endif %}</div>
   </summary>
   {% if admin and attendance_open %}

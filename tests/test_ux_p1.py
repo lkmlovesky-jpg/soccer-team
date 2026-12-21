@@ -192,3 +192,15 @@ def test_team_and_dues_lists_are_simple(app):
     assert 'class="role r-member"' not in page.split('<ul class="roster">')[1]
     page = _client(app, 1).get("/team/dues").get_data(as_text=True)
     assert '최근 사용 내역' not in page and '납부 표시">납부</button>' in page
+
+
+def test_match_goal_follows_match_max_attend(app):
+    with app.app_context():
+        team = Team.query.first()
+        team.target_attendance = 16
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=5), place="구장", max_attend=12))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
+    assert "목표 12명" in page and "/12</small>" in page and "목표 16명" not in page
+    assert 'value="16"' in _client(app, 1).get("/calendar").get_data(as_text=True)
