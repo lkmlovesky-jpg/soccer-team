@@ -176,31 +176,18 @@
   {% endif %}
 </details>
 
-{% if admin and attendance_open %}
-<details class="card more match-operator-tools">
-<summary>운영자 도구</summary>
-{% if pending %}
-<section class="card">
-  <div class="row between"><h2>미투표 {{ pending|length }}명</h2></div>
-  <p class="muted small">{% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</p>
-  {% if g.me.can('schedule') %}<button type="button" class="btn ghost" id="nudge" data-img="{{ share_image }}" data-url="{{ share_url }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!">카톡으로 참석 독려하기</button>{% endif %}
+{% endif %}
+
+{% set op_squad = not m.cancelled and g.me.can('lineup') %}
+{% set op_nudge = admin and attendance_open and pending and g.me.can('schedule') %}
+{% set op_guest = admin and attendance_open and dday >= 0 and m.status != 'done' %}
+{% if op_squad or op_nudge or op_guest %}
+<section class="card op-list" aria-label="운영">
+  {% if op_squad %}<a class="op-row" href="{{ url_for('views.quarters', mid=m.id) }}"><b>스쿼드</b><span>{{ '라인업 공개 중' if m.lineup_published else '쿼터 배정·작전판' }}</span></a>{% endif %}
+  {% if op_nudge %}<button type="button" class="op-row" id="nudge" data-img="{{ share_image }}" data-url="{{ share_url }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!"><b>미투표 독려</b><span>{{ pending|length }}명 · {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</span></button>{% endif %}
+  {% if op_guest %}<button type="button" class="op-row" data-open="guest-recruitment"><b>용병 모집글 만들기</b><span>{{ (m.max_attend - n) ~ '명 부족' if n < m.max_attend else '' }}</span></button>{% endif %}
 </section>
-{% endif %}
-
-{% if dday >= 0 and m.status != 'done' %}
-<button type="button" class="btn ghost" data-open="guest-recruitment">용병 모집글 만들기</button>
-{% include "_guest_recruitment.html" %}
-{% endif %}
-</details>
-{% endif %}
-{% endif %}
-
-{% if not m.cancelled and g.me.can('lineup') %}
-<a class="card squad-entry" href="{{ url_for('views.quarters', mid=m.id) }}">
-  <span class="squad-entry-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.6"/></svg></span>
-  <b>스쿼드</b>
-  <span class="muted small">{{ '라인업 공개 중' if m.lineup_published else '쿼터 배정·작전판' }}</span>
-</a>
+{% if op_guest %}{% include "_guest_recruitment.html" %}{% endif %}
 {% endif %}
 
 {% if admin %}

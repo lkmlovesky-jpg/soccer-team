@@ -213,7 +213,7 @@ def test_squad_entry_at_bottom_of_match_info(app):
         db.session.commit()
         mid = Match.query.order_by(Match.id.desc()).first().id
     page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
-    assert 'class="card squad-entry"' in page and f'href="/m/{mid}/quarters"' in page
+    assert 'class="card op-list"' in page and f'class="op-row" href="/m/{mid}/quarters"' in page
     assert "/quarters" not in page.split('<nav class="tabs"')[1]
     page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
-    assert "squad-entry" not in page
+    assert "op-list" not in page
