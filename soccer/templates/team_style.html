@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block body %}
+{% set c1 = team.color1 or COLOR_PRESETS[0][0] %}{% set c2 = team.color2 or COLOR_PRESETS[0][1] %}
+{% set m = team.mascot if team.mascot in (BAEKHO + BAEKHO_CLASSIC + BAEKHO_PURPLE)|map(attribute=0)|list else '' %}
+{% set ec = 'classic' if not m or m.endswith('c') else 'purple' if m.endswith('p') else 'theme' %}{% set shape = (m[:-1] if m and ec != 'theme' else m) or 'b1' %}
+<form class="theme-set tk" method="post" action="{{ url_for('views.save_team_theme') }}" enctype="multipart/form-data" data-tk>
+  <div class="tk-top">
+    <div class="hero tk-prev" aria-label="미리보기">
+      <div class="tk-prev-row"><span class="tk-em" data-tk-em>{{ emblem(team, 40) }}</span><b>{{ team.name }}</b>{% if nxt %}<em class="dd">D-{{ dday if dday else 'DAY' }}</em>{% endif %}</div>
+      {% if nxt %}<p class="tk-when">{{ nxt.date_time.month }}월 {{ nxt.date_time.day }}일 ({{ '월화수목금토일'[nxt.date_time.weekday()] }}) {{ nxt.date_time.strftime('%H:%M') }}</p>
+      <p class="tk-place">{{ nxt.place }}</p>{% else %}<p class="tk-when">다음 경기</p><p class="tk-place">우리 구장</p>{% endif %}
+      <small class="tk-tag">미리보기</small>
+    </div>
+    <div class="tk-seg" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tk-tab="t">테마</button>
+      <button type="button" role="tab" aria-selected="false" data-tk-tab="e">엠블럼</button>
+    </div>
+  </div>
+
+  <section class="tk-pane" data-tk-pane="t">
+    <p class="tk-h">테마 <span>누르면 위에서 바로 미리 봐요</span></p>
+    <fieldset class="tgrid"><legend class="sr">테마</legend>
+    {% for key, name, _ in THEMES %}
+      <label class="tpick"><input type="radio" name="skin" value="{{ key }}" {{ 'checked' if (team.skin or '') == key }}><i class="sw sw-{{ key or 'base' }}" aria-hidden="true"></i><b>{{ name }}</b></label>
+    {% endfor %}
+    </fieldset>
+    <div class="tcol">
+      <p class="tk-h">유니폼 색</p>
+      <div class="pres">
+      {% for a, b, n in COLOR_PRESETS %}
+        <button type="button" class="pre" data-c1="{{ a }}" data-c2="{{ b }}"><i style="background:linear-gradient(135deg,{{ a }} 0 55%,{{ b }} 55%)" aria-hidden="true"></i><span>{{ n }}</span></button>
+      {% endfor %}
+      </div>
+      <div class="row tcolors"><label class="cpick">주색 <input type="color" name="color1" value="{{ c1 }}"></label><label class="cpick">보조색 <input type="color" name="color2" value="{{ c2 }}"></label></div>
+    </div>
+    <p class="muted small tk-note">밝은 테마는 폰이 다크 모드면 어두운 화면으로 보여요.</p>
+  </section>
+
+  <section class="tk-pane" data-tk-pane="e" hidden>
+    <p class="tk-h">모양 <span>내 이미지를 올려도 돼요</span></p>
+    <fieldset class="mgrid"><legend class="sr">엠블럼 모양</legend>
+      <label class="mpick tk-up"><input type="radio" name="mascot" value="crest" {{ 'checked' if team.crest_v }} {{ 'disabled' if not team.crest_v }} data-tk-crest>
+        <span class="tk-up-img" data-tk-crest-img>{% if team.crest_v %}{{ emblem(team, 52) }}{% else %}<i aria-hidden="true">＋</i>{% endif %}</span><span>{{ '내 이미지' }}</span></label>
+    {% for key, name, _ in BAEKHO %}
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if shape == key and not team.crest_v }}>
+        <span class="em-t">{{ emblem(emblem_preview(team, key)) }}</span><span class="em-c">{{ emblem(emblem_preview(team, key ~ 'c')) }}</span><span class="em-p">{{ emblem(emblem_preview(team, key ~ 'p')) }}</span><span>{{ name }}</span></label>
+    {% endfor %}
+    </fieldset>
+    <input type="file" name="crest" accept="image/png,image/jpeg,image/webp" hidden data-tk-file aria-label="엠블럼 이미지 파일">
+    <p class="muted small tk-note" data-tk-crest-note>{{ '다른 이미지로 바꾸려면 내 이미지 칸을 한 번 더 누르세요.' if team.crest_v else '배경이 투명한 PNG가 가장 깔끔해요. 3MB까지 돼요.' }}</p>
+    <div class="tk-ecolor">
+      <p class="tk-h">색 <span>백호 모양에만 적용돼요</span></p>
+      <div class="ecolors">
+        <label class="epick"><input type="radio" name="ecolor" value="theme" {{ 'checked' if ec == 'theme' }}><i class="sw-ink" style="background:{{ emblem_ink(team) }}" aria-hidden="true"></i>테마 색</label>
+        <label class="epick"><input type="radio" name="ecolor" value="classic" {{ 'checked' if ec == 'classic' }}><i class="sw-ink sw-classic" aria-hidden="true"></i>기본 백호</label>
+        <label class="epick"><input type="radio" name="ecolor" value="purple" {{ 'checked' if ec == 'purple' }}><i class="sw-ink" style="background:#470a45" aria-hidden="true"></i>보라</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="tk-save">
+    <button type="reset" class="tk-undo" data-tk-undo disabled>되돌리기</button>
+    <button class="btn" data-tk-save disabled>바뀐 내용 없음</button>
+  </div>
+</form>
+{% endblock %}
