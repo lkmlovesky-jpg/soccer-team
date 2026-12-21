@@ -40,7 +40,7 @@
 <body>
 <header class="top">
   <div class="top-bar">
-  <div class="team">{% if m and request.endpoint in ('views.record', 'views.match') and tab == 'record' %}<a href="{{ url_for('views.records') }}" class="back" aria-label="경기 기록 목록으로">‹</a>{% elif m and request.endpoint == 'views.quarters' %}<a href="{{ url_for('views.match', mid=m.id) }}" class="back" aria-label="경기 정보로">‹</a>{% elif m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{{ team.name }}</div>
+  <div class="team">{% if m and request.endpoint in ('views.record', 'views.match') and tab == 'record' %}<a href="{{ url_for('views.records') }}" class="back" aria-label="경기 기록 목록으로">‹</a>{% elif request.endpoint == 'views.team_style' %}<a href="{{ url_for('views.team_page') }}" class="back" aria-label="팀으로">‹</a>팀 꾸미기{% elif m and request.endpoint == 'views.quarters' %}<a href="{{ url_for('views.match', mid=m.id) }}" class="back" aria-label="경기 정보로">‹</a>{% elif m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{% if request.endpoint != 'views.team_style' %}{{ team.name }}{% endif %}</div>
   {% if g.me and g.me.is_admin %}
   <details class="screen-switch">
     <summary class="mylink{{ '' if session.as_member else ' is-operator' }}">{{ '팀원으로 보는 중' if session.as_member else '운영자 모드' }}</summary>

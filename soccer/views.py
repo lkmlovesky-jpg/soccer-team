@@ -1521,19 +1521,29 @@ def save_team_crest():
         db.session.commit()
         flash("팀 엠블럼 이미지를 지웠어요.")
         return redirect(url_for("views.team_page"))
-    f = request.files.get("crest")
+    err = _set_crest(team, request.files.get("crest"))
+    if err:
+        flash(err)
+        return redirect(url_for("views.team_page"))
+    db.session.commit()
+    flash("팀 엠블럼을 바꿨어요.")
+    return redirect(url_for("views.team_page"))
+
+
+def _set_crest(team, f):
+    """올린 파일을 512px PNG로 다시 그려 team.crest에 넣음. 문제가 있으면 안내 문구를 돌려줌."""
+    from io import BytesIO
+    from PIL import Image, UnidentifiedImageError
     data = f.read(3 * 1024 * 1024 + 1) if f else b""
     if not data or len(data) > 3 * 1024 * 1024:
-        flash("3MB 이하 PNG·JPG 이미지를 골라 주세요.")
-        return redirect(url_for("views.team_page"))
+        return "3MB 이하 PNG·JPG 이미지를 골라 주세요."
     try:
         img = Image.open(BytesIO(data))
         if img.width * img.height > 40_000_000:
             raise ValueError
         img = img.convert("RGBA")
     except (UnidentifiedImageError, ValueError, OSError):
-        flash("이미지 파일을 읽을 수 없어요.")
-        return redirect(url_for("views.team_page"))
+        return "이미지 파일을 읽을 수 없어요."
     if img.getbbox():
         img = img.crop(img.getbbox())
     side = max(img.size)
@@ -1544,9 +1554,7 @@ def save_team_crest():
     sq.save(out, "PNG", optimize=True)
     team.crest = out.getvalue()
     team.crest_v = sha256(team.crest).hexdigest()[:12]
-    db.session.commit()
-    flash("팀 엠블럼을 바꿨어요.")
-    return redirect(url_for("views.team_page"))
+    return None
 
 
 @bp.get("/emblem/<key>.png")
@@ -1585,6 +1593,20 @@ def save_team_theme():
     team.skin = skin or None
     from .emblem import KEYS as BAEKHO_KEYS
     mascot = request.form.get("mascot", "")
+    upload = request.files.get("crest")
+    if upload and upload.filename:
+        err = _set_crest(team, upload)
+        if err:
+            db.session.rollback()
+            flash(err)
+            return redirect(url_for("views.team_style"))
+        mascot = "crest"
+    if mascot == "crest":  # 올린 이미지 사용: 백호 선택은 그대로 둠
+        if not team.crest_v:
+            abort(400)
+        mascot = (team.mascot or "")[:-1] if (team.mascot or "").endswith(("c", "p")) else (team.mascot or "")
+    else:  # 백호 모양을 고르면 올린 이미지는 내림
+        team.crest = team.crest_v = None
     suffix = {"classic": "c", "purple": "p"}.get(request.form.get("ecolor"), "")
     if mascot:
         mascot += suffix
@@ -1597,8 +1619,19 @@ def save_team_theme():
         team.color1 = valid_color(request.form.get("color1")) or DEFAULT_COLORS[0]
         team.color2 = valid_color(request.form.get("color2")) or DEFAULT_COLORS[1]
     db.session.commit()
-    flash(f"팀 테마를 '{theme_name(skin)}'(으)로 바꿨어요.")
-    return redirect(url_for("views.team_page"))
+    flash("팀 꾸미기를 저장했어요.", "ok")
+    return redirect(url_for("views.team_style"))
+
+
+@bp.get("/team/style")
+@perm_required("theme")
+def team_style():
+    team = db.get_or_404(Team, g.me.team_id)
+    nxt = Match.query.filter(Match.team_id == team.id, Match.cancelled.is_(False),
+                             Match.date_time >= datetime.now().replace(hour=0, minute=0)) \
+        .order_by(Match.date_time).first()
+    dday = (nxt.date_time.date() - datetime.now().date()).days if nxt else None
+    return render_template("team_style.html", nxt=nxt, dday=dday, m=None, tab="team")
 
 
 @bp.get("/team")

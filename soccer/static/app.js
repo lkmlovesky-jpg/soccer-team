@@ -1322,7 +1322,7 @@
   }
 
   // 팀 테마: 고르는 즉시 내 화면에서 미리 보기 (저장해야 팀 전체에 적용)
-  const ts = document.querySelector(".theme-set form");
+  const ts = document.querySelector("form[data-tk]");
   if (ts) {
     const root = document.documentElement;
     const c1 = ts.elements.color1, c2 = ts.elements.color2;
@@ -1335,8 +1335,56 @@
     ts.addEventListener("change", paint);
     ts.addEventListener("input", e => { if (e.target.type === "color") paint(); });
     ts.querySelectorAll(".pre").forEach(b => b.addEventListener("click", () => {
-      c1.value = b.dataset.c1; c2.value = b.dataset.c2; paint();
+      c1.value = b.dataset.c1; c2.value = b.dataset.c2; paint(); count();
     }));
+    // 탭
+    ts.querySelectorAll("[data-tk-tab]").forEach(t => t.addEventListener("click", () => {
+      ts.querySelectorAll("[data-tk-tab]").forEach(x => x.setAttribute("aria-selected", x === t));
+      ts.querySelectorAll("[data-tk-pane]").forEach(p => { p.hidden = p.dataset.tkPane !== t.dataset.tkTab; });
+    }));
+    // 미리보기 엠블럼 + 바뀐 개수
+    const em = ts.querySelector("[data-tk-em]"), file = ts.querySelector("[data-tk-file]");
+    const crest = ts.querySelector("[data-tk-crest]"), crestImg = ts.querySelector("[data-tk-crest-img]");
+    const crest0 = crestImg.innerHTML, crestOn0 = !crest.disabled;
+    const val = n => (ts.querySelector(`input[name=${n}]:checked`) || {}).value || "";
+    const start = {skin: val("skin"), mascot: val("mascot"), ecolor: val("ecolor"), c: c1.value + c2.value};
+    const save = ts.querySelector("[data-tk-save]"), undo = ts.querySelector("[data-tk-undo]");
+    const showEm = () => {
+      const pick = ts.querySelector("input[name=mascot]:checked")?.closest(".mpick");
+      if (!pick) return;
+      const ec = val("ecolor"), part = pick.classList.contains("tk-up") ? ".tk-up-img" : ec === "classic" ? ".em-c" : ec === "purple" ? ".em-p" : ".em-t";
+      const img = pick.querySelector(part + " img, " + part + " svg");
+      if (img) em.replaceChildren(img.cloneNode(true));
+    };
+    const count = () => {
+      let n = 0;
+      if (val("skin") !== start.skin) n++;
+      if (val("mascot") !== start.mascot || (file.files.length && val("mascot") === "crest")) n++;
+      else if (val("mascot") !== "crest" && val("ecolor") !== start.ecolor) n++;
+      if (val("skin") === "c" && c1.value + c2.value !== start.c) n++;
+      save.disabled = !n; undo.disabled = !n;
+      save.textContent = n ? `저장 · ${n}개 바뀜` : "바뀐 내용 없음";
+      showEm();
+    };
+    ts.addEventListener("change", count);
+    ts.addEventListener("input", e => { if (e.target.type === "color") count(); });
+    crest.closest("label").addEventListener("click", e => {
+      if (crest.disabled || crest.checked) { e.preventDefault(); file.click(); }
+    });
+    file.addEventListener("change", () => {
+      const f = file.files[0];
+      if (!f) return;
+      const img = new Image(); img.className = "emblem"; img.alt = ""; img.src = URL.createObjectURL(f);
+      crestImg.replaceChildren(img);
+      crest.disabled = false; crest.checked = true;
+      count();
+    });
+    ts.addEventListener("reset", () => setTimeout(() => {
+      file.value = ""; crestImg.innerHTML = crest0; crest.disabled = !crestOn0;
+      paint(); count();
+    }));
+    ts.addEventListener("submit", () => { save.textContent = "저장 중…"; });
+    count();
   }
 
   // 저장(POST) 후 같은 화면으로 돌아오면 보던 위치 그대로 (맨 위로 튀지 않게)

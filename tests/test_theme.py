@@ -105,7 +105,7 @@ def test_emblem_shape_and_color_are_saved_together(app):
     owner.post("/team/theme", data={"skin": "k", "mascot": "b3", "ecolor": "classic"})
     with app.app_context():
         assert Team.query.first().mascot == "b3c"
-    page = owner.get("/team").get_data(as_text=True)
+    page = owner.get("/team/style").get_data(as_text=True)
     assert 'value="classic" checked' in page and 'value="b3" checked' in page
     owner.post("/team/theme", data={"skin": "k", "mascot": "b3", "ecolor": "theme"})
     with app.app_context():
@@ -116,3 +116,24 @@ def test_emblem_shape_and_color_are_saved_together(app):
     owner.post("/team/theme", data={"skin": "k", "mascot": "b1", "ecolor": "classic"})
     with app.app_context():
         assert Team.query.first().mascot is None
+
+
+def test_team_style_one_save_for_image_and_shape(app):
+    from io import BytesIO
+    from PIL import Image
+    owner = login(app, "1")
+    assert "팀 꾸미기" in owner.get("/team").get_data(as_text=True)
+    page = owner.get("/team/style").get_data(as_text=True)
+    assert "data-tk-save" in page and 'data-tk-tab="e"' in page
+    buf = BytesIO(); Image.new("RGBA", (40, 40), (200, 0, 0, 255)).save(buf, "PNG"); buf.seek(0)
+    r = owner.post("/team/theme", data={"skin": "a", "mascot": "b2", "ecolor": "theme", "crest": (buf, "c.png")},
+                   content_type="multipart/form-data")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/team/style")
+    with app.app_context():
+        t = Team.query.first(); assert t.crest_v and t.skin == "a"
+    owner.post("/team/theme", data={"skin": "a", "mascot": "crest", "ecolor": "theme"})
+    with app.app_context():
+        assert Team.query.first().crest_v
+    owner.post("/team/theme", data={"skin": "a", "mascot": "b5", "ecolor": "theme"})
+    with app.app_context():
+        t = Team.query.first(); assert t.crest_v is None and t.mascot == "b5"
