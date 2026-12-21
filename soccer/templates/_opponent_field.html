@@ -5,8 +5,6 @@
     <input id="{{ field_id }}" name="opponent" value="{{ value or '' }}" placeholder="상대팀 직접 입력" maxlength="40" autocomplete="off">
     {% if opponents %}<button type="button" class="btn ghost sm" data-open="{{ field_id }}-picker">이전 팀 보기</button>{% endif %}
   </div>
-  <button type="button" class="scrim-chip" data-scrim-fill="{{ field_id }}">⚽ 자체경기 <small>우리끼리 팀 나눠서</small></button>
-  {% if opponents %}
   <div class="opponent-options" data-opponent-suggestions aria-label="추천 상대팀" hidden></div>
   <dialog class="sheet opponent-picker" id="{{ field_id }}-picker" aria-labelledby="{{ field_id }}-picker-title">
     <div class="row between"><h2 id="{{ field_id }}-picker-title">이전 상대팀 선택</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
@@ -14,11 +12,10 @@
       <label for="{{ field_id }}-search">팀 이름 검색</label>
       <input id="{{ field_id }}-search" type="search" placeholder="이전 팀 이름" autocomplete="off" data-opponent-search>
       <div class="opponent-options" aria-label="이전 상대팀 목록">
-        {% for opponent in opponents %}<button type="button" data-opponent-choice>{{ opponent }}</button>{% endfor %}
+        {% for opponent in opponents %}<button type="button" data-opponent-choice>{{ opponent }}</button>{% endfor %}<button type="button" class="scrim-pick" data-opponent-choice data-search-only hidden>자체경기</button>
       </div>
       <p class="muted small" data-opponent-empty role="status" hidden>일치하는 팀이 없어요.</p>
     </div>
   </dialog>
-  {% endif %}
 </div>
 {% endmacro %}

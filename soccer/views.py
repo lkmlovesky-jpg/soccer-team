@@ -65,7 +65,7 @@ def _opponents(team_id):
     unique = {}
     for (name,) in names:
         name = name.strip()
-        if name:
+        if name and name != "자체경기":
             profile = profiles.get(_opponent_key(name))
             canonical = profile.name if profile else name
             unique.setdefault(_opponent_key(canonical), canonical)

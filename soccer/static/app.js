@@ -1104,6 +1104,7 @@
       if (query) {
         for (const choice of choices.filter(option => matches(option, query)).slice(0, 6)) {
           const button = choice.cloneNode(true);
+          button.hidden = false;
           button.onclick = () => { choose(choice); input.focus(); };
           suggestions.append(button);
         }
@@ -1126,10 +1127,10 @@
     });
     const filter = () => {
       const query = normalize(search.value);
-      choices.forEach(choice => { choice.hidden = !matches(choice, query); });
+      choices.forEach(choice => { choice.hidden = !matches(choice, query) || (!query && "searchOnly" in choice.dataset); });
       empty.hidden = choices.some(choice => !choice.hidden);
     };
-    $("[data-open]", field).addEventListener("click", () => {
+    $("[data-open]", field)?.addEventListener("click", () => {
       suggestions.hidden = true;
       search.value = "";
       filter();
@@ -1383,11 +1384,3 @@
     });
   });
 }
-
-document.querySelectorAll("[data-scrim-fill]").forEach(btn => {
-  const input = document.getElementById(btn.dataset.scrimFill);
-  if (!input) return;
-  const sync = () => btn.classList.toggle("on", input.value.trim() === "자체경기");
-  btn.addEventListener("click", () => { input.value = input.value.trim() === "자체경기" ? "" : "자체경기"; sync(); input.dispatchEvent(new Event("change")); });
-  input.addEventListener("input", sync); sync();
-});
