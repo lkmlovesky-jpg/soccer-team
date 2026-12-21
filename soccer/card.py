@@ -907,15 +907,23 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
         _hazard(d, 0, 14)
     dd = (m.date_time.date() - (today or datetime.now().date())).days
     tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
-    cx = 668
-    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 104, 230)
+    M = 44  # 왼쪽 글자와 같은 바깥 여백
+    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 96, 230)
     l, t, r, b = d.textbbox((0, 0), tag, font=tf)
-    _shear_text(img, (cx - (r - l + (b - t) * .2) / 2, 96 - (b - t) / 2 - 6), tag, tf, URGENT_RED if urgent else p.badge_text,
-                shadow="#00000033", stroke=4 if urgent else 0, stroke_fill="#ffffff")
+    th = b - t
     if crest is not None:
-        emblem.draw(img, cx, 262, 190, crest)
+        em = Image.open(io.BytesIO(emblem.png(crest, 512))).convert("RGBA")
+        em = em.crop(em.getbbox() or (0, 0, 512, 512))
+        em.thumbnail((250, 400 - M - (M + th + 18)), Image.LANCZOS)
+        ex, ey = 800 - M - em.width, 400 - M - em.height
+        img.paste(em, (ex, ey), em)
+        cx = ex + em.width / 2
     else:
+        cx = 800 - M - 120
         d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
+    tw = r - l + th * .2
+    _shear_text(img, (min(cx - tw / 2, 800 - M - tw), M - t * 0 - 4), tag, tf, URGENT_RED if urgent else p.badge_text,
+                shadow="#00000033", stroke=4 if urgent else 0, stroke_fill="#ffffff")
     if urgent:
         uf = _f("BlackHanSans-Regular.ttf", 30)
         label = "투표 마감 임박"
