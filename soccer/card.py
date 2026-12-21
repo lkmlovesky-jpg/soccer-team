@@ -570,10 +570,10 @@ def _big_stars(img, spots, fill):
     img.paste(layer, (0, 0), layer)
 
 
-def _ribbon(img, cx, cy, text, p):
+def _ribbon(img, cx, cy, text, p, w=232):
     """엠블럼 아래 팀 이름 리본 (양끝 제비꼬리)."""
     d = ImageDraw.Draw(img, "RGBA")
-    w, h = 232, 42
+    h = 42
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
     tail = p.bg + "cc"
     d.polygon([(x0 - 26, y0 + 8), (x0 + 6, y0 + 8), (x0 + 6, y1 + 8), (x0 - 26, y1 + 8), (x0 - 14, (y0 + y1) / 2 + 8)], fill=tail)
@@ -914,12 +914,12 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
     if crest is not None:
         em = Image.open(io.BytesIO(emblem.png(crest, 512))).convert("RGBA")
         em = em.crop(em.getbbox() or (0, 0, 512, 512))
-        nf = _fit(d, team, "BlackHanSans-Regular.ttf", 26, 250)
-        em.thumbnail((240, 400 - M - (M + th + 14) - 36), Image.LANCZOS)
-        ex, ey = 800 - M - em.width, 400 - M - 36 - em.height
-        img.paste(em, (ex, ey), em)
-        cx = ex + em.width / 2
-        d.text((cx, 400 - M - 12), team, font=nf, anchor="mm", fill=p.badge_text)
+        rw = 196  # 리본(꼬리 포함 rw+52)의 오른쪽 끝을 바깥 여백에 맞춤
+        cx = 800 - M - (rw / 2 + 26)
+        ry = 400 - M - 21
+        em.thumbnail((240, ry + 6 - (M + th + 14)), Image.LANCZOS)
+        img.paste(em, (round(cx - em.width / 2), ry + 6 - em.height), em)
+        _ribbon(img, cx, ry, team, p, w=rw)
     else:
         cx = 800 - M - 120
         d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
