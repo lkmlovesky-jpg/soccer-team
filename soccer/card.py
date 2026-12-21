@@ -464,7 +464,8 @@ def share_version(match, team_name, notice=False):
     team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
-              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None))
+              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None),
+              "vote-card-clean")
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]

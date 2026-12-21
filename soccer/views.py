@@ -392,7 +392,7 @@ def match_card(mid):
     n = Attendance.query.filter_by(match_id=mid, vote="attend").count()
     t = db.session.get(Team, m.team_id)
     notice = bool(request.args.get("notice") and m.schedule_revision)
-    render = card.render if notice else card.render_dynamic
+    render = card.render if notice else card.render_clean
     kw = {"notice": True} if notice else {}
     r = make_response(render(m, t.name if t else "", n, _today(), palette=card.team_match_palette(t), crest=t, **kw))
     r.headers["Content-Type"] = "image/png"
