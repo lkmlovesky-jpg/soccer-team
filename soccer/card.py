@@ -582,8 +582,26 @@ def _ribbon(img, cx, cy, text, p):
     d.text((cx, (y0 + y1) / 2), text, font=_fit(d, text, "BlackHanSans-Regular.ttf", 26, w - 24), fill=p.text, anchor="mm")
 
 
+URGENT_RED = "#ff3b3b"
+
+
+def vote_urgent(m, today=None):
+    """경기 2일 전~당일, 아직 투표 중인 경기면 '마감 임박' 카드."""
+    dd = (m.date_time.date() - (today or datetime.now().date())).days
+    return not m.cancelled and m.status != "done" and 0 <= dd <= 2
+
+
+def _hazard(d, y0, y1, w=800):
+    """노랑·검정 사선 경고 띠."""
+    d.rectangle((0, y0, w, y1), fill="#ffd400")
+    h = y1 - y0
+    for x in range(-h, w + h, 28):
+        d.polygon([(x, y1), (x + 14, y1), (x + 14 + h, y0), (x + h, y0)], fill="#111111")
+
+
 def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
-    """투표 링크 카드 (다이내믹): 사선 패널, 기울인 D-day, 참석 게이지."""
+    """투표 링크 카드 (다이내믹): 사선 패널, 기울인 D-day, 참석 게이지. D-2부터는 마감 임박 버전."""
+    urgent = vote_urgent(m, today)
     p = palette or THEME_MATCH[""]
     img = Image.new("RGB", (800, 400), p.bg)
     d = ImageDraw.Draw(img, "RGBA")
@@ -625,7 +643,18 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
         d.text((40, 30), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 26, 360), fill=p.sub)
     else:
         ys = (34, 64, 146, 208, 298)
-    d.text((40, ys[0]), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
+    if urgent:  # 위아래 경고 띠 + 빨간 '투표 마감 임박' 딱지
+        _hazard(d, 0, 12)
+        _hazard(d, 388, 400)
+        uf = _f("BlackHanSans-Regular.ttf", 27)
+        label = "투표 마감 임박!"
+        lw = d.textlength(label, font=uf)
+        d.rounded_rectangle((36, ys[0] - 14, 36 + lw + 56, ys[0] + 24), radius=8, fill=URGENT_RED, outline="#ffffff", width=3)
+        d.ellipse((46, ys[0] - 6, 70, ys[0] + 18), fill="#ffffff")
+        d.text((58, ys[0] + 6), "!", font=_f("BlackHanSans-Regular.ttf", 20), fill=URGENT_RED, anchor="mm")
+        d.text((80, ys[0] + 5), label, font=uf, fill="#ffffff", anchor="lm")
+    else:
+        d.text((40, ys[0]), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 22), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
     _shear_text(img, (36, ys[1]), when, _fit(d, when, "BlackHanSans-Regular.ttf", 58, 470), p.text, shadow="#00000055")
@@ -640,12 +669,17 @@ def render_dynamic(m, team, n, today=None, *, palette=None, crest=None):
     frac = min(1, n / max(1, m.max_attend))
     if n:
         d.rounded_rectangle((40, y, 40 + max(18, int(340 * frac)), y + 18), radius=9, fill=p.accent)
-    d.text((40, y + 30), f"참석 {n}/{m.max_attend}명", font=_f("NanumGothic-Bold.ttf", 24), fill=p.text)
-    label = "투표하기"
+    need = m.max_attend - n
+    if urgent and need > 0:
+        d.text((40, y + 30), f"{need}명 더 필요해요!", font=_f("BlackHanSans-Regular.ttf", 26), fill=p.text)
+    else:
+        d.text((40, y + 30), f"참석 {n}/{m.max_attend}명", font=_f("NanumGothic-Bold.ttf", 24), fill=p.text)
+    label = "지금 투표!" if urgent else "투표하기"
     bf = _f("BlackHanSans-Regular.ttf", 26)
     bw = d.textlength(label, font=bf)
-    d.rounded_rectangle((260, y + 26, 260 + bw + 36, y + 62), radius=18, fill=p.text)
-    d.text((260 + 18 + bw / 2, y + 44), label, font=bf, fill=p.bg, anchor="mm")
+    d.rounded_rectangle((260, y + 26, 260 + bw + 36, y + 62), radius=18, fill=URGENT_RED if urgent else p.text,
+                        outline="#ffffff" if urgent else None, width=3 if urgent else 0)
+    d.text((260 + 18 + bw / 2, y + 44), label, font=bf, fill="#ffffff" if urgent else p.bg, anchor="mm")
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

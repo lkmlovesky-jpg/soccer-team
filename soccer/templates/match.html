@@ -8,7 +8,8 @@
 {% set leave_label = (leave - 1) ~ '쿼터 후 조퇴' if leave else none %}
 {% set version = share_version(m, team.name) %}
 {% set share_url = url_for('views.match', mid=m.id, v=version) %}
-{% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n) %}
+{% set urgent = vote_urgent(m) %}
+{% set share_image = url_for('views.match_card', mid=m.id, v=version, n=n, u=(m.date_time.date() - vote_today).days if urgent else none) %}
 {% if m.schedule_revision and m.status != 'done' and not m.cancelled %}
 {% set notice_version = share_version(m, team.name, true) %}
 <section class="card schedule-notice">
@@ -49,7 +50,7 @@
 </section>
 
 {% if admin and attendance_open %}
-<button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="경기 참석 여부를 알려주세요" data-btn="참석 투표하기">카카오톡으로 투표 링크 보내기</button>
+<button type="button" class="btn kakao" id="share" data-img="{{ share_image }}" data-url="{{ share_url }}" data-title="{{ '[투표 마감 임박] 참석 여부를 알려주세요!' if urgent else '경기 참석 여부를 알려주세요' }}" data-btn="{{ '지금 투표하기' if urgent else '참석 투표하기' }}">카카오톡으로 {{ '마감 임박 ' if urgent }}투표 링크 보내기</button>
 {% endif %}
 
 {% for poll, choices in poll_notices %}
