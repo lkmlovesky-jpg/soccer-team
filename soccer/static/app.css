@@ -978,3 +978,8 @@ a.card.lineup-link[hidden]{display:none}
 .lu-edit{flex:1;display:flex;justify-content:space-between;align-items:center;color:inherit;text-decoration:none;min-height:40px}
 .lu-edit span{color:var(--mute);font-size:13px}
 .lu-admin form{margin:0}
+
+.scrim-chip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 14px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:14px}
+.scrim-chip small{font-weight:500;color:var(--muted);font-size:12px}
+.scrim-chip.on{border-style:solid;border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--card))}
+.result-badge.scrim{background:color-mix(in srgb,var(--g) 14%,var(--card));color:var(--ink)}

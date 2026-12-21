@@ -246,3 +246,13 @@ def test_sheets_follow_theme_card_color():
     import pathlib
     css = pathlib.Path("soccer/static/app.css").read_text()
     assert ".sheet{border:0;" in css and "background:var(--card);color:var(--ink)}" in css
+
+
+def test_scrim_excluded_from_standings(app):
+    from soccer.views import _standings, _result
+    from soccer.models import Match
+    a, b = Match(opponent="자체경기"), Match(opponent="FC 청라")
+    a.id, b.id = 1, 2
+    t = _standings([a, b], {1: (3, 1), 2: (2, 0)})
+    assert (t["wins"], t["draws"], t["losses"], t["ours"], t["theirs"]) == (1, 0, 0, 2, 0)
+    assert t["rows"][0]["result"] == "자체경기" and _result(1, 0, b) == "승리"

@@ -1383,3 +1383,11 @@
     });
   });
 }
+
+document.querySelectorAll("[data-scrim-fill]").forEach(btn => {
+  const input = document.getElementById(btn.dataset.scrimFill);
+  if (!input) return;
+  const sync = () => btn.classList.toggle("on", input.value.trim() === "자체경기");
+  btn.addEventListener("click", () => { input.value = input.value.trim() === "자체경기" ? "" : "자체경기"; sync(); input.dispatchEvent(new Event("change")); });
+  input.addEventListener("input", sync); sync();
+});
