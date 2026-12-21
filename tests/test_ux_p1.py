@@ -148,3 +148,21 @@ def test_records_list_match_keeps_record_tab(app):
     c.post("/m/1/wrap")
     nav = c.get("/m/1/record").get_data(as_text=True).split('<nav class="tabs"')[1]
     assert 'class="on" aria-current="page"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V9' in nav
+
+
+def test_vote_share_turns_urgent_two_days_before(app):
+    from datetime import date, datetime
+    from types import SimpleNamespace
+    from soccer.card import vote_urgent
+    m = SimpleNamespace(date_time=datetime(2026, 12, 23, 8), cancelled=False, status="open")
+    assert not vote_urgent(m, date(2026, 12, 20))
+    assert vote_urgent(m, date(2026, 12, 21)) and vote_urgent(m, date(2026, 12, 23))
+    m.status = "done"
+    assert not vote_urgent(m, date(2026, 12, 22))
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=1), place="구장"))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
+    assert "[투표 마감 임박]" in page and "&amp;u=1" in page

@@ -4,7 +4,7 @@ import os
 from datetime import timedelta
 from urllib.parse import urlsplit
 from flask import Flask, abort, g, jsonify, request, url_for
-from .card import mvp_vote_image, share_version
+from .card import mvp_vote_image, share_version, vote_urgent
 from .models import db, Team, Member, auto_migrate, import_dues_history
 from .themes import COLOR_PRESETS, THEMES, theme_font, theme_meta_color
 from .emblem import svg as emblem_svg, preview as emblem_preview
@@ -22,6 +22,10 @@ def share_signature(mid):
 def create_app(config="config.Config"):
     app = Flask(__name__)
     app.jinja_env.globals["share_version"] = share_version
+    def vote_urgent_now(match):
+        from .models import match_now
+        return vote_urgent(match, match_now().date())
+    app.jinja_env.globals["vote_urgent"] = vote_urgent_now
     app.jinja_env.globals["mvp_vote_image"] = mvp_vote_image
 
     def mvp_vote_url(match, **kw):
