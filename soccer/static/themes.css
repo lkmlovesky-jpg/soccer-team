@@ -122,10 +122,11 @@
 }
 
 /* 스타 나이트 */
-:root[data-skin="l"]{color-scheme:dark;--bg:#050d2e;--card:#0c1a4d;--ink:#eef2fb;--mute:#a9b6d6;--line:#1d2c66;--g:#1d3fb8;--g2:#132463;--action:#c9d3e6;--y:#c9d3e6;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(circle at 20% 30%,#fff 0 1.2px,transparent 1.8px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,#ffffffb0 0 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(120% 90% at 80% 0%,#1d3fb8 0,#0b2a8a 40%,#06123d 100%)}
+:root[data-skin="l"]{color-scheme:dark;--bg:#050d2e;--card:#0c1a4d;--ink:#eef2fb;--mute:#a9b6d6;--line:#1d2c66;--g:#1d3fb8;--g2:#132463;--action:#c9d3e6;--y:#c9d3e6;--surface-shadow:0 6px 20px #0006;--pitch-surface:radial-gradient(120% 90% at 80% 0%,#1d3fb8 0,#0b2a8a 40%,#06123d 100%)}
 :root[data-skin="l"] body{font-family:"Noto Sans KR",sans-serif}
 :root[data-skin="l"] h1, :root[data-skin="l"] h2, :root[data-skin="l"] .h, :root[data-skin="l"] .team{font-family:"Nanum Myeongjo",serif!important;font-weight:800;letter-spacing:.02em}
 :root[data-skin="l"] .hero{--mute:#dfe6f7cc;border:1px solid #c9d3e655;border-radius:20px}
+:root[data-skin="l"] .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 12%,#c9d3e640 0,transparent 9%),radial-gradient(circle at 62% 8%,#fff 0 1.6px,transparent 2.3px),radial-gradient(circle at 78% 16%,#ffffffc0 0 1.1px,transparent 1.8px),radial-gradient(circle at 72% 12%,#fff 0 2.2px,transparent 2.9px),radial-gradient(circle at 71% 27%,#ffffffa0 0 1px,transparent 1.7px),radial-gradient(circle at 93% 24%,#ffffffd0 0 1.3px,transparent 2.0px),radial-gradient(circle at 84% 34%,#ffffff90 0 1px,transparent 1.7px),radial-gradient(circle at 56% 4%,#ffffffb0 0 1px,transparent 1.7px),radial-gradient(circle at 97% 42%,#ffffffc0 0 1.6px,transparent 2.3px),radial-gradient(circle at 66% 40%,#ffffff80 0 0.9px,transparent 1.6px);pointer-events:none}
 :root[data-skin="l"] .hero::after{border:1.5px solid #c9d3e640;width:230px;height:230px}
 :root[data-skin="l"] .hero .label{color:#c9d3e6;letter-spacing:.08em}
 :root[data-skin="l"] .hero .dd{background:linear-gradient(180deg,#f4f6fb,#aeb9d0);color:#06123d}
