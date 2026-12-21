@@ -869,7 +869,8 @@ a.card.lineup-link[hidden]{display:none}
 .danger-zone>summary{color:var(--mute);font-size:14px}
 .danger-zone[open]{display:grid;gap:8px}
 .danger-zone .btn{min-height:44px;font-size:14px}
-/* 경기 안 스쿼드: 위 정보|스쿼드|기록 탭 아래에서는 작전판/명단을 작은 칩으로 */
-.mseg ~ .sqroot .vtabs{position:static;display:flex;justify-content:flex-end;gap:6px;background:none;padding:0;margin:-4px 0 2px}
-.mseg ~ .sqroot .vtabs button{min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.mseg ~ .sqroot .vtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.squad-entry{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;text-decoration:none;color:var(--ink)}
+.squad-entry b{flex:1;font-size:16px}
+.squad-entry::after{content:"›";color:var(--mute);font-size:22px;line-height:1}
+.squad-entry-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--g2)}
+.squad-entry-ico svg{width:20px;height:20px;fill:none;stroke:var(--g);stroke-width:1.8}

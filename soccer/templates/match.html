@@ -195,6 +195,14 @@
 {% endif %}
 {% endif %}
 
+{% if not m.cancelled and g.me.can('lineup') %}
+<a class="card squad-entry" href="{{ url_for('views.quarters', mid=m.id) }}">
+  <span class="squad-entry-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+  <b>스쿼드</b>
+  <span class="muted small">{{ '라인업 공개 중' if m.lineup_published else '쿼터 배정·작전판' }}</span>
+</a>
+{% endif %}
+
 {% if admin %}
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}

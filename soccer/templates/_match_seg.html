@@ -1,10 +1,8 @@
 {% macro match_seg(m, cur) %}{% if not m.cancelled %}
 {% set fr = {'from': 'records'} if request.args.get('from') == 'records' else {} %}
-{% set show_squad = g.me.can('lineup') or m.lineup_published %}
 {% set show_record = m.status == 'done' or m.date_time.date() <= vote_today %}
-{% if show_squad or show_record %}
+{% if show_record %}
 <nav class="mseg" aria-label="경기 화면">
   <a href="{{ url_for('views.match', mid=m.id, vote=1, **fr) }}" {% if cur == 'info' %}class="on" aria-current="page"{% endif %}>정보</a>
-  {% if show_squad %}<a href="{{ url_for('views.quarters', mid=m.id, **fr) }}" {% if cur == 'squad' %}class="on" aria-current="page"{% endif %}>스쿼드</a>{% endif %}
   {% if show_record %}<a href="{{ url_for('views.record', mid=m.id, **fr) }}" {% if cur == 'record' %}class="on" aria-current="page"{% endif %}>기록{% if m.status != 'done' and m.date_time.date() == vote_today and m.date_time <= now_kst %}<i class="mseg-live">LIVE</i>{% endif %}</a>{% endif %}
 </nav>{% endif %}{% endif %}{% endmacro %}

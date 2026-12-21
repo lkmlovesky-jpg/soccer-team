@@ -1,6 +1,5 @@
-{% extends "base.html" %}{% from "_match_seg.html" import match_seg with context %}
+{% extends "base.html" %}
 {% block body %}
-{{ match_seg(m, 'squad') }}
 {% if m.cancelled %}
 <section class="card"><h2>취소된 경기</h2><p class="muted">경기 취소를 해제하면 스쿼드를 다시 관리할 수 있어요.</p></section>
 {% elif hidden %}

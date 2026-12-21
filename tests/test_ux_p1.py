@@ -206,16 +206,14 @@ def test_match_goal_follows_match_max_attend(app):
     assert 'value="16"' in _client(app, 1).get("/calendar").get_data(as_text=True)
 
 
-def test_squad_lives_inside_match_tabs(app):
+def test_squad_entry_at_bottom_of_match_info(app):
     with app.app_context():
         team = Team.query.first()
         db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=5), place="구장"))
         db.session.commit()
         mid = Match.query.order_by(Match.id.desc()).first().id
     page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
-    assert f'href="/m/{mid}/quarters"' in page.split('class="mseg"')[1].split("</nav>")[0]
+    assert 'class="card squad-entry"' in page and f'href="/m/{mid}/quarters"' in page
     assert "/quarters" not in page.split('<nav class="tabs"')[1]
     page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
-    assert 'class="mseg"' not in page  # 라인업 공개 전·경기 전이면 팀원은 탭 없음
-    sq = _client(app, 1).get(f"/m/{mid}/quarters").get_data(as_text=True)
-    assert 'aria-current="page">스쿼드</a>' in sq
+    assert "squad-entry" not in page
