@@ -290,7 +290,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .day.today{color:#fff}
 .day.pick:active{background:#e3efe7}
 .center{text-align:center}
-.sheet{border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin:auto 0 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;background:#fff;color:inherit}
+.sheet{border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin:auto 0 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink)}
 .sheet::backdrop{background:rgba(0,0,0,.45)}
 .sheet h2{margin:0}
 .sheet .x{border:0;background:none;font-size:28px;line-height:1;width:44px;height:44px;color:var(--mute);cursor:pointer}
@@ -301,7 +301,7 @@ button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;c
 .plist{list-style:none;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto}
 .plist li{display:grid;gap:2px;padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
 .plist li:active,.plist li:hover{background:#e3efe7}
-.picked{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:#e3efe7}
+.picked{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--g) 14%,var(--card))}
 .picked a{color:var(--g);font-weight:700}
 #newm{background:var(--card);color:var(--ink)}
 #newm .picked{background:var(--g2)}
@@ -908,3 +908,43 @@ a.card.lineup-link[hidden]{display:none}
 .gr-sm{border:1px solid var(--line);border-radius:12px;padding:0 14px;display:grid;place-items:center;font:inherit;font-weight:700;font-size:14px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
 .gr-prev .bd{line-height:1.5}
 [data-end-chips] span{padding:9px 11px}
+.goal-sheet{max-height:90svh;overflow:auto}
+.goal-sheet .gform{border:0;padding:0;display:block}
+.goal-sheet [hidden]{display:none!important}
+.gs-head{display:flex;align-items:center;gap:8px}
+.gs-head h2{flex:1;margin:0;font-size:20px;white-space:nowrap}
+.goal-sheet .qswitch{display:flex;gap:2px;margin:0;background:color-mix(in srgb,var(--ink) 6%,var(--card));border-radius:999px;padding:3px}
+.goal-sheet .qswitch button{min-height:30px;min-width:36px;border:0;border-radius:999px;background:none;color:var(--mute);font-size:13px;padding:0 4px}
+.goal-sheet .qswitch button.on{background:var(--g);color:#fff}
+.goal-sheet .x{width:36px;flex:none}
+.gs-sub{color:var(--mute);font-size:13px;margin:4px 0 12px}
+.goal-sheet .pchips{gap:8px;max-height:none}
+.goal-sheet .pchips span{min-height:64px;border-radius:14px;gap:2px;align-content:center;font-size:15px}
+.goal-sheet .pchips span .pos{min-width:28px;height:18px;font-size:10px}
+.goal-sheet .pchips input:checked+span .pos{box-shadow:0 0 0 1.5px #fff}
+.goal-sheet .pchips-label{font-weight:800;color:var(--g);margin-bottom:6px}
+.goal-sheet .pchips-more summary{border:1px dashed var(--line);border-radius:12px;padding:11px;text-align:center;list-style:none}
+.goal-sheet .pchips-more summary::-webkit-details-marker{display:none}
+.gs-own{width:100%;margin-top:10px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--mute);font:inherit;font-weight:700;font-size:14px;padding:11px;cursor:pointer}
+.gs-own[aria-pressed=true]{border-style:solid;border-color:#c62828;color:#c62828}
+.gs-back{border:0;background:none;font-size:28px;line-height:1;color:var(--mute);width:32px;cursor:pointer}
+.gs-chip{flex:1;justify-self:start}
+.gs-chip{display:inline-flex;flex:0 1 auto;background:var(--g);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;margin-right:auto}
+.gs-title{margin:14px 0 0;font-size:20px}
+.gs-none{width:100%;min-height:52px;font-size:16px;margin:0 0 12px}
+.timeline{padding:4px 16px 12px}
+.tl-q{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--mute);margin:12px 0 2px}
+.tl-q::after{content:"";flex:1;height:1px;background:var(--line)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;align-items:center;gap:10px;padding:7px 0}
+.tl-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;flex:none;background:color-mix(in srgb,var(--g) 15%,var(--card))}
+.tl li.conceded .tl-ic,.tl li.own_goal .tl-ic{background:#fde2e2;color:#c62828;font-weight:800}
+.tl .what{flex:1;min-width:0}
+.tl .what b{font-size:15px}.tl .what small{color:var(--mute);font-size:13px}
+.tl-sc{font:15px "Black Han Sans",sans-serif;color:var(--mute)}
+.tl .x{border:0;background:none;color:var(--mute);font-size:20px;width:32px;height:32px;cursor:pointer}
+.tl-empty{padding:8px 0!important}
+.gs-head{flex-wrap:wrap}
+.goal-sheet .gs-1 .qswitch{order:3;flex-basis:100%;margin-top:8px}
+.goal-sheet .gs-1 .qswitch button{flex:1;min-height:34px}
+.goal-sheet .pchips-label{color:var(--action)}
