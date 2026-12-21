@@ -3,7 +3,7 @@
 {% block body %}
 {{ team_tabs('dues') }}
 <section class="card">
-  <h1 class="h">회비</h1>
+  <h1 class="sr-only">회비</h1>
   <div class="dues-balance row between"><span>팀 회비 잔액</span><strong>{{ '{:,}'.format(opening + income - expenses) }}원</strong></div>
   <details class="more">
   <summary>잔액 상세</summary>
@@ -69,19 +69,10 @@
       <input type="hidden" name="month" value="{{ month.strftime('%Y-%m') }}">
       <input type="hidden" name="member_id" value="{{ member.id }}">
       <input type="hidden" name="year" value="{{ year }}">
-      <span class="my {{ 'attend' if member.id in paid else 'none' }}">{{ '납부' if member.id in paid else '미납' }}</span>
-      <button class="btn sm ghost" name="action" value="{{ 'unpaid' if member.id in paid else 'paid' }}" aria-label="{{ member.nickname }} {{ '납부 취소' if member.id in paid else '납부 표시' }}">{{ '납부 취소' if member.id in paid else '납부 표시' }}</button>
+      <button class="btn sm {{ 'dues-done' if member.id in paid else 'ghost dues-mark' }}" name="action" value="{{ 'unpaid' if member.id in paid else 'paid' }}" aria-label="{{ member.nickname }} {{ '납부 취소' if member.id in paid else '납부 표시' }}">{{ '✓ 납부함' if member.id in paid else '납부' }}</button>
     </form></li>
     {% endfor %}
   </ul>
-</section>
-{% endif %}
-{% if view == 'payments' %}
-<section class="card">
-  <div class="row between"><h2>최근 사용 내역</h2><a class="record-back" href="{{ url_for('views.team_dues', view='expenses', month=month.strftime('%Y-%m')) }}">전체 보기 ›</a></div>
-  {% for entry in recent_expenses %}
-  <div class="row between dues-recent-item"><span>{{ entry.memo or '회비 사용' }}</span><strong>−{{ '{:,}'.format(entry.amount) }}원</strong></div>
-  {% else %}<p class="muted small">등록된 사용 내역이 없어요.</p>{% endfor %}
 </section>
 {% endif %}
 {% if view == 'expenses' and g.me.can('dues') %}
