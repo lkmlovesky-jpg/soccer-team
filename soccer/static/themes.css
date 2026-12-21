@@ -137,6 +137,8 @@
 :root[data-skin="l"] .btn.kakao{background:var(--kk);color:#191600}
 :root[data-skin="l"] .btn.ghost{background:transparent;color:#dfe6f7;border-color:#c9d3e6aa}
 :root[data-skin="l"] .ticket .stub{background:linear-gradient(160deg,#0b2a8a,#06123d);border-right-color:#c9d3e6}
+:root[data-skin="l"] .cal{background:radial-gradient(60% 14% at 50% 0%,#c9d3e622,transparent 80%),radial-gradient(circle at 12% 3%,#fff 0 1.3px,transparent 2.0px),radial-gradient(circle at 22% 7%,#ffffffa0 0 0.9px,transparent 1.6px),radial-gradient(circle at 30% 2.5%,#ffffffc0 0 1px,transparent 1.7px),radial-gradient(circle at 70% 3%,#ffffffc0 0 1px,transparent 1.7px),radial-gradient(circle at 79% 7.5%,#fff 0 1.5px,transparent 2.2px),radial-gradient(circle at 88% 3.5%,#ffffff90 0 0.9px,transparent 1.6px),var(--card)}
+:root[data-skin="l"] .ticket .stub{background:radial-gradient(circle at 18% 10%,#fff 0 1.2px,transparent 1.9px),radial-gradient(circle at 32% 20%,#ffffffa0 0 0.8px,transparent 1.5px),radial-gradient(circle at 80% 88%,#ffffffc0 0 1.1px,transparent 1.8px),radial-gradient(circle at 66% 94%,#ffffff90 0 0.8px,transparent 1.5px),linear-gradient(160deg,#0b2a8a,#06123d)}
 :root[data-skin="l"] .tabs{background:#0c1a4de6;backdrop-filter:blur(12px);border-color:#1d2c66}
 :root[data-skin="l"] .tabs a{color:#8f9cc0}
 :root[data-skin="l"] .tabs a.on{color:#fff;background:#1d3fb8}
