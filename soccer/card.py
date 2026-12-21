@@ -914,10 +914,12 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
     if crest is not None:
         em = Image.open(io.BytesIO(emblem.png(crest, 512))).convert("RGBA")
         em = em.crop(em.getbbox() or (0, 0, 512, 512))
-        em.thumbnail((250, 400 - M - (M + th + 18)), Image.LANCZOS)
-        ex, ey = 800 - M - em.width, 400 - M - em.height
+        nf = _fit(d, team, "BlackHanSans-Regular.ttf", 26, 250)
+        em.thumbnail((240, 400 - M - (M + th + 14) - 36), Image.LANCZOS)
+        ex, ey = 800 - M - em.width, 400 - M - 36 - em.height
         img.paste(em, (ex, ey), em)
         cx = ex + em.width / 2
+        d.text((cx, 400 - M - 12), team, font=nf, anchor="mm", fill=p.badge_text)
     else:
         cx = 800 - M - 120
         d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
@@ -931,7 +933,7 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
         d.rounded_rectangle((40, 34, 40 + lw + 32, 80), radius=10, fill=URGENT_RED, outline="#ffffff", width=3)
         d.text((56, 57), label, font=uf, fill="#ffffff", anchor="lm")
     else:
-        d.text((44, 44), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 28, 380), fill=p.accent)
+        d.text((44, 44), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 26), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
     _shear_text(img, (40, 98), when, _fit(d, when, "BlackHanSans-Regular.ttf", 64, 420), p.text, shadow="#00000055")
