@@ -536,7 +536,7 @@ def render(m, team, n, today=None, *, notice=False, palette=None, crest=None):
     return buf.getvalue()
 
 
-def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
+def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None, stroke=0, stroke_fill=None):
     """기울인 굵은 글씨 (중계 그래픽 느낌). xy는 왼쪽 위."""
     d0 = ImageDraw.Draw(img)
     l, t, r, b = d0.textbbox((0, 0), text, font=font)
@@ -545,7 +545,7 @@ def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
     ld = ImageDraw.Draw(layer)
     if shadow:
         ld.text((8 - l + h0 + 5, 8 - t + 5), text, font=font, fill=shadow)
-    ld.text((8 - l + h0, 8 - t), text, font=font, fill=fill)
+    ld.text((8 - l + h0, 8 - t), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
     layer = layer.transform(layer.size, Image.AFFINE, (1, shear, 0, 0, 1, 0), Image.BICUBIC)
     img.paste(layer, (int(xy[0]) - 8, int(xy[1]) - 8), layer)
     return w - 16
@@ -908,9 +908,10 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
     dd = (m.date_time.date() - (today or datetime.now().date())).days
     tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
     cx = 668
-    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 104, 250)
-    d.text((cx, 96), tag, font=tf, anchor="mm", fill=URGENT_RED if urgent else p.badge_text,
-           stroke_width=4 if urgent else 0, stroke_fill="#ffffff")
+    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 104, 230)
+    l, t, r, b = d.textbbox((0, 0), tag, font=tf)
+    _shear_text(img, (cx - (r - l + (b - t) * .2) / 2, 96 - (b - t) / 2 - 6), tag, tf, URGENT_RED if urgent else p.badge_text,
+                shadow="#00000033", stroke=4 if urgent else 0, stroke_fill="#ffffff")
     if crest is not None:
         emblem.draw(img, cx, 262, 190, crest)
     else:
@@ -925,8 +926,8 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
         d.text((44, 44), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 28, 380), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
-    d.text((42, 98), when, font=_fit(d, when, "BlackHanSans-Regular.ttf", 64, 430), fill=p.text)
-    d.text((44, 182), m.place, font=_fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 390), fill=p.accent)
+    _shear_text(img, (40, 98), when, _fit(d, when, "BlackHanSans-Regular.ttf", 64, 420), p.text, shadow="#00000055")
+    _shear_text(img, (42, 182), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 380), p.accent)
     if m.opponent:
         d.text((44, 240), f"vs {m.opponent}", font=_fit(d, f"vs {m.opponent}", "NanumGothic-Bold.ttf", 28, 400), fill=p.sub)
     need = m.max_attend - n
