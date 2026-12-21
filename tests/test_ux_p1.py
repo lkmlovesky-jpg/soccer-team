@@ -227,3 +227,15 @@ def test_squad_back_arrow_returns_to_match(app):
         mid = Match.query.order_by(Match.id.desc()).first().id
     html = _client(app, 1).get(f"/m/{mid}/quarters").get_data(as_text=True)
     assert f'href="/m/{mid}" class="back" aria-label="경기 정보로"' in html
+
+
+def test_guest_recruitment_sheet_prefills_shortfall(app):
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=3), place="구장", max_attend=16))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+    html = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
+    assert 'id="guest-recruitment"' in html
+    assert 'name="count" value="' in html and "명 부족" in html
+    assert 'class="gr-bar"' in html and "전체 복사" in html

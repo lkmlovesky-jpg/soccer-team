@@ -875,3 +875,36 @@ a.card.lineup-link[hidden]{display:none}
 .op-row b{flex:none;font-size:15px}
 .op-row span{flex:1;min-width:0;text-align:right;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op-row::after{content:"›";color:var(--mute);font-size:22px;line-height:1}
+.gr-sheet{max-height:92svh;overflow:auto;padding-bottom:0}
+.gr h2{font-size:21px}
+.gr-match{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--g) 12%,var(--card));border-radius:14px;padding:10px 12px;margin:8px 0 16px}
+.gr-match b{font-size:15px}.gr-match small{display:block;color:var(--mute);font-size:13px}
+.gr-need{margin-left:auto;background:#c62828;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.gr-f{border:0;padding:0;margin:0 0 16px;min-width:0}
+.gr-f>p,.gr-f>legend{font-weight:800;font-size:15px;margin:0 0 8px;padding:0;display:flex;justify-content:space-between;gap:8px;width:100%}
+.gr-f>p span{font-weight:500;color:var(--mute);font-size:13px}
+.gr-step{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gr-step button{border:0;background:none;font-size:26px;min-height:48px;color:var(--g);cursor:pointer}
+.gr-step output{text-align:center;font:20px "Black Han Sans",sans-serif;border-inline:1px solid var(--line);padding:10px 0}
+.gr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.gr-chips input{position:absolute;opacity:0;width:0;height:0}
+.gr-chips span{display:block;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.gr-chips input:checked+span{background:var(--g);border-color:var(--g);color:#fff}
+.gr-chips input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.gr-in{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink)}
+.gr-chips+.gr-in{margin-top:8px}
+.gr-note summary{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px;list-style:none;cursor:pointer}
+.gr-note summary::-webkit-details-marker{display:none}
+.gr-note summary span{flex:1;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gr-note summary i{font-style:normal;font-weight:700;font-size:14px}
+.gr-note[open] summary span,.gr-note[open] summary i{display:none}
+.gr-note textarea{margin-top:8px;resize:vertical}
+.gr-prev{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.gr-prev .t{background:color-mix(in srgb,var(--ink) 5%,var(--card));padding:12px;font-weight:800;font-size:15px;border-bottom:1px solid var(--line)}
+.gr-prev .bd{padding:12px;font-size:14px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+.gr-status:empty{display:none}
+.gr-bar{position:sticky;bottom:0;background:var(--card);margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto;gap:8px}
+.gr-bar .btn{min-height:52px;font-size:16px;margin:0}
+.gr-sm{border:1px solid var(--line);border-radius:12px;padding:0 14px;display:grid;place-items:center;font:inherit;font-weight:700;font-size:14px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
+.gr-prev .bd{line-height:1.5}
+[data-end-chips] span{padding:9px 11px}
