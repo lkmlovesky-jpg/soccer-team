@@ -74,7 +74,7 @@ def _opponents(team_id):
 
 def _h2h(m):
     """m 이전에 같은 상대와 치른 종료 경기의 승/무/패."""
-    if not m.opponent:
+    if not m.opponent or m.is_scrim:
         return None
     r = {"w": 0, "d": 0, "l": 0}
     past = Match.query.filter(Match.team_id == m.team_id, Match.id != m.id, Match.status == "done",
@@ -901,7 +901,9 @@ def _season(team_id):
     return sorted(rows, key=lambda r: (-r["g"], -r["a"], -r["mvp"], -r["apps"]))
 
 
-def _result(ours, theirs):
+def _result(ours, theirs, match=None):
+    if match is not None and match.is_scrim:
+        return "자체경기"
     return "승리" if ours > theirs else "무승부" if ours == theirs else "패배"
 
 
@@ -926,7 +928,7 @@ def _opponent_records(team_id):
     grouped = {}
     for match in matches:
         key = _opponent_key(match.opponent)
-        if key:
+        if key and not match.is_scrim:
             profile = profiles.get(key)
             name = profile.name if profile else match.opponent.strip()
             _, rows = grouped.setdefault(_opponent_key(name), (dict(name=name, notes=profile.notes if profile else ""), []))
@@ -939,7 +941,9 @@ def _standings(matches, scores):
     totals = dict(wins=0, draws=0, losses=0, ours=0, theirs=0, rows=[])
     for match in matches:
         ours, theirs = scores.get(match.id, (0, 0))
-        totals["rows"].append(dict(match=match, ours=ours, theirs=theirs, result=_result(ours, theirs)))
+        totals["rows"].append(dict(match=match, ours=ours, theirs=theirs, result=_result(ours, theirs, match)))
+        if match.is_scrim:  # 자체경기는 승무패·득실에서 뺌
+            continue
         totals["ours"] += ours
         totals["theirs"] += theirs
         totals["wins" if ours > theirs else "draws" if ours == theirs else "losses"] += 1
@@ -1154,7 +1158,7 @@ def records():
         (today_rows if today_pending else rows).append(dict(
             match=m, ours=ours, theirs=theirs, scorers=scorers.get(m.id, []),
             moms=[names[pid] for pid, _ in moms.get(m.id, []) if pid in names],
-            result=_result(ours, theirs) if m.status == "done" else None,
+            result=_result(ours, theirs, m) if m.status == "done" else None,
             pending_label="경기 전" if m.date_time > now else "결과 미확정"))
     return render_template("records.html", rows=rows, today_rows=today_rows, order=order, tab="record")
 
@@ -1214,7 +1218,7 @@ def record(mid):
                            add_quarter=live_quarter or max([g.quarter for g in goals if g.quarter in (1, 2, 3, 4)] or [1]),
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
-                           my_vote=my_vote, result=_result(ours, len(goals) - ours) if m.status == "done" else None,
+                           my_vote=my_vote, result=_result(ours, len(goals) - ours, m) if m.status == "done" else None,
                            tab=_match_tab(m) or "match", mvp_open=m.mvp_open(), historical_roster=participants, positions=POSITIONS,
                            can_vote=g.me.id in attending_ids, mvp_voting_complete=mvp_voting_complete,
                            winners=winners, mvp_preview=mvp_preview, mvp_version=mvp_version,

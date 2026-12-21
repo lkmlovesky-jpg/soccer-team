@@ -5,6 +5,7 @@
     <input id="{{ field_id }}" name="opponent" value="{{ value or '' }}" placeholder="상대팀 직접 입력" maxlength="40" autocomplete="off">
     {% if opponents %}<button type="button" class="btn ghost sm" data-open="{{ field_id }}-picker">이전 팀 보기</button>{% endif %}
   </div>
+  <button type="button" class="scrim-chip" data-scrim-fill="{{ field_id }}">⚽ 자체경기 <small>우리끼리 팀 나눠서</small></button>
   {% if opponents %}
   <div class="opponent-options" data-opponent-suggestions aria-label="추천 상대팀" hidden></div>
   <dialog class="sheet opponent-picker" id="{{ field_id }}-picker" aria-labelledby="{{ field_id }}-picker-title">

@@ -167,7 +167,14 @@ class OpponentProfile(db.Model):
     notes = db.Column(db.Text, nullable=False, default="")
 
 
+SCRIM = "자체경기"
+
+
 class Match(db.Model):
+    @property
+    def is_scrim(self):
+        return (self.opponent or "").strip() == SCRIM
+
     id = db.Column(db.Integer, primary_key=True)
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
     date_time = db.Column(db.DateTime, nullable=False)

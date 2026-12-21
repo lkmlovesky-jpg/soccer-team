@@ -46,7 +46,7 @@
 <section class="card hero record-hero">
   <div class="row between">
     <p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}{{ '오늘 경기' if rday == 0 else '지난 경기' }}</p>
-    {% if result %}<em class="dd result-badge {{ 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</em>
+    {% if result %}<em class="dd result-badge {{ 'scrim' if result == '자체경기' else 'won' if ours > theirs else 'lost' if ours < theirs else '' }}">{{ result }}</em>
     {% elif m.status != 'done' and rday == 0 and m.date_time <= now_kst %}<em class="dd record-live">● LIVE</em>{% elif m.status != 'done' %}<em class="dd">기록 전</em>{% endif %}
   </div>
   <h1 class="sr-only">경기 결과</h1>
@@ -54,7 +54,7 @@
   <div class="hero-score">
     <div><strong>{{ ours }}</strong><span>{{ team.name }}</span></div>
     <span class="hero-score-sep" aria-hidden="true">:</span>
-    <div><strong>{{ theirs }}</strong><span>{% if m.opponent %}<i class="vs-mini" aria-hidden="true">VS</i><a href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }}</a>{% else %}상대팀{% endif %}</span></div>
+    <div><strong>{{ theirs }}</strong><span>{% if m.is_scrim %}상대 팀{% elif m.opponent %}<i class="vs-mini" aria-hidden="true">VS</i><a href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }}</a>{% else %}상대팀{% endif %}</span></div>
   </div>
   {% else %}
   <p class="hero-pending">{{ team.name }} <i class="vs-mini" aria-hidden="true">VS</i> {{ opponent_label }}</p>
