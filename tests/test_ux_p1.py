@@ -166,3 +166,29 @@ def test_vote_share_turns_urgent_two_days_before(app):
         mid = Match.query.order_by(Match.id.desc()).first().id
     page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
     assert "[투표 마감 임박]" in page and "&amp;u=1" in page
+
+
+def test_match_page_simple_attendance_and_my_vote(app):
+    from soccer.models import Attendance
+    with app.app_context():
+        team = Team.query.first()
+        db.session.add(Match(team_id=team.id, date_time=match_now() + timedelta(days=5), place="구장", address="인천"))
+        db.session.commit()
+        mid = Match.query.order_by(Match.id.desc()).first().id
+        db.session.add_all([Attendance(match_id=mid, member_id=1, vote="attend"),
+                            Attendance(match_id=mid, member_id=2, vote="absent")])
+        db.session.commit()
+    page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
+    assert "포메이션" not in page and "나: " not in page and "팀 투표 내역" not in page
+    assert '<details class="card att-fold" id="match-attendance">' in page and "명단 보기" in page
+    assert "votebar done is-out" in page and "<b>불참</b>" in page
+    assert 'href="#venue"' in page and 'id="venue"' in page and "이 구장 전적 ›" in page
+    page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
+    assert "votebar done is-in" in page and "<b>참석</b>" in page
+
+
+def test_team_and_dues_lists_are_simple(app):
+    page = _client(app, 1).get("/team").get_data(as_text=True)
+    assert 'class="role r-member"' not in page.split('<ul class="roster">')[1]
+    page = _client(app, 1).get("/team/dues").get_data(as_text=True)
+    assert '최근 사용 내역' not in page and '납부 표시">납부</button>' in page

@@ -1304,3 +1304,13 @@
     resultShare.showModal();
   }
 }
+{
+  // 경기장·상대팀 전적: 입력하는 대로 바로 거르기 (엔터는 서버 검색)
+  document.querySelectorAll("[data-live-filter]").forEach(inp => {
+    const cards = [...document.querySelectorAll("a.card.lineup-link")];
+    inp.addEventListener("input", () => {
+      const q = inp.value.trim().toLowerCase();
+      cards.forEach(c => { c.hidden = !!q && !c.textContent.toLowerCase().includes(q); });
+    });
+  });
+}

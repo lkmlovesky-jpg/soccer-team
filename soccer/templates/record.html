@@ -299,7 +299,7 @@
 
 {% if m.status == 'done' and not m.wrapped and g.me.can('lineup') %}<section class="card wrap-match">
   <h2>경기 마무리</h2>
-  <p class="muted small">결과 공유와 MOM 투표까지 끝났으면 눌러 주세요. 경기 탭은 다음 경기로 넘어가고, 이 경기는 기록 탭에 남아요.{% if mvp_open %} 열려 있는 MOM 투표도 함께 마감돼요.{% endif %}</p>
+  <p class="muted small">공유와 MOM이 끝나면 눌러 주세요.{% if mvp_open %} 열린 MOM 투표도 마감돼요.{% endif %}</p>
   <form method="post" action="{{ url_for('views.wrap_match', mid=m.id) }}"><button class="btn">경기 마무리 · 기록으로 보내기</button></form>
 </section>{% endif %}
 {% endif %}{% if added_goal %}<form class="undo-toast" method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=added_goal.id) }}" data-undo-toast role="status">

@@ -27,7 +27,7 @@
 <section class="card hero {{ 'wx' if w }}">
   <div class="row between"><p class="label hero-crest">{{ emblem(team, 40, team.name ~ ' 엠블럼') }}{{ '오늘 경기' if dday == 0 else '지난 경기' if dday < 0 else '이번 경기' }}</p><em class="dd {{ 'match-cancelled' if m.cancelled }}">{{ '경기 취소' if m.cancelled else '경기 종료' if m.status == 'done' else 'D-DAY' if dday == 0 else ('D-%d'|format(dday) if dday > 0 else '결과 입력 전') }}</em></div>
   <h1>{{ m.date_time|kday }}<br>{{ m.date_time|ktime }}</h1>
-  <h2 class="place"><a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a></h2>
+  <h2 class="place">{% if m.address or m.lat %}<a class="match-detail-link" href="#venue">{{ m.place }}</a>{% else %}<a class="match-detail-link" href="{{ url_for('views.venue_detail', mid=m.id) }}">{{ m.place }} <span aria-hidden="true">›</span></a>{% endif %}</h2>
   {% if m.opponent %}
   <div class="matchup">
     <div class="matchup-sticker">
@@ -44,9 +44,8 @@
   {% elif dday > 15 %}<p class="htip">날씨는 경기 16일 전부터 보여요</p>
   {% elif dday >= 0 and m.lat is none and admin %}<p class="htip">구장 위치가 없어 날씨를 못 불러와요. 수정에서 구장을 검색해 골라 주세요</p>
   {% elif dday >= 0 %}<p class="htip">날씨 정보를 잠시 못 불러왔어요. 잠시 뒤 새로고침해 주세요{% if admin and werr %} ({{ werr }}){% endif %}</p>{% endif %}
-  <p class="muted small">포메이션 {{ m.formation }}</p>
   {% if g.me.can('schedule') %}<button type="button" class="hedit" data-open="editm">수정</button>{% endif %}
-  <p class="hstat">{% if m.cancelled %}취소된 경기예요. 참석 투표가 닫혔어요.{% else %}참석 <b>{{ n }}</b>/{{ m.max_attend }} · {% if mine %}나: <b>{{ '참석' if mine_attending else '불참' }}</b>{% if leave_label %} <span class="match-leave-badge">{{ leave_label }}</span>{% endif %}{% else %}아직 투표 안 했어요{% endif %}{% endif %}</p>
+  {% if m.cancelled %}<p class="hstat">취소된 경기예요. 참석 투표가 닫혔어요.</p>{% endif %}
 </section>
 
 {% if admin and attendance_open %}
@@ -86,9 +85,9 @@
 {% endif %}
 
 {% if m.address or m.lat %}
-<section class="card addr">
+<section class="card addr" id="venue">
   <div class="arow"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>
-    <div class="grow"><b>{{ m.place }}</b>{% if m.address %}<p class="muted small">{{ m.address }}</p>{% endif %}</div>
+    <div class="grow"><b>{{ m.place }}</b>{% if m.address %}<p class="muted small">{{ m.address }}</p>{% endif %}<a class="venue-rec-link small" href="{{ url_for('views.venue_detail', mid=m.id) }}">이 구장 전적 ›</a></div>
     {% if m.address %}<button type="button" class="icob copy" data-copy="{{ m.address }}" aria-label="주소 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>{% endif %}</div>
   {% if m.lat %}
   <div class="kmap" id="kmap" data-lat="{{ m.lat }}" data-lon="{{ m.lon }}" data-name="{{ m.place }}">
@@ -108,13 +107,14 @@
 {% if m.lineup_published and not g.me.can('lineup') %}
 <a class="card lineup-link" href="{{ url_for('views.quarters', mid=m.id) }}"><b>라인업이 나왔어요</b><span class="muted small">내 출전 쿼터와 포지션 보기 ›</span></a>
 {% endif %}
-<section class="card" id="match-attendance">
+<details class="card att-fold" id="match-attendance">
   {% set target_attendance = team.target_attendance %}
-  <div class="row between"><h2>참석 {{ n }}<small class="muted">/{{ m.max_attend }}</small></h2>
-    {% if attendance_open %}<span class="muted small">목표 {{ target_attendance }}명 · {{ (target_attendance - n) ~ '명 부족' if n < target_attendance else '달성' }}</span>{% endif %}
-  </div>
+  <summary>
+    <div class="att-top"><h2 class="att-num">참석 {{ n }}<small>/{{ m.max_attend }}</small></h2><span class="att-more">{{ '명단 보기' if att else '아직 없음' }} <i aria-hidden="true">▾</i></span></div>
+    <div class="att-bar {{ 'low' if n < target_attendance }}"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%"></i>{% if target_attendance < m.max_attend %}<s style="left:{{ target_attendance / m.max_attend * 100 }}%"></s>{% endif %}</div>
+    <div class="att-sub"><span>목표 {{ target_attendance }}명{% if absent %} · 불참 {{ absent|length }}명{% endif %}</span>{% if attendance_open %}<b class="{{ 'need' if n < target_attendance else 'ok' }}">{{ (target_attendance - n) ~ '명 더 필요해요' if n < target_attendance else '목표 달성!' }}</b>{% endif %}</div>
+  </summary>
   {% if admin and attendance_open %}
-  <div class="meter"><i style="width:{{ [n / m.max_attend * 100, 100]|min }}%" class="{{ 'low' if n < target_attendance }}"></i>{% if target_attendance <= m.max_attend %}<s style="left:{{ target_attendance / m.max_attend * 100 }}%"></s>{% endif %}</div>
   {% if n < MIN_N %}
   <p class="muted small">참석한 선수로 스쿼드를 배정하고, 부족한 자리는 비워 둬요.</p>
   {% elif att|selectattr('note', 'equalto', 'late')|first %}
@@ -174,7 +174,7 @@
       <button class="btn sm">추가</button>
     </form></details>
   {% endif %}
-</section>
+</details>
 
 {% if admin and attendance_open %}
 <details class="card more match-operator-tools">
@@ -198,13 +198,12 @@
 {% if admin %}
 {% with edit_id="editm" %}{% include "_edit_match.html" %}{% endwith %}
 {% endif %}
-{% if poll_history %}<a class="poll-history" href="{{ url_for('polls.index') }}">팀 투표 내역 ›</a>{% endif %}
 {% if not m.cancelled %}
 <div class="vote-dock">
-{% if attendance_open %}<div class="votebar {{ 'done' if mine else 'ask' }}">
+{% if attendance_open %}<div class="votebar {{ 'done' if mine else 'ask' }}{{ (' is-in' if mine_attending else ' is-out') if mine }}">
   {% set can_set_leave = mine_attending %}
   {% if mine %}<div class="vdone {{ mine.vote }}">
-    <span>{{ '✓ 참석' if mine.vote == 'attend' else '✕ 불참' }}</span>
+    <span class="my-vote"><i aria-hidden="true">{{ '✓' if mine_attending else '✕' }}</i><span><small>내 투표</small><b>{{ '참석' if mine_attending else '불참' }}</b></span></span>
     <div class="vote-result-actions">
       {% if can_set_leave %}<button type="button" data-leave-toggle aria-controls="attendance-leave" aria-expanded="false">{{ leave_label or '조퇴 설정' }}</button>{% endif %}
       <button type="button" onclick="this.closest('.votebar').classList.remove('done'); this.closest('.votebar').querySelector('.vote button:not(:disabled)').focus()">투표 변경</button>

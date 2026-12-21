@@ -82,9 +82,9 @@
 {% endfor %}
 </div>
 {% if admin %}
-<form method="post" action="{{ url_for('views.clear_quarters', mid=m.id) }}"
+<form class="reset-form" method="post" action="{{ url_for('views.clear_quarters', mid=m.id) }}"
   onsubmit="return confirm('1~4쿼터 배정과 자리 고정을 모두 초기화할까요? 참석과 경기 기록은 유지돼요.')">
-  <button class="btn ghost danger">스쿼드 배정 초기화</button>
+  <button class="reset-link">스쿼드 배정 초기화</button>
 </form>
 {% endif %}
 {% elif admin %}
