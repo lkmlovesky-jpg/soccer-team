@@ -203,6 +203,7 @@
 :root[data-skin="i"] .top{background:#ffffff10;backdrop-filter:blur(12px);border-bottom:1px solid #ffffff20}
 :root[data-skin="i"] .screen-switch .is-operator{background:#ffffff1f;color:#fff;border-color:#ffffff40}
 :root[data-skin="i"] .card{border-radius:22px}
+:root[data-skin="i"] .sheet, :root[data-skin="i"] #newm, :root[data-skin="i"] .gr-bar{background:#2a2160}
 :root[data-skin="i"] .btn{background:linear-gradient(100deg,#7c5cff,#1fb5c9);color:#fff;border-radius:14px}
 :root[data-skin="i"] .btn.kakao{background:var(--kk);color:#191600}
 :root[data-skin="i"] .btn.ghost{background:transparent;color:#fff;border-color:#ffffff66}

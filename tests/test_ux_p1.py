@@ -67,7 +67,8 @@ def test_record_entry_live_bar_and_undo(app):
         db.session.commit()
         mid = live.id
     page = owner.get(f"/m/{mid}/record").get_data(as_text=True)
-    assert 'id="live-score"' in page and 'aria-selected="true" tabindex="0"\n    data-q="2"' in page  # 35분 → 2쿼터
+    assert 'id="live-score"' in page and "2Q · 지금" in page  # 35분 → 2쿼터
+    assert 'data-open="record-event-2" data-live-add' in page and 'class="card timeline"' in page
     r = owner.post(f"/m/{mid}/goal", data={"kind": "conceded", "quarter": 2})
     assert f"added=" in r.headers["Location"]
     page = owner.get(r.headers["Location"]).get_data(as_text=True)
@@ -239,3 +240,9 @@ def test_guest_recruitment_sheet_prefills_shortfall(app):
     assert 'id="guest-recruitment"' in html
     assert 'name="count" value="' in html and "명 부족" in html
     assert 'class="gr-bar"' in html and "전체 복사" in html
+
+
+def test_sheets_follow_theme_card_color():
+    import pathlib
+    css = pathlib.Path("soccer/static/app.css").read_text()
+    assert ".sheet{border:0;" in css and "background:var(--card);color:var(--ink)}" in css

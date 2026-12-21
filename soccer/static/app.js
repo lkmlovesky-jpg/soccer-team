@@ -722,31 +722,39 @@
   } else q1.forEach(x => x.onchange = cnt);
   // 기록 폼: 종류별 입력칸
   $$(".gform").forEach(f => {
-    const kind = () => $("input[name=kind]:checked", f).value;
+    const kind = $("input[name=kind]", f);
+    const step1 = $(".gs-1", f), step2 = $(".gs-2", f);
+    const own = $("[data-gs-own]", f);
+    const title = $("[data-gs-title]", f), sub = $("[data-gs-sub]", f);
     const scorer = () => $("input[name=scorer_id]:checked", f);
-    const sync = () => {
-      const k = kind(), s = scorer();
-      $(".f-scorer", f).hidden = k === "conceded";
-      $(".f-assist", f).hidden = k !== "goal" || !s;
-      const submit = $(".gsubmit", f);
-      if (submit) { submit.hidden = k !== "conceded"; submit.textContent = "실점 추가"; }
-      // 득점자는 자기 골에 도움을 줄 수 없음
-      $$("input[name=assist_id]", f).forEach(r => {
-        r.disabled = !!s && r.value !== "" && r.value !== "guest" && r.value === s.value;
-        if (r.disabled) r.checked = false;
-      });
+    const showStep = n => { step1.hidden = n !== 1; step2.hidden = n !== 2; };
+    const reset = () => {
+      showStep(1);
+      $$("input[type=radio]", f).forEach(r => r.checked = false);
+      kind.value = "goal"; own.setAttribute("aria-pressed", "false");
+      title.textContent = "⚽ 누가 넣었어요?"; sub.textContent = "누르면 바로 도움 고르기로 넘어가요";
     };
-    $$("input[name=kind]", f).forEach(r => r.onchange = sync);
-    // 득점 → 득점자 → 도움 순서로 2번 누르면 저장 (자책골은 선수 1번)
+    own.onclick = () => {
+      const on = kind.value !== "own_goal";
+      kind.value = on ? "own_goal" : "goal";
+      own.setAttribute("aria-pressed", String(on));
+      title.textContent = on ? "누가 자책했어요?" : "⚽ 누가 넣었어요?";
+      sub.textContent = on ? "누르면 바로 저장돼요 (상대 +1)" : "누르면 바로 도움 고르기로 넘어가요";
+    };
     $$("input[name=scorer_id]", f).forEach(r => r.addEventListener("change", () => {
-      sync();
-      if (kind() === "own_goal") f.requestSubmit();
-      else $(".f-assist", f).scrollIntoView({block: "nearest", behavior: "smooth"});
+      if (kind.value === "own_goal") { f.requestSubmit(); return; }
+      const name = r.closest("label").textContent.replace(/^\s*(GK|DF|MF|FW)/, "").trim();
+      $("[data-gs-chip]", f).textContent = "⚽ " + name + " · " + $("input[name=quarter]", f).value + "Q";
+      // 득점자는 자기 골에 도움을 줄 수 없음
+      $$("input[name=assist_id]", f).forEach(x => {
+        x.closest("label").hidden = r.value !== "guest" && x.value === r.value;
+        x.checked = false;
+      });
+      showStep(2);
     }));
-    $$("input[name=assist_id]", f).forEach(r => r.addEventListener("change", () => {
-      if (kind() === "goal" && scorer()) f.requestSubmit();
-    }));
-    sync();
+    $("[data-gs-back]", f).onclick = () => { const c = scorer(); if (c) c.checked = false; showStep(1); };
+    $$("input[name=assist_id]", f).forEach(r => r.addEventListener("change", () => { if (scorer()) f.requestSubmit(); }));
+    f.closest("dialog").addEventListener("close", reset);
   });
   // 기록 직후 되돌리기 안내: 잠깐 보여주고 사라짐
   const undoToast = $("[data-undo-toast]");
