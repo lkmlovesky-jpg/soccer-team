@@ -721,6 +721,16 @@
     sync();
   } else q1.forEach(x => x.onchange = cnt);
   // 기록 폼: 종류별 입력칸
+  // 경기 정보 안 라인업: 쿼터 칩 ↔ 좌우 밀기
+  $$(".lu").forEach(box => {
+    const track = $("[data-lu-track]", box);
+    if (!track) return;
+    const chips = $$("[data-lu-q]", box);
+    const mark = i => chips.forEach((c, k) => { c.classList.toggle("on", k === i); c.setAttribute("aria-selected", String(k === i)); });
+    chips.forEach((c, i) => c.onclick = () => { track.scrollTo({left: i * (track.clientWidth + 12), behavior: "smooth"}); mark(i); });
+    let t;
+    track.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => mark(Math.round(track.scrollLeft / (track.clientWidth + 12))), 60); });
+  });
   $$(".gform").forEach(f => {
     const kind = $("input[name=kind]", f);
     const step1 = $(".gs-1", f), step2 = $(".gs-2", f);

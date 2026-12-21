@@ -948,3 +948,33 @@ a.card.lineup-link[hidden]{display:none}
 .goal-sheet .gs-1 .qswitch{order:3;flex-basis:100%;margin-top:8px}
 .goal-sheet .gs-1 .qswitch button{flex:1;min-height:34px}
 .goal-sheet .pchips-label{color:var(--action)}
+
+.lu{padding:0;overflow:hidden}
+.lu>summary{display:block;padding:14px 16px;list-style:none;cursor:pointer}
+.lu>summary::-webkit-details-marker{display:none}
+.lu-top{display:flex;align-items:center;gap:8px}
+.lu-top h2{margin:0;font-size:17px}
+.lu-meta{color:var(--mute);font-size:13px;flex:1}
+.lu-pub{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;background:#15803d;color:#fff}
+.lu-pub.off{background:var(--line);color:var(--mute)}
+.lu-chev{font-size:13px;font-weight:800;color:var(--action);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.lu-chev i{font-style:normal;display:inline-block;transition:transform .2s}
+.lu[open] .lu-chev i{transform:rotate(180deg)}
+.lu-me{margin:8px 0 0;font-size:14px;font-weight:700}
+.lu-me b{display:inline-block;background:var(--y);color:#13201a;border-radius:6px;padding:1px 6px;font-size:12px}
+.lu-body{padding:0 12px 14px}
+.lu-q{display:flex;gap:4px;background:color-mix(in srgb,var(--ink) 6%,var(--card));border-radius:999px;padding:3px;margin-bottom:10px}
+.lu-q button{flex:1;min-height:34px;border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.lu-q button.on{background:var(--g);color:#fff}
+.lu-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:12px}
+.lu-track::-webkit-scrollbar{display:none}
+.lu-pane{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.lu .pitch{gap:8px;padding:10px 4px}
+.lu .pl{font-size:12px}
+.lu .pl .pos{min-width:30px;height:30px;border-radius:50%;border:2px solid #fff;font-size:10px}
+.lu .pl.me .pos{box-shadow:0 0 0 3px var(--y)}
+.lu-bench{font-size:13px;color:var(--mute);margin:8px 4px 0}
+.lu-admin{display:flex;align-items:center;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.lu-edit{flex:1;display:flex;justify-content:space-between;align-items:center;color:inherit;text-decoration:none;min-height:40px}
+.lu-edit span{color:var(--mute);font-size:13px}
+.lu-admin form{margin:0}

@@ -439,7 +439,12 @@ def match(mid):
             db.session.commit()
     w = weather.forecast(m.lat, m.lon, m.date_time) if 0 <= dday <= 15 else None
     poll_notices, poll_history = active_poll_notices(g.me)
-    return render_template("match.html", m=m, att=att, h2h=_h2h(m), opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
+    lu_rows = QuarterAssignment.query.filter_by(match_id=mid).all() if not m.cancelled else []
+    lu_by_q = {q: {r.position_slot: r for r in lu_rows if r.quarter == q} for q in range(1, 5)}
+    lu_names = {a.member_id: a.member for a in attendees}
+    lu_mine = [(q, r.position_slot) for q in range(1, 5) for r in lu_by_q[q].values() if r.member_id == g.me.id]
+    return render_template("match.html", m=m, att=att, h2h=_h2h(m),
+                           lu_rows=lu_rows, lu_by_q=lu_by_q, lu_names=lu_names, lu_mine=lu_mine, GROUP=GROUP, opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            poll_notices=poll_notices, poll_history=poll_history,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR,
                            venue_history=_venue_history(m.team_id) if g.me.can("schedule") and m.team_id == g.me.team_id else (),
@@ -844,6 +849,8 @@ def publish(mid):
     m = _my_match(mid)
     m.lineup_published = not m.lineup_published
     db.session.commit()
+    if request.form.get("next") == "match":
+        return redirect(url_for("views.match", mid=mid, _anchor="lineup"))
     return redirect(url_for("views.quarters", mid=mid))
 
 
