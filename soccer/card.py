@@ -464,7 +464,8 @@ def share_version(match, team_name, notice=False):
     team = db.session.get(Team, match.team_id)
     fields = (match.date_time.isoformat(), match.place, match.address,
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
-              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None))
+              team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None),
+              "vote-card-clean")
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -536,7 +537,7 @@ def render(m, team, n, today=None, *, notice=False, palette=None, crest=None):
     return buf.getvalue()
 
 
-def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
+def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None, stroke=0, stroke_fill=None):
     """기울인 굵은 글씨 (중계 그래픽 느낌). xy는 왼쪽 위."""
     d0 = ImageDraw.Draw(img)
     l, t, r, b = d0.textbbox((0, 0), text, font=font)
@@ -545,7 +546,7 @@ def _shear_text(img, xy, text, font, fill, shear=.2, shadow=None):
     ld = ImageDraw.Draw(layer)
     if shadow:
         ld.text((8 - l + h0 + 5, 8 - t + 5), text, font=font, fill=shadow)
-    ld.text((8 - l + h0, 8 - t), text, font=font, fill=fill)
+    ld.text((8 - l + h0, 8 - t), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
     layer = layer.transform(layer.size, Image.AFFINE, (1, shear, 0, 0, 1, 0), Image.BICUBIC)
     img.paste(layer, (int(xy[0]) - 8, int(xy[1]) - 8), layer)
     return w - 16
@@ -570,10 +571,10 @@ def _big_stars(img, spots, fill):
     img.paste(layer, (0, 0), layer)
 
 
-def _ribbon(img, cx, cy, text, p):
+def _ribbon(img, cx, cy, text, p, w=232):
     """엠블럼 아래 팀 이름 리본 (양끝 제비꼬리)."""
     d = ImageDraw.Draw(img, "RGBA")
-    w, h = 232, 42
+    h = 42
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
     tail = p.bg + "cc"
     d.polygon([(x0 - 26, y0 + 8), (x0 + 6, y0 + 8), (x0 + 6, y1 + 8), (x0 - 26, y1 + 8), (x0 - 14, (y0 + y1) / 2 + 8)], fill=tail)
@@ -882,6 +883,71 @@ def render_mvp_roster(roster, variant, *, height=None):
         y += _roster_group_height(names)
     if not roster:
         d.text((40, 120), "등록된 참가 선수 없음", font=label, anchor="lt", fill=theme.muted)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def render_clean(m, team, n, today=None, *, palette=None, crest=None):
+    """투표 링크 카드 (정리판): 무늬 없이 D-day·날짜·구장·인원만 크게. D-2부터는 마감 임박 표시."""
+    p = palette or THEME_MATCH[""]
+    urgent = vote_urgent(m, today)
+    img = Image.new("RGB", (800, 400), p.bg)
+    d = ImageDraw.Draw(img, "RGBA")
+    for x in range(-400, 800, 26):  # 속도선
+        d.line([(x, 400), (x + 230, 0)], fill=p.stripe, width=10)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(110, 330, 120, .2), (330, 60, 90, -.3), (250, 260, 60, .5), (20, 90, 70, .1)], (255, 255, 255, 30))
+    d.polygon([(540, 0), (800, 0), (800, 400), (400, 400)], fill=p.accent)
+    if p.deco[:1] == ("bigstars",):
+        _big_stars(img, [(800, 40, 110, .15), (520, 390, 80, -.2)], (10, 31, 110, 30))
+    d.polygon([(500, 0), (528, 0), (388, 400), (360, 400)], fill=p.accent + "88")
+    if p.deco[:1] == ("stripes",):
+        d.polygon([(418, 400), (440, 400), (562, 0), (540, 0)], fill=p.deco[1])
+    if urgent:
+        _hazard(d, 0, 14)
+    dd = (m.date_time.date() - (today or datetime.now().date())).days
+    tag = "취소" if m.cancelled else "D-DAY" if dd == 0 else f"D-{dd}" if dd > 0 else "종료"
+    M = 44  # 왼쪽 글자와 같은 바깥 여백
+    tf = _fit(d, tag, "BlackHanSans-Regular.ttf", 96, 230)
+    l, t, r, b = d.textbbox((0, 0), tag, font=tf)
+    th = b - t
+    if crest is not None:
+        em = Image.open(io.BytesIO(emblem.png(crest, 512))).convert("RGBA")
+        em = em.crop(em.getbbox() or (0, 0, 512, 512))
+        rw = 196  # 리본(꼬리 포함 rw+52)의 오른쪽 끝을 바깥 여백에 맞춤
+        cx = 800 - M - (rw / 2 + 26)
+        ry = 400 - M - 21
+        em.thumbnail((240, ry + 6 - (M + th + 14)), Image.LANCZOS)
+        img.paste(em, (round(cx - em.width / 2), ry + 6 - em.height), em)
+        _ribbon(img, cx, ry, team, p, w=rw)
+    else:
+        cx = 800 - M - 120
+        d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
+    tw = r - l + th * .2
+    _shear_text(img, (min(cx - tw / 2, 800 - M - tw), M - t * 0 - 4), tag, tf, URGENT_RED if urgent else p.badge_text,
+                shadow="#00000033", stroke=4 if urgent else 0, stroke_fill="#ffffff")
+    if urgent:
+        uf = _f("BlackHanSans-Regular.ttf", 30)
+        label = "투표 마감 임박"
+        lw = d.textlength(label, font=uf)
+        d.rounded_rectangle((40, 34, 40 + lw + 32, 80), radius=10, fill=URGENT_RED, outline="#ffffff", width=3)
+        d.text((56, 57), label, font=uf, fill="#ffffff", anchor="lm")
+    else:
+        d.text((44, 44), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 26), fill=p.accent)
+    dt = m.date_time
+    when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
+    _shear_text(img, (40, 98), when, _fit(d, when, "BlackHanSans-Regular.ttf", 64, 420), p.text, shadow="#00000055")
+    _shear_text(img, (42, 182), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 380), p.accent)
+    if m.opponent:
+        d.text((44, 240), f"vs {m.opponent}", font=_fit(d, f"vs {m.opponent}", "NanumGothic-Bold.ttf", 28, 400), fill=p.sub)
+    need = m.max_attend - n
+    count = f"{need}명 더 필요해요!" if urgent and need > 0 else f"참석 {n} / {m.max_attend}명"
+    d.text((44, 296), count, font=_fit(d, count, "BlackHanSans-Regular.ttf", 40, 320), fill=p.text)
+    d.rounded_rectangle((44, 352, 350, 366), radius=7, fill="#ffffff2e" if p.bg != "#ffffff" else "#0000001a")
+    if n:
+        d.rounded_rectangle((44, 352, 44 + max(14, int(306 * min(1, n / max(1, m.max_attend)))), 366), radius=7,
+                            fill=URGENT_RED if urgent and need > 0 else p.accent)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
