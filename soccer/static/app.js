@@ -883,7 +883,22 @@
     if (!on && b.classList.contains("locked")) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); }
   };
   const sync = () => lock(!!$("dialog[open]"));
-  $$("dialog").forEach(d => new MutationObserver(sync).observe(d, {attributes: true, attributeFilter: ["open"]}));
+  // 폰 뒤로가기: 팝업이 열려 있으면 다른 화면으로 가지 말고 팝업만 닫기
+  let skipPop = false;
+  const sheetHistory = () => {
+    const open = !!$("dialog[open]"), mark = history.state && history.state.sheet;
+    if (open && !mark) history.pushState({ sheet: 1 }, "");
+    if (!open && mark) setTimeout(() => {
+      if (!$("dialog[open]") && history.state && history.state.sheet) { skipPop = true; history.back(); }
+    }, 0);
+  };
+  addEventListener("popstate", () => {
+    if (skipPop) { skipPop = false; return; }
+    $$("dialog[open]").forEach(d => d.close());
+  });
+  // 팝업 안에서 저장해 다른 화면으로 갔다가 돌아오면, 빈 팝업 기록은 건너뛰기
+  addEventListener("pageshow", () => { if (history.state && history.state.sheet && !$("dialog[open]")) { skipPop = true; history.back(); } });
+  $$("dialog").forEach(d => new MutationObserver(() => { sync(); sheetHistory(); }).observe(d, {attributes: true, attributeFilter: ["open"]}));
   $$("dialog.sheet").forEach(d => {
     const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
     d.addEventListener("click", e => { if (e.target === d) d.close(); });

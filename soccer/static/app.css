@@ -865,3 +865,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .record-tabs-4 a{padding:4px 2px;font-size:14px;white-space:nowrap}
 a.card.lineup-link[hidden]{display:none}
 .hero .hedit{position:static;display:block;margin:12px 0 0 auto}
+.danger-zone{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.danger-zone>summary{color:var(--mute);font-size:14px}
+.danger-zone[open]{display:grid;gap:8px}
+.danger-zone .btn{min-height:44px;font-size:14px}
