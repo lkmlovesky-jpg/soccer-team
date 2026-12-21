@@ -214,10 +214,10 @@ def test_squad_entry_at_bottom_of_match_info(app):
         db.session.commit()
         mid = Match.query.order_by(Match.id.desc()).first().id
     page = _client(app, 1).get(f"/m/{mid}").get_data(as_text=True)
-    assert 'class="card op-list"' in page and f'class="op-row" href="/m/{mid}/quarters"' in page
+    assert 'id="lineup"' in page and f'class="lu-edit" href="/m/{mid}/quarters"' in page
     assert "/quarters" not in page.split('<nav class="tabs"')[1]
     page = _client(app, 2).get(f"/m/{mid}").get_data(as_text=True)
-    assert "op-list" not in page
+    assert "op-list" not in page and 'id="lineup"' not in page  # 라인업 공개 전 팀원에겐 안 보임
 
 
 def test_squad_back_arrow_returns_to_match(app):
