@@ -909,36 +909,72 @@
     const {team, day, date, start, place} = recruitment.dataset;
     const field = name => form.elements.namedItem(name);
     const status = $('[role="status"]', form);
+    const CONTACT_KEY = "guestRecruitContact";
+    const addMin = (hhmm, mins) => {
+      const [h, m] = hhmm.split(":").map(Number);
+      const t = (h * 60 + m + mins) % 1440;
+      return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+    };
+    $$("[data-end-label]", form).forEach(s => { s.textContent = addMin(start, +s.dataset.endLabel); });
+    try { field("contact").value = localStorage.getItem(CONTACT_KEY) || ""; } catch {}
+    const countLabel = $("[data-count-label]", form);
+    $$("[data-step]", form).forEach(b => b.addEventListener("click", () => {
+      const n = Math.max(0, Math.min(20, (+field("count").value || 0) + +b.dataset.step));
+      field("count").value = n || "";
+      countLabel.textContent = n ? n + "명" : "선택 안 함";
+      preview();
+    }));
+    const positions = $$('input[name="position"]', form);
+    positions.forEach(box => box.addEventListener("change", () => {
+      if (box.value === "상관없음" && box.checked) positions.forEach(o => { if (o !== box) o.checked = false; });
+      else if (box.checked) positions[0].checked = false;
+      if (!positions.some(o => o.checked)) positions[0].checked = true;
+    }));
+    const endInput = field("end");
+    const endTime = () => {
+      const pick = form.querySelector('input[name="endPick"]:checked')?.value;
+      endInput.hidden = pick !== "custom";
+      endInput.required = pick === "custom";
+      return pick === "custom" ? endInput.value : addMin(start, +pick);
+    };
+    const peek = $("[data-note-peek]", form);
     const preview = () => {
-      const end = field("end").value;
-      field("end").setCustomValidity(end && end <= start ? "종료 시간은 시작 시간보다 늦어야 해요." : "");
-      const time = start + (end ? "–" + end : "–[종료 시간]");
+      const end = endTime();
+      endInput.setCustomValidity(!endInput.hidden && end && end <= start ? "끝나는 시간은 시작 시간보다 늦어야 해요." : "");
+      const time = start + (end ? "–" + end : "–[끝나는 시간]");
       const count = field("count").value;
-      const position = field("position").value.trim();
-      const details = [count && "모집 " + count + "명", position && "포지션 " + position].filter(Boolean).join(" · ");
+      const pos = positions.filter(o => o.checked).map(o => o.value).join("·");
+      const details = [count && "모집 " + count + "명", pos && "포지션 " + pos].filter(Boolean).join(" · ");
+      const note = field("note").value.trim();
+      const games = form.querySelector('input[name="games"]:checked')?.value || "";
+      peek.textContent = note.replace(/\s+/g, " ");
       field("previewTitle").value = day + " " + time + " " + place + " 용병 구함";
       field("previewBody").value = [
         "1. 팀명 : " + team,
         "2. 날짜 및 시간 : " + date + " " + day.slice(day.lastIndexOf("(")) + " " + time,
         "3. 운동장 : " + place,
         "4. 연락처 : " + (field("contact").value.trim() || "[게시용 연락처]"),
-        "5. 최소 보장 게임수 : " + field("games").value.trim(),
-        "6. 드리는 말씀 : " + [details, field("note").value.trim()].filter(Boolean).join("\n")
+        "5. 최소 보장 게임수 : " + games,
+        "6. 드리는 말씀 : " + [details, note].filter(Boolean).join("\n")
       ].join("\n\n");
+      $("[data-preview-title]", form).textContent = field("previewTitle").value;
+      $("[data-preview-body]", form).textContent = field("previewBody").value;
       status.textContent = "";
     };
     form.addEventListener("input", preview);
+    form.addEventListener("change", preview);
+    field("contact").addEventListener("change", () => { try { localStorage.setItem(CONTACT_KEY, field("contact").value.trim()); } catch {} });
     form.addEventListener("submit", async event => {
       event.preventDefault();
+      if (!form.reportValidity()) return;
       const value = event.submitter?.value;
-      const source = field(value === "previewBody" ? "previewBody" : "previewTitle");
+      const text = value === "previewTitle" ? field("previewTitle").value
+        : field("previewTitle").value + "\n\n" + field("previewBody").value;
       try {
-        await navigator.clipboard.writeText(source.value);
-        status.textContent = value === "previewBody" ? "본문을 복사했어요." : "제목을 복사했어요.";
+        await navigator.clipboard.writeText(text);
+        status.textContent = value === "previewTitle" ? "제목을 복사했어요." : "제목과 본문을 복사했어요. 카페에 붙여 넣어 주세요.";
       } catch {
-        source.focus();
-        source.select();
-        status.textContent = "선택된 문구를 직접 복사해 주세요.";
+        status.textContent = "복사가 막혀 있어요. 미리보기 글을 길게 눌러 직접 복사해 주세요.";
       }
     });
     preview();
