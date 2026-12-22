@@ -1016,3 +1016,22 @@ a.card.lineup-link[hidden]{display:none}
 .tk-undo{min-height:52px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font-weight:700;font-size:14px}
 .tk-undo:disabled{opacity:.4}
 body:has(form[data-tk]) .tabs{display:none}
+
+/* 팀원 화면 실시간 점수 */
+.live-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:13px;font-weight:700;position:relative;z-index:1}
+.live-note i{width:8px;height:8px;border-radius:50%;background:#e5484d;animation:live-pulse 1.6s infinite}
+.is-stale .live-note i{background:#9aa3a0;animation:none}
+.is-stale .record-live,.is-stale .mseg-live{background:#5f6b66}
+@keyframes live-pulse{50%{opacity:.35}}
+.hero-score strong.bump{animation:score-bump .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes score-bump{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
+.tl li.is-new{animation:tl-new 2.4s ease-out;border-radius:10px}
+@keyframes tl-new{0%,50%{background:color-mix(in srgb,var(--y) 45%,transparent)}100%{background:transparent}}
+.live-toast{position:fixed;left:12px;right:12px;top:calc(76px + env(safe-area-inset-top,0px));max-width:536px;margin-inline:auto;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:#13201a;color:#fff;border:0;box-shadow:0 8px 24px #0006;font:inherit;text-align:left;transition:opacity .3s,transform .3s}
+.live-toast[hidden]{display:none}
+.live-toast.gone{opacity:0;transform:translateY(-14px);pointer-events:none}
+.live-toast i{font-style:normal;font-size:22px;line-height:1}
+.live-toast span{flex:1;min-width:0;display:grid}
+.live-toast b{font-size:16px;font-weight:800}.live-toast small{font-size:13px;opacity:.8}
+.live-toast strong{font:26px/1 "Black Han Sans",sans-serif;color:#ffd400;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.live-note i,.hero-score strong.bump,.tl li.is-new{animation:none}.live-toast{transition:none}}

@@ -2,7 +2,7 @@
 {% set fr = {'from': 'records'} if request.args.get('from') == 'records' else {} %}
 {% set show_record = m.status == 'done' or m.date_time.date() <= vote_today %}
 {% if show_record %}
-<nav class="mseg" aria-label="경기 화면">
+<nav class="mseg" aria-label="경기 화면"{% if live_state and live_state.wait and not g.me.can('lineup') %} data-live-url="{{ url_for('views.match_live', mid=m.id) }}" data-live-page="{{ cur }}" data-live-state="{{ live_state|tojson|forceescape }}"{% endif %}>
   <a href="{{ url_for('views.match', mid=m.id, vote=1, **fr) }}" {% if cur == 'info' %}class="on" aria-current="page"{% endif %}>정보</a>
-  {% if show_record %}<a href="{{ url_for('views.record', mid=m.id, **fr) }}" {% if cur == 'record' %}class="on" aria-current="page"{% endif %}>기록{% if m.status != 'done' and m.date_time.date() == vote_today and m.date_time <= now_kst %}<i class="mseg-live">LIVE</i>{% endif %}</a>{% endif %}
+  {% if show_record %}<a href="{{ url_for('views.record', mid=m.id, **fr) }}" {% if cur == 'record' %}class="on" aria-current="page"{% endif %}>기록{% if m.status != 'done' and m.date_time.date() == vote_today and m.date_time <= now_kst %}<i class="mseg-live">LIVE{% if cur == 'info' and live_state %} <b data-live-seg>{{ live_state.score|join(':') }}</b>{% endif %}</i>{% endif %}</a>{% endif %}
 </nav>{% endif %}{% endif %}{% endmacro %}
