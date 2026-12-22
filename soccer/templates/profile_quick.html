@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+{% set p = g.me %}{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="qp">
+  <div><h1 class="h">이름과 포지션만 알려 주세요</h1><p class="muted">{{ team.name }} 팀원들에게 보여요.</p></div>
+  <div class="card form">
+    <label for="nick">이름</label>
+    <input id="nick" name="nickname" value="{{ p.nickname }}" maxlength="30" required>
+    <p class="muted small">실명이면 팀원들이 알아보기 쉬워요.</p>
+    <label>주로 뛰는 포지션</label>
+    <div class="seg">{% for k, n in [('GK','골키퍼'),('DF','수비'),('MF','미드'),('FW','공격')] %}
+      <input type="radio" name="position" id="q{{ k }}" value="{{ k }}" {{ 'checked' if p.position == k }}><label for="q{{ k }}">{{ n }}</label>{% endfor %}</div>
+  </div>
+  <details class="card st-code"><summary>더 알려주기 <span class="muted small">선택 · 나중에 해도 돼요</span></summary>
+    <div class="form">
+      <label>2순위 포지션</label>
+      <div class="seg five">{% for k, n in [('GK','골키퍼'),('DF','수비'),('MF','미드'),('FW','공격'),('','없음')] %}<input type="radio" name="position2" id="r{{ k }}" value="{{ k }}" {{ 'checked' if (p.position2 or '') == k }}><label for="r{{ k }}">{{ n }}</label>{% endfor %}</div>
+      <label>주발</label>
+      <div class="seg three">{% for k, n in [('R','오른발'),('L','왼발'),('B','양발')] %}<input type="radio" name="foot" id="t{{ k }}" value="{{ k }}" {{ 'checked' if p.foot == k }}><label for="t{{ k }}">{{ n }}</label>{% endfor %}</div>
+      <label for="age">나이</label><input id="age" name="age" type="number" inputmode="numeric" min="10" max="80">
+    </div>
+  </details>
+  <div class="cta"><button class="btn">{{ '저장하고 시작하기' if p.role == 'owner' else '가입 신청 보내기' }}</button></div>
+</form>
+{% endblock %}

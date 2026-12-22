@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<section class="login flow">
+  {{ emblem(team, 96) }}
+  {% if mode == 'expired' %}
+  <h1 class="st-h">새 링크가 필요해요</h1>
+  <p class="muted">운영진이 초대 링크를 새로 만들었거나<br>주소가 잘려서 들어갈 수 없어요.</p>
+  <p class="muted">단톡방에서 새 초대 링크를 받아 주세요.</p>
+  {% if back %}<div class="cta"><a class="btn" href="{{ url_for('views.home') }}">내 팀으로 돌아가기</a></div>{% endif %}
+  {% elif mode == 'left' %}
+  <h1 class="st-h">{{ team.name }}에서 나간 계정이에요</h1>
+  <p class="muted">다시 들어오려면 구단주에게 문의해 주세요.</p>
+  {% if known %}<div class="cta"><a class="btn" href="{{ url_for('views.home') }}">내 팀으로 돌아가기</a></div>{% endif %}
+  {% else %}
+  <div><p class="inv-by">팀원 초대장</p><h1>{{ team.name }}</h1></div>
+  <div class="card login-invite">
+    {% if nxt %}<span class="muted small">다음 경기</span>
+    <b>{{ nxt.date_time|kday }} {{ nxt.date_time|ktime }}</b>
+    <span class="muted small">{{ nxt.place }}</span>{% endif %}
+    <span class="muted small">{{ '구단주 ' ~ owner.nickname ~ ' · ' if owner }}팀원 {{ cnt }}명</span>
+  </div>
+  {% if mode == 'known' %}
+  {% if known %}<div class="card pending-me"><span class="pos {{ known.position }}">{{ known.position }}</span><b>{{ known.nickname }}</b><span class="muted small">{{ team_by_id(known.team_id).name }} 프로필 그대로 써요</span></div>{% endif %}
+  <form class="cta" method="post" action="{{ url_for('teams.invite_join', code=code) }}"><button class="btn">가입 신청하기</button>
+    {% if known %}<p class="muted small">{{ team_by_id(known.team_id).name }}에서도 계속 활동할 수 있어요</p>{% endif %}</form>
+  {% else %}
+  <div class="cta"><a class="btn kakao" href="{{ url_for('teams.invite_login', code=code) }}">{{ '카카오로 가입하고 투표하기' if nxt else '카카오로 가입하기' }}</a><p class="muted small">앱을 설치하지 않아도 돼요</p></div>
+  {% endif %}{% endif %}
+</section>
+{% endblock %}

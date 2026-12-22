@@ -1,13 +1,20 @@
 {% extends "base.html" %}{% set m = None %}
 {% block body %}
-<section class="login">
-  {{ emblem(team, 96, team.name ~ ' 엠블럼') }}
-  <h1>{{ team.name }}</h1>
-  <p><b>가입 신청을 보냈어요</b></p>
-  <p class="muted">운영진이 승인하면 경기 투표와 기록을 볼 수 있어요.<br>승인 후 이 화면을 새로고침해 주세요.</p>
-  <div class="card pending-me"><span class="pos {{ g.me.position }}">{{ g.me.position }}</span><b>{{ g.me.nickname }}</b>{% if g.me.age %}<span class="muted small">{{ g.me.age }}세</span>{% endif %}</div>
-  <a class="btn" href="{{ request.path }}">새로고침</a>
-  <a class="btn ghost" href="{{ url_for('auth.profile') }}">프로필 수정</a>
-  <a class="muted small" href="{{ url_for('auth.logout') }}">다른 계정으로 로그인</a>
+{% set inv = invite_info(team) %}
+<section class="login flow" data-wait="{{ url_for('teams.pending_status') }}">
+  {{ emblem(team, 72, team.name ~ ' 엠블럼') }}
+  <div><h1 class="st-h">가입 신청을 보냈어요</h1>
+  <p class="muted">운영진이 승인하면 이 화면이 저절로 바뀌어요.</p></div>
+  {% if pv %}{% set mine = g.me.prevote if g.me.prevote_match_id == pv.id and g.me.prevote_revision == pv.schedule_revision else none %}
+  <form class="card pv" method="post" action="{{ url_for('teams.prevote') }}" data-pv>
+    <input type="hidden" name="match_id" value="{{ pv.id }}"><input type="hidden" name="schedule_revision" value="{{ pv.schedule_revision }}">
+    <div><span class="muted small">기다리는 동안 먼저 투표해 두세요</span><b>{{ pv.date_time|kday }} {{ pv.date_time|ktime }}</b><span class="muted small">{{ pv.place }}{{ ' · vs ' ~ pv.opponent if pv.opponent }}</span></div>
+    <div class="pv-b"><button name="vote" value="attend" aria-pressed="{{ 'true' if mine == 'attend' else 'false' }}">✓ 참석</button><button name="vote" value="absent" aria-pressed="{{ 'true' if mine == 'absent' else 'false' }}">✕ 불참</button></div>
+    <p class="small" role="status" data-pv-s>{{ {'attend': '참석', 'absent': '불참'}[mine] ~ '으로 저장했어요. 승인되면 자동으로 들어가요.' if mine else '승인되면 투표에 자동으로 들어가요.' }}</p>
+  </form>{% endif %}
+  <div class="cta">
+    <button type="button" class="btn kakao" data-kakao-share data-url="{{ url_for('views.team_page') }}" data-img="{{ inv.img }}" data-title="{{ g.me.nickname }}님이 가입 신청을 했어요" data-desc="팀 탭에서 승인해 주세요." data-btn="승인하러 가기">운영진에게 카톡으로 알리기</button>
+    <div class="row pv-l"><a class="muted small" href="{{ url_for('auth.profile') }}">프로필 수정</a>{% if back %}<form method="post" action="{{ url_for('teams.switch', member_id=back.id) }}"><button class="lk muted small">{{ team_by_id(back.team_id).name }}로 돌아가기</button></form>{% else %}<a class="muted small" href="{{ url_for('auth.logout') }}">다른 계정으로 로그인</a>{% endif %}</div>
+  </div>
 </section>
 {% endblock %}

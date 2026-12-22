@@ -70,6 +70,9 @@ def _kakao_login(c, kid):
 
 def test_new_member_waits_for_approval(app):
     c = app.test_client()
+    with app.app_context():
+        code = Team.query.first().invite_code
+    c.get(f"/j/{code}/kakao")
     _kakao_login(c, 99)
     with app.app_context():
         new = Member.query.filter_by(kakao_id="99").one()

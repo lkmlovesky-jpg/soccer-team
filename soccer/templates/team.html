@@ -2,13 +2,14 @@
 {% from "_team_tabs.html" import team_tabs %}
 {% block body %}
 {{ team_tabs('members') }}
+{% if g.me.can('schedule') %}<button type="button" class="btn" data-open="invite">＋ 팀원 초대</button>{% include "_invite.html" %}{% endif %}
 {% if join_requests %}
 <section class="card" id="join-requests">
-  <div class="row between"><h2>가입 신청 {{ join_requests|length }}명</h2></div>
-  <p class="muted small">팀 링크로 카카오 로그인한 사람이에요. 우리 팀원이 맞으면 승인해 주세요.</p>
+  <div class="row between"><h2>가입 신청 {{ join_requests|length }}명</h2>{% if join_requests|length > 1 %}<form method="post" action="{{ url_for('teams.approve_all') }}" onsubmit="return confirm('{{ join_requests|length }}명을 모두 승인할까요?')">{% for x in join_requests %}<input type="hidden" name="member_id" value="{{ x.id }}">{% endfor %}<button class="btn sm">모두 승인</button></form>{% endif %}</div>
+  <p class="muted small">초대 링크나 투표 링크로 온 사람이에요. 아는 이름이면 승인해 주세요.</p>
   <ul class="roster">{% for x in join_requests %}
     <li><span class="pos {{ x.position }}">{{ x.position }}</span>
-      <span class="nm2"><b>{{ x.nickname }}</b><span class="muted small">{{ (x.age ~ '세') if x.age else '프로필 입력 전' }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
+      <span class="nm2"><b>{{ x.nickname }}</b><span class="muted small">{% set pm = prevote_match(x) %}{% if pm %}<b class="pvd{{ ' no' if x.prevote == 'absent' }}">{{ pm.date_time.day }}일 {{ '참석' if x.prevote == 'attend' else '불참' }}</b>{{ ' · ' if x.age or x.foot }}{% endif %}{{ '프로필 입력 전' if x.needs_profile else (x.age ~ '세') if x.age }}{{ ' · ' if x.age and x.foot }}{{ {'L':'왼발','R':'오른발','B':'양발'}[x.foot] if x.foot }}</span></span>
       <form class="row join-actions" method="post" action="{{ url_for('views.member_approval', member_id=x.id) }}">
         <button class="btn sm" name="action" value="approve">승인</button>
         <button class="btn sm ghost danger" name="action" value="reject" onclick="return confirm('{{ x.nickname }}님의 가입 신청을 거절할까요?')">거절</button>
@@ -71,6 +72,7 @@
 <section class="card">
   {% set away = members|selectattr('status')|list %}
   <div class="row between"><h2>팀원 {{ members|length }}명</h2><span class="row muted small">내 역할 <b class="role r-{{ g.me.role }}">{{ g.me.role_name }}</b></span></div>
+  {% if members|length == 1 and not join_requests and g.me.can('schedule') %}<p class="muted small center">아직 혼자예요. 초대 링크를 보내면 가입 신청이 여기에 떠요.</p>{% endif %}
   <label class="form team-member-search" for="team-member-search"><span class="sr-only">팀원 검색</span>
     <input type="search" id="team-member-search" placeholder="팀원 이름 검색" autocomplete="off">
   </label>
@@ -88,6 +90,7 @@
   </ul>
   <p class="muted small" id="team-member-empty" role="status" hidden>일치하는 팀원이 없어요.</p>
 </section>
+{% if g.me.can('schedule') %}<a class="muted small center" href="{{ url_for('teams.create') }}">다른 팀 만들기</a>{% endif %}
 {% if g.me.can('lineup') %}
 {% for x in members %}
 {% set can_change_role = g.me.can('team') and x.id != g.me.id %}
