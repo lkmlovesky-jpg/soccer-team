@@ -50,12 +50,13 @@
     {% elif m.status != 'done' and rday == 0 and m.date_time <= now_kst %}<em class="dd record-live">● LIVE</em>{% elif m.status != 'done' %}<em class="dd">기록 전</em>{% endif %}
   </div>
   <h1 class="sr-only">경기 결과</h1>
-  {% if result or g.me.can('lineup') %}
+  {% if result or live_quarter or g.me.can('lineup') %}
   <div class="hero-score">
     <div><strong>{{ ours }}</strong><span>{{ team.name }}</span></div>
     <span class="hero-score-sep" aria-hidden="true">:</span>
     <div><strong>{{ theirs }}</strong><span>{% if m.is_scrim %}상대 팀{% elif m.opponent %}<i class="vs-mini" aria-hidden="true">VS</i><a href="{{ url_for('views.opponent_detail', name=m.opponent) }}">{{ m.opponent }}</a>{% else %}상대팀{% endif %}</span></div>
   </div>
+  {% if live_quarter and not g.me.can('lineup') %}<p class="live-note" data-live-note><i aria-hidden="true"></i><span>{{ live_quarter }}쿼터 · 점수가 자동으로 바뀌어요</span></p>{% endif %}
   {% else %}
   <p class="hero-pending">{{ team.name }} <i class="vs-mini" aria-hidden="true">VS</i> {{ opponent_label }}</p>
   <p class="muted small">결과 입력 대기</p>
@@ -130,9 +131,8 @@
 {% endif %}
 </section>
 
-{% set n_goals = goals|selectattr('kind','ne','conceded')|list|length %}{% set n_assists = goals|selectattr('assist_id')|list|length + goals|selectattr('assist_guest')|list|length %}
 <details class="qrecords" id="quarter-records-box" {{ 'open' if m.status != 'done' }}>
-<summary><h2 class="sec" id="quarter-records">{{ '경기 기록' if m.status != 'done' else '쿼터별 득점과 도움' }}</h2><span class="muted small">{% if goals %}골 {{ n_goals }}{{ ' · 도움 %d'|format(n_assists) if n_assists }}{{ ' · 실점 %d'|format(goals|length - n_goals) if goals|length > n_goals }}{% else %}기록 없음{% endif %}</span></summary>
+<summary><h2 class="sec" id="quarter-records">{{ '경기 기록' if m.status != 'done' else '쿼터별 득점과 도움' }}</h2><span class="muted small" data-live-summary>{% include "_goal_summary.html" %}</span></summary>
 {% set initial_quarter = (live_quarter or 1) if g.me.can('lineup') and m.status != 'done' else 'all' %}
 {% if g.me.can('lineup') and m.status != 'done' and not m.cancelled %}
 <div class="live-score" id="live-score">
@@ -148,22 +148,7 @@
     <span class="muted small">최근 삭제한 기록</span><button class="btn sm ghost">삭제 취소</button>
   </form>
   {% endif %}
-  {% set ns = namespace(us=0, them=0) %}
-  {% for q in [1,2,3,4] %}{% set evs = goals|selectattr('quarter','equalto',q)|list %}
-  {% if evs or q == (live_quarter or add_quarter) %}
-  <p class="tl-q">{{ q }}Q{{ ' · 지금' if live_quarter == q }}</p>
-  <ol class="tl">
-    {% for e in evs %}{% if e.kind == 'goal' %}{% set ns.us = ns.us + 1 %}{% else %}{% set ns.them = ns.them + 1 %}{% endif %}
-    <li class="{{ e.kind }}">
-      <i class="tl-ic" aria-hidden="true">{{ '⚽' if e.kind == 'goal' else '−' }}</i>
-      <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '득점' }}</b> <small>{% if e.assist or e.assist_guest %}도움 {{ e.assist.nickname if e.assist else '용병' }}{% else %}도움 없음{% endif %}</small>
-        {% elif e.kind == 'own_goal' %}<b>자책골</b> <small>{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '' }}</small>{% else %}<b>실점</b>{% endif %}</span>
-      <span class="tl-sc">{{ ns.us }}:{{ ns.them }}</span>
-      {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="{{ e.quarter }}쿼터 {{ e.scorer.nickname if e.scorer else '경기' }} 기록 삭제">×</button></form>{% endif %}
-    </li>
-    {% else %}<li class="tl-empty muted small">아직 기록이 없어요.{% if g.me.can('lineup') %} 위 <b>+ 우리 골</b>을 눌러 주세요.{% endif %}</li>{% endfor %}
-  </ol>
-  {% endif %}{% endfor %}
+  <div data-live-timeline>{% include "_timeline.html" %}</div>
 </section>
 {% else %}
 <div class="qtabs five" role="tablist" aria-labelledby="quarter-records" data-g="r">

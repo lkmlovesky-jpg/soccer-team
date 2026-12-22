@@ -1,0 +1,16 @@
+  {% set ns = namespace(us=0, them=0) %}
+  {% for q in [1,2,3,4] %}{% set evs = goals|selectattr('quarter','equalto',q)|list %}
+  {% if evs or q == (live_quarter or add_quarter) %}
+  <p class="tl-q">{{ q }}Q{{ ' · 지금' if live_quarter == q }}</p>
+  <ol class="tl">
+    {% for e in evs %}{% if e.kind == 'goal' %}{% set ns.us = ns.us + 1 %}{% else %}{% set ns.them = ns.them + 1 %}{% endif %}
+    <li class="{{ e.kind }}" data-goal="{{ e.id }}">
+      <i class="tl-ic" aria-hidden="true">{{ '⚽' if e.kind == 'goal' else '−' }}</i>
+      <span class="what">{% if e.kind == 'goal' %}<b>{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '득점' }}</b> <small>{% if e.assist or e.assist_guest %}도움 {{ e.assist.nickname if e.assist else '용병' }}{% else %}도움 없음{% endif %}</small>
+        {% elif e.kind == 'own_goal' %}<b>자책골</b> <small>{{ e.scorer.nickname if e.scorer else '용병' if e.scorer_guest else '' }}</small>{% else %}<b>실점</b>{% endif %}</span>
+      <span class="tl-sc">{{ ns.us }}:{{ ns.them }}</span>
+      {% if g.me.can('lineup') %}<form method="post" action="{{ url_for('views.del_goal', mid=m.id, gid=e.id) }}"><button class="x" aria-label="{{ e.quarter }}쿼터 {{ e.scorer.nickname if e.scorer else '경기' }} 기록 삭제">×</button></form>{% endif %}
+    </li>
+    {% else %}<li class="tl-empty muted small">아직 기록이 없어요.{% if g.me.can('lineup') %} 위 <b>+ 우리 골</b>을 눌러 주세요.{% endif %}</li>{% endfor %}
+  </ol>
+  {% endif %}{% endfor %}

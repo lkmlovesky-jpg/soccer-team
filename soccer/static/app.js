@@ -1432,3 +1432,84 @@
     });
   });
 }
+{
+  // 팀원 화면 실시간 점수: 화면이 켜져 있을 때만 서버에 물어보고, 바뀐 점수·기록만 갈아 끼움
+  const nav = document.querySelector("[data-live-url]");
+  if (nav) {
+    const $ = s => document.querySelector(s), page = nav.dataset.livePage;
+    let state = JSON.parse(nav.dataset.liveState), checkedAt = new Date(), fails = 0, timer, toastTimer, busy = false;
+    const note = $("[data-live-note] span"), noteText = () => `${state.quarter}쿼터 · 점수가 자동으로 바뀌어요`;
+
+    const region = document.createElement("div"), toast = document.createElement("button");
+    region.setAttribute("role", "status");
+    toast.type = "button"; toast.className = "live-toast gone"; toast.hidden = true;
+    region.append(toast); document.body.append(region);
+    toast.addEventListener("click", () => {
+      toast.classList.add("gone");
+      if (page === "info") location.href = nav.querySelector("a:last-of-type").href;
+    });
+    const make = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
+    const showToast = (icon, title, sub, score) => {
+      const words = make("span", ""); words.append(make("b", title)); if (sub) words.append(make("small", sub));
+      const mark = make("i", icon); mark.setAttribute("aria-hidden", "true");
+      toast.replaceChildren(mark, words, make("strong", score));
+      toast.hidden = false; void toast.offsetWidth; toast.classList.remove("gone");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.add("gone"), 5000);
+    };
+    const setStale = stale => {
+      document.body.classList.toggle("is-stale", stale);
+      if (note) note.textContent = stale
+        ? `신호가 약해요 · ${checkedAt.getHours()}:${String(checkedAt.getMinutes()).padStart(2, "0")} 점수예요` : noteText();
+    };
+    // 경기 시작·종료·취소처럼 화면 구성이 달라질 때는 새로 불러옴 (열린 창이 있으면 닫힌 뒤)
+    const reload = () => { if (document.querySelector("dialog[open]")) schedule(5); else location.reload(); };
+    const apply = next => {
+      if (!state.quarter || !next.quarter) return reload();
+      const score = next.score.join(":"), before = state;
+      const added = next.goals.filter(goal => !before.ids.includes(goal.id));
+      const removed = before.ids.some(id => !next.ids.includes(id));
+      state = next;
+      const seg = $("[data-live-seg]"); if (seg) seg.textContent = score;
+      if (page === "record") {
+        document.querySelectorAll(".hero-score strong").forEach((el, i) => {
+          el.textContent = next.score[i];
+          if (next.score[i] > before.score[i]) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+        });
+        const timeline = $("[data-live-timeline]"), summary = $("[data-live-summary]");
+        if (timeline) {
+          timeline.innerHTML = next.timeline;
+          added.forEach(goal => timeline.querySelector(`[data-goal="${goal.id}"]`)?.classList.add("is-new"));
+        }
+        if (summary) summary.innerHTML = next.summary;
+      }
+      const latest = added.sort((a, b) => a.id - b.id).at(-1);
+      if (latest) showToast(latest.icon, latest.title, latest.sub, score);
+      else if (removed) showToast("✎", "기록이 수정됐어요", "", score);
+    };
+    const schedule = seconds => { clearTimeout(timer); if (!document.hidden) timer = setTimeout(check, seconds * 1000); };
+    async function check() {
+      if (busy) return;
+      busy = true;
+      let wait = 10;
+      try {
+        const response = await fetch(`${nav.dataset.liveUrl}?v=${state.v}`, {cache: "no-store", signal: AbortSignal.timeout?.(8000)});
+        if (response.status === 401 || response.redirected) { location.reload(); return; }
+        if (response.status === 403 || response.status === 404) return;
+        if (!response.ok) throw new Error(response.status);
+        const next = await response.json();
+        checkedAt = new Date(); fails = 0; wait = next.wait || 10;
+        schedule(wait);
+        if (next.v !== state.v) apply(next);
+        setStale(false);
+      } catch {
+        fails += 1;
+        if (fails > 1 || !navigator.onLine) setStale(true);
+        schedule(wait);
+      } finally { busy = false; }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else check(); });
+    addEventListener("online", check);
+    addEventListener("offline", () => setStale(true));
+    schedule(state.wait);
+  }
+}

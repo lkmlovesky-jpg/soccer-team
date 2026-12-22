@@ -1,0 +1,2 @@
+{% set n_goals = goals|selectattr('kind','equalto','goal')|list|length %}{% set n_assists = goals|selectattr('assist_id')|list|length + goals|selectattr('assist_guest')|list|length %}
+{% if goals %}골 {{ n_goals }}{{ ' · 도움 %d'|format(n_assists) if n_assists }}{{ ' · 실점 %d'|format(goals|length - n_goals) if goals|length > n_goals }}{% else %}기록 없음{% endif %}

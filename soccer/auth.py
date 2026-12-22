@@ -20,6 +20,8 @@ def login_required(f):
         vote_url = url_for("views.record", mid=request.view_args["mid"], mvp="vote", _anchor="mvp") if mvp_vote else None
         g.me = db.session.get(Member, session.get("member_id") or 0)
         if not g.me or g.me.deleted_at:
+            if request.endpoint == "views.match_live":  # 자동 갱신 요청: 로그인 뒤 돌아갈 주소를 바꾸지 않음
+                abort(401)
             session.pop("member_id", None)
             g.me = None
             session["next"] = vote_url or request.path

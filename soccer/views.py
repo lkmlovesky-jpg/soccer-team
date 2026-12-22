@@ -443,7 +443,7 @@ def match(mid):
     lu_by_q = {q: {r.position_slot: r for r in lu_rows if r.quarter == q} for q in range(1, 5)}
     lu_names = {a.member_id: a.member for a in attendees}
     lu_mine = [(q, r.position_slot) for q in range(1, 5) for r in lu_by_q[q].values() if r.member_id == g.me.id]
-    return render_template("match.html", m=m, att=att, h2h=_h2h(m),
+    return render_template("match.html", m=m, att=att, h2h=_h2h(m), live_state=_live_state(m, _match_goals(mid)),
                            lu_rows=lu_rows, lu_by_q=lu_by_q, lu_names=lu_names, lu_mine=lu_mine, GROUP=GROUP, opps=_opponents(m.team_id), absent=absent, mine=mine, pending=pending,
                            poll_notices=poll_notices, poll_history=poll_history,
                            n=len(att), MIN_N=MIN_N, positions=POSITIONS, dday=dday, w=w, werr=weather.LAST_ERR,
@@ -1163,22 +1163,83 @@ def records():
     return render_template("records.html", rows=rows, today_rows=today_rows, order=order, tab="record")
 
 
+def _live_quarter(m):
+    """경기 중이면 지금 쿼터(시작 시각 기준 대략), 아니면 None."""
+    now = match_now()
+    if m.status == "done" or m.cancelled or m.date_time.date() != now.date() or m.date_time > now:
+        return None
+    per = (m.quarter_minutes or 25) + 5  # 쿼터 + 쉬는 시간 대략
+    return min(4, int((now - m.date_time).total_seconds() // 60 // per) + 1)
+
+
+def _match_goals(mid):
+    return Goal.query.filter_by(match_id=mid, deleted_at=None).order_by(Goal.quarter, Goal.minute, Goal.id).all()
+
+
+LIVE_POLL_SECONDS = 10
+
+
+def _live_state(m, goals):
+    """팀원 화면이 새로고침 없이 점수를 맞추는 데 쓰는 상태. v가 같으면 바뀐 게 없음."""
+    quarter = _live_quarter(m)
+    ours = sum(goal.kind == "goal" for goal in goals)
+    now = match_now()
+    if quarter:
+        wait = LIVE_POLL_SECONDS
+    elif m.status != "done" and not m.cancelled and m.date_time > now:  # 시작 전에는 뜸하게, 시작 시각에 맞춰
+        wait = min(max(int((m.date_time - now).total_seconds()) + 1, LIVE_POLL_SECONDS), 600)
+    else:
+        wait = 0
+    key = (quarter, m.status, m.cancelled, m.date_time,
+           [(e.id, e.kind, e.quarter, e.scorer_id, e.scorer_guest, e.assist_id, e.assist_guest) for e in goals])
+    return {"v": sha256(repr(key).encode()).hexdigest()[:16], "quarter": quarter, "wait": wait,
+            "score": [ours, len(goals) - ours], "ids": [goal.id for goal in goals]}
+
+
+def _goal_notice(goal):
+    if goal.kind == "goal":
+        scorer = goal.scorer.nickname if goal.scorer else "용병" if goal.scorer_guest else None
+        assist = goal.assist.nickname if goal.assist else "용병" if goal.assist_guest else None
+        return {"id": goal.id, "icon": "⚽", "title": f"{scorer} 골!" if scorer else "골!",
+                "sub": f"도움 {assist}" if assist else ""}
+    return {"id": goal.id, "icon": "🥅", "title": "자책골" if goal.kind == "own_goal" else "실점", "sub": ""}
+
+
+@bp.get("/m/<int:mid>/live")
+@login_required
+def match_live(mid):
+    """팀원 화면 점수 자동 갱신. 바뀐 게 없으면 짧게 답함."""
+    m = _my_match(mid)
+    goals = _match_goals(mid)
+    state = _live_state(m, goals)
+    if request.args.get("v") == state["v"]:
+        state = {"v": state["v"], "wait": state["wait"]}
+    else:
+        state["goals"] = [_goal_notice(goal) for goal in goals]
+        state["summary"] = render_template("_goal_summary.html", goals=goals)
+        state["timeline"] = render_template("_timeline.html", m=m, goals=goals, live_quarter=state["quarter"],
+                                            add_quarter=_add_quarter(state["quarter"], goals))
+    response = jsonify(state)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _add_quarter(live_quarter, goals):
+    return live_quarter or max([g.quarter for g in goals if g.quarter in (1, 2, 3, 4)] or [1])
+
+
 @bp.get("/m/<int:mid>/record")
 @login_required
 def record(mid):
     m = _my_match(mid)
     att = _attendees(m)
-    goals = Goal.query.filter_by(match_id=mid, deleted_at=None).order_by(Goal.quarter, Goal.minute, Goal.id).all()
+    goals = _match_goals(mid)
     undo_goal = (Goal.query.filter_by(match_id=mid).filter(Goal.deleted_at.isnot(None))
                  .order_by(Goal.deleted_at.desc(), Goal.id.desc()).first()
                  if g.me.can("lineup") and m.team_id == g.me.team_id else None)
     lineup = {q: [r.member_id for r in QuarterAssignment.query.filter_by(match_id=mid, quarter=q)]
               for q in range(1, 5)}
-    live_quarter = None
-    now = match_now()
-    if m.status != "done" and not m.cancelled and m.date_time.date() == now.date() and m.date_time <= now:
-        per = (m.quarter_minutes or 25) + 5  # 쿼터 + 쉬는 시간 대략
-        live_quarter = min(4, int((now - m.date_time).total_seconds() // 60 // per) + 1)
+    live_quarter = _live_quarter(m)
     added_goal = next((goal for goal in goals if goal.id == request.args.get("added", type=int)), None) \
         if g.me.can("lineup") else None
     scored_goals = [goal for goal in goals if goal.kind == "goal"]
@@ -1215,7 +1276,7 @@ def record(mid):
                                   card.mvp_card_variant(m), _mvp_podium(tally), details, roster)).encode()).hexdigest()[:16]
     return render_template("record.html", m=m, att=att, goals=goals, undo_goal=undo_goal, lineup=lineup, ours=ours,
                            live_quarter=live_quarter, added_goal=added_goal,
-                           add_quarter=live_quarter or max([g.quarter for g in goals if g.quarter in (1, 2, 3, 4)] or [1]),
+                           add_quarter=_add_quarter(live_quarter, goals), live_state=_live_state(m, goals),
                            theirs=len(goals) - ours, total=sum(tally.values()),
                            scorer_counts=scorer_counts, assist_counts=assist_counts,
                            my_vote=my_vote, result=_result(ours, len(goals) - ours, m) if m.status == "done" else None,
