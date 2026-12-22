@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% from "_icons.html" import wicon %}{% from "_match_seg.html" import match_seg with context %}
 {% block body %}
+{% if onboard and not onboard.people and not m.cancelled and m.status != 'done' %}<section class="card fd" role="status"><div><b>첫 경기를 만들었어요</b><span class="muted small">이제 팀원을 부르면 준비 끝이에요</span></div><button type="button" class="btn sm" data-open="invite">팀원 초대</button></section>{% include "_invite.html" %}{% endif %}
 {{ match_seg(m, 'info') }}
 {% set admin = g.me.can('schedule') %}
 {% set attendance_open = not m.cancelled and m.status != 'done' %}

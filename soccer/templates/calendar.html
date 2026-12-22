@@ -3,6 +3,17 @@
 {% from "_opponent_field.html" import opponent_field %}
 {% from "_venue_history.html" import venue_history_picker %}
 {% block body %}
+{% if onboard %}{% set left = [onboard.match, onboard.people].count(false) %}
+<section class="card ob" aria-labelledby="ob-t">
+  <div class="row between"><h2 id="ob-t">이제 {{ '두 가지만' if left == 2 else '하나만' }} 하면 돼요</h2><b class="ob-n">{{ 3 - left }}/3</b></div>
+  <ol>
+    <li class="done"><i aria-hidden="true">✓</i><span><b>팀 만들기</b></span></li>
+    <li{{ ' class=done' if onboard.match }}><i aria-hidden="true">{{ '✓' if onboard.match else '2' }}</i><span><b>첫 경기 만들기</b>{% if not onboard.match %}<small>날짜와 구장만 고르기</small>{% endif %}</span>{% if not onboard.match %}<button type="button" class="btn sm" data-first-match="{{ url_for('views.home') }}">만들기</button>{% endif %}</li>
+    <li{{ ' class=done' if onboard.people }}><i aria-hidden="true">{{ '✓' if onboard.people else '3' }}</i><span><b>팀원 초대</b>{% if not onboard.people %}<small>경기 투표까지 링크 하나로</small>{% endif %}</span>{% if not onboard.people %}<button type="button" class="btn sm {{ 'ghost' if not onboard.match }}" data-open="invite">초대하기</button>{% endif %}</li>
+  </ol>
+</section>
+{% if not onboard.people %}{% include "_invite.html" %}{% endif %}
+{% endif %}
 {% set calendar_key = '%04d-%02d'|format(y, mo) %}
 <section class="card cal" data-calendar-month="{{ calendar_key }}">
   <div class="row between">
@@ -49,9 +60,9 @@
 {% if g.me.can('schedule') %}
 <p class="muted small center">달력에서 날짜를 눌러 예정 경기나 지난 경기를 등록할 수 있어요.</p>
 <dialog id="newm" class="sheet">
-  <form method="post" action="{{ url_for('views.create_match') }}" class="form">
+  <form method="post" action="{{ url_for('views.create_match') }}" class="form"{{ " data-no-share" if onboard and not onboard.people }}>
     <div class="row between"><h2 id="newd">새 경기</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
-    <input type="hidden" name="date" id="nd_date">
+    <input type="hidden" name="date" id="nd_date">{% if onboard and not onboard.people %}<input type="hidden" name="first" value="1">{% endif %}
     <p class="muted small" id="new-match-past" hidden>저장하면 기록 화면에서 참가 선수와 득점을 입력할 수 있어요.</p>
     <div class="psearch" data-url="{{ url_for('views.places') }}" data-fav="{{ url_for('views.fav_place') }}"
       {% if last %}data-lname="{{ last.place }}" data-laddr="{{ last.address or '' }}" data-llat="{{ last.lat or '' }}" data-llon="{{ last.lon or '' }}"{% endif %}>
@@ -73,7 +84,7 @@
       <div><label for="fm">포메이션</label><select id="fm" name="formation">{% for f in formations %}<option {{ 'selected' if last and f == last.formation }}>{{ f }}</option>{% endfor %}</select></div>
       <div><label for="mx">참석 정원</label><input id="mx" name="max_attend" type="number" value="{{ team.target_attendance }}" min="11" max="30"></div>
     </div>
-    <button class="btn" id="new-match-submit">등록하고 카카오톡 공유</button>
+    <button class="btn" id="new-match-submit">{{ "경기 만들기" if onboard and not onboard.people else "등록하고 카카오톡 공유" }}</button>
     <p class="muted small" role="status" data-create-match-status></p>
   </form>
 </dialog>

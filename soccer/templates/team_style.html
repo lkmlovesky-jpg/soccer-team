@@ -2,7 +2,8 @@
 {% block body %}
 {% set c1 = team.color1 or COLOR_PRESETS[0][0] %}{% set c2 = team.color2 or COLOR_PRESETS[0][1] %}
 {% set m = team.mascot if team.mascot in (BAEKHO + BAEKHO_CLASSIC + BAEKHO_PURPLE)|map(attribute=0)|list else '' %}
-{% set ec = 'classic' if not m or m.endswith('c') else 'purple' if m.endswith('p') else 'theme' %}{% set shape = (m[:-1] if m and ec != 'theme' else m) or 'b1' %}
+{% set letter = team.mascot == 'lt' %}
+{% set ec = 'theme' if letter else 'classic' if not m or m.endswith('c') else 'purple' if m.endswith('p') else 'theme' %}{% set shape = (m[:-1] if m and ec != 'theme' else m) or 'b1' %}
 <form class="theme-set tk" method="post" action="{{ url_for('views.save_team_theme') }}" enctype="multipart/form-data" data-tk>
   <div class="tk-top">
     <div class="hero tk-prev" aria-label="미리보기">
@@ -41,8 +42,10 @@
     <fieldset class="mgrid"><legend class="sr">엠블럼 모양</legend>
       <label class="mpick tk-up"><input type="radio" name="mascot" value="crest" {{ 'checked' if team.crest_v }} {{ 'disabled' if not team.crest_v }} data-tk-crest>
         <span class="tk-up-img" data-tk-crest-img>{% if team.crest_v %}{{ emblem(team, 52) }}{% else %}<i aria-hidden="true">＋</i>{% endif %}</span><span>{{ '내 이미지' }}</span></label>
+      <label class="mpick"><input type="radio" name="mascot" value="lt" {{ 'checked' if letter and not team.crest_v }}>
+        <span>{{ emblem(emblem_preview(team, 'lt'), 52) }}</span><span>첫 글자</span></label>
     {% for key, name, _ in BAEKHO %}
-      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if shape == key and not team.crest_v }}>
+      <label class="mpick"><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if shape == key and not letter and not team.crest_v }}>
         <span class="em-t">{{ emblem(emblem_preview(team, key)) }}</span><span class="em-c">{{ emblem(emblem_preview(team, key ~ 'c')) }}</span><span class="em-p">{{ emblem(emblem_preview(team, key ~ 'p')) }}</span><span>{{ name }}</span></label>
     {% endfor %}
     </fieldset>

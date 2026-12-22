@@ -2,15 +2,19 @@ import hashlib
 import hmac
 import os
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 from flask import Flask, abort, g, jsonify, request, url_for
 from .card import mvp_vote_image, share_version, vote_urgent
-from .models import db, Team, Member, auto_migrate, import_dues_history
-from .themes import COLOR_PRESETS, THEMES, theme_font, theme_meta_color
+from .models import db, Team, Member, auto_migrate, import_dues_history, new_invite_code
+from .themes import COLOR_PRESETS, THEMES, team_colors, theme_font, theme_meta_color
 from .emblem import svg as emblem_svg, preview as emblem_preview
 from .emblem import BAEKHO, BAEKHO_CLASSIC, BAEKHO_PURPLE, ink as emblem_ink
 
 WEEK = "월화수목금토일"
+# 아직 팀이 없는 화면(첫 로그인·팀 만들기)에 쓰는 앱 이름
+SERVICE = SimpleNamespace(id=None, name="축구클럽매니저", skin=None, color1=None, color2=None, mascot=None,
+                          crest=None, crest_png=None, crest_v=None, service=True)
 
 
 def share_signature(mid):
@@ -54,18 +58,16 @@ def create_app(config="config.Config"):
         if not Team.query.first():
             db.session.add(Team(name=os.getenv("TEAM_NAME", "우리팀")))
         Member.query.filter_by(role="admin").update({"role": "owner"})  # 구버전 호환
-        # 구단주가 없으면 가장 먼저 가입한 팀원을 구단주로
-        if not Member.query.filter_by(role="owner").first():
-            first = Member.query.filter_by(is_guest=False).order_by(Member.id).first()
-            if first:
-                first.role = "owner"
+        for t in Team.query.filter(Team.invite_code.is_(None)):  # 예전 팀에도 초대 코드
+            t.invite_code = new_invite_code()
         import_dues_history()
         db.session.commit()
 
-    from . import auth, views, polls
+    from . import auth, views, polls, teams
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(polls.bp)
+    app.register_blueprint(teams.bp)
 
     @app.before_request
     def same_origin_only():
@@ -109,7 +111,7 @@ def create_app(config="config.Config"):
     def ctx():
         from .models import Match, match_now
         # 하단 탭용: 다가오는 경기(없으면 최근 경기)
-        team = db.session.get(Team, g.me.team_id) if g.get("me") else Team.query.first()
+        team = db.session.get(Team, g.me.team_id) if g.get("me") else g.get("page_team") or SERVICE
         nav_m = None
         today_match = None
         next_vote_match = None
@@ -148,7 +150,18 @@ def create_app(config="config.Config"):
         if team and g.get("me") and g.me.can("schedule"):
             join_requests = Member.query.filter_by(team_id=team.id, pending=True, deleted_at=None) \
                 .order_by(Member.id).all()
-        return {"join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
+        my_teams, onboard = [], None
+        if g.get("me"):
+            my_teams = auth.memberships(g.me.kakao_id)
+            if g.me.can("schedule") and not g.me.pending:
+                # 시작 안내: 첫 경기와 첫 팀원이 생길 때까지만
+                has_match = matches.first() is not None
+                has_people = Member.query.filter(Member.team_id == team.id, Member.id != g.me.id, Member.is_guest.is_(False)).first() is not None
+                if not (has_match and has_people):
+                    onboard = {"match": has_match, "people": has_people}
+        return {"my_teams": my_teams, "onboard": onboard, "invite_info": teams.invite_info, "team_colors": team_colors,
+                "team_by_id": lambda tid: db.session.get(Team, tid), "next_match_of": teams.next_match, "prevote_match": teams.prevote_match,
+                "join_requests": join_requests, "nav_m": nav_m, "next_vote_match": next_vote_match,
                 "today_vote_match": today_vote_match, "vote_today": vote_today, "today_match": today_match, "now_kst": match_now(),
  "pending_mom": pending_mom, "pending_mom_candidates": pending_mom_candidates,
                 "kakao_js_key": app.config["KAKAO_JS_KEY"], "team": team,
@@ -160,7 +173,9 @@ def create_app(config="config.Config"):
 
     @app.get("/static/app.webmanifest")
     def web_manifest():
-        team = Team.query.first()
+        from .auth import current_member
+        me = current_member()
+        team = db.session.get(Team, me.team_id) if me else SERVICE
         name = team.name
         start_url = url_for("views.index")
         response = jsonify(
@@ -170,7 +185,7 @@ def create_app(config="config.Config"):
                         type="image/png", purpose="any maskable") for size in (192, 512)],
         )
         response.mimetype = "application/manifest+json"
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Cache-Control"] = "private, no-cache"
         return response
 
     return app

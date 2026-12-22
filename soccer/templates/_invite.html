@@ -1,0 +1,16 @@
+{% set inv = invite_info(team) %}{% set im = inv.match %}
+{% set inv_title = team.name ~ '에 초대합니다' %}{% set inv_desc = (im.date_time|kday ~ ' ' ~ im.date_time|ktime ~ ' · ' ~ im.place) if im else '설치 없이 카카오로 가입' %}
+<dialog class="sheet inv" id="invite" aria-labelledby="inv-t">
+  <div class="row between"><h2 id="inv-t">팀원 초대</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  <p class="muted">단톡방에 이 링크 하나만 보내세요. {{ '가입과 다음 경기 투표가 한 번에 끝나요.' if im else '가입 신청이 오면 승인만 하면 돼요.' }}</p>
+  <div class="inv-card" aria-label="카톡에 보이는 모습">
+    <img src="{{ inv.img }}" width="800" height="400" alt="{{ team.name }} 초대 카드" loading="lazy">
+    <div class="inv-tx"><b>{{ inv_title }}</b><span>{{ inv_desc }}</span></div>
+  </div>
+  <button type="button" class="btn kakao" data-kakao-share data-url="{{ inv.url }}" data-img="{{ inv.img }}" data-title="{{ inv_title }}" data-desc="{{ inv_desc }}" data-btn="{{ '가입하고 투표하기' if im else '가입하기' }}">카카오톡으로 초대하기</button>
+  <div class="inv-link"><span>{{ request.host }}{{ inv.url }}</span><button type="button" class="btn sm ghost" data-copy-link="{{ inv.url }}">링크 복사</button></div>
+  <details class="more"><summary>링크가 모르는 사람에게 퍼졌나요?</summary>
+    <p class="muted small">새 링크를 만들면 지금 링크로는 더 이상 가입할 수 없어요. 이미 들어온 팀원은 그대로예요.</p>
+    <form method="post" action="{{ url_for('teams.renew_invite') }}"><button class="btn ghost">새 링크 만들기</button></form>
+  </details>
+</dialog>

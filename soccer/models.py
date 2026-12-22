@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from flask import has_request_context, session
@@ -94,8 +95,14 @@ PERMS = {"schedule": ("owner", "coach", "treasurer"),  # 경기 만들기·수�
     "dues": ("owner", "treasurer")}                 # 회비 장부 등록 및 취소
 
 
+def new_invite_code():
+    """초대 링크 코드: 헷갈리는 글자(0/o, 1/l/i)를 뺀 10자."""
+    return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(10))
+
+
 class Team(db.Model):
-    """멀티팀 확장(수익화) 대비. MOM은 팀 1개."""
+    __table_args__ = (db.Index("uq_team_invite_code", "invite_code", unique=True),)
+    invite_code = db.Column(db.String(16), default=new_invite_code)  # /j/<코드>. 새로 만들면 예전 링크는 끊김
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
     next_mvp_vote_card = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
@@ -115,9 +122,11 @@ class Team(db.Model):
 
 
 class Member(db.Model):
+    """한 사람(kakao_id)이 팀마다 한 줄씩 가짐."""
+    __table_args__ = (db.Index("uq_member_team_kakao", "team_id", "kakao_id", unique=True),)
     id = db.Column(db.Integer, primary_key=True)
     team_id = db.Column(db.Integer, db.ForeignKey("team.id"), nullable=False)
-    kakao_id = db.Column(db.String(32), unique=True)  # 게스트는 NULL
+    kakao_id = db.Column(db.String(32), index=True)  # 게스트는 NULL
     nickname = db.Column(db.String(30), nullable=False)
     position = db.Column(db.Enum(*POSITIONS, name="position_enum"), nullable=False)
     age = db.Column(db.Integer)
@@ -132,7 +141,22 @@ class Member(db.Model):
     position3 = db.Column(db.String(2))
     foot = db.Column(db.String(1))  # 주발 L(왼발) / R(오른발) / B(양발)
     pending = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)  # 가입 승인 대기
+    profile_done = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
+    # 승인을 기다리며 미리 한 참석 투표 (승인되면 Attendance로 옮김)
+    prevote = db.Column(db.String(6))
+    prevote_match_id = db.Column(db.Integer)
+    prevote_revision = db.Column(db.Integer)
     status = db.Column(db.String(10))  # 운영자만 보는 상태: None 활동 / away 장기불참 / injured 부상
+
+    @property
+    def needs_profile(self):
+        """첫 프로필 입력 전인지 (예전 팀원은 나이가 있으면 입력을 마친 것)."""
+        return not self.age and not self.profile_done
+
+    @property
+    def usable(self):
+        """이 줄로 앱에 들어올 수 있는지 (활동 중이거나 승인 대기)."""
+        return not self.deleted_at and bool(self.is_active or self.pending)
 
     @property
     def prefs(self):
@@ -312,3 +336,18 @@ def auto_migrate():
                 elif not c.nullable:
                     continue  # 기본값 없는 NOT NULL 컬럼은 수동 처리 필요
                 conn.execute(text(f'ALTER TABLE "{t.name}" ADD COLUMN "{c.name}" {typ}{dflt}'))
+        # 한 사람이 여러 팀에 들어갈 수 있게: kakao_id 단독 유일 조건을 (팀, kakao_id)로 바꿈
+        if "member" in tables:
+            dropped = set()
+            if db.engine.dialect.name == "postgresql":
+                for c in insp.get_unique_constraints("member"):
+                    if c["column_names"] == ["kakao_id"]:
+                        conn.execute(text(f'ALTER TABLE member DROP CONSTRAINT "{c["name"]}"'))
+                        dropped.add(c["name"])
+            for i in insp.get_indexes("member"):
+                if i["unique"] and i["column_names"] == ["kakao_id"] and i["name"] not in dropped:
+                    conn.execute(text(f'DROP INDEX "{i["name"]}"'))
+        for t in (Member.__table__, Team.__table__):
+            if t.name in tables:
+                for i in t.indexes:
+                    i.create(conn, checkfirst=True)

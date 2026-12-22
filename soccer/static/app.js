@@ -1,3 +1,21 @@
+// 유니폼 색: 밝은 색이면 흰 글자가 읽히는 색을 골라 씀 (서버 themes.team_colors와 같은 규칙)
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const whiteContrast = h => {
+  const [r, g, b] = rgb(h).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+  return 1.05 / (.2126 * r + .7152 * g + .0722 * b + .05);
+};
+const readable = h => {
+  if (whiteContrast(h) < 2.6) return null;
+  while (whiteContrast(h) < 4.5) h = "#" + rgb(h).map(x => Math.floor(x * .96).toString(16).padStart(2, "0")).join("");
+  return h;
+};
+const kitTheme = (a, b) => readable(a) ? [readable(a), b] : [readable(b) || "#1f2937", a];
+// 첫 글자 엠블럼 (서버 emblem._letter와 같은 규칙)
+const paintShield = (el, a, b, skin) => {
+  const lum = h => rgb(h).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+  const v = {"--ec1": a, "--ec2": b, "--ect": lum(a) < 140 ? "#fff" : "#16201a", "--eco": lum(b) > 220 ? "#c5cbd3" : "#fff"};
+  for (const [k, c] of Object.entries(v)) skin === "c" ? el.style.setProperty(k, c) : el.style.removeProperty(k);
+};
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   $("#team-member-search")?.addEventListener("input", event => {
@@ -775,13 +793,21 @@
   // 달력 날짜 → 새 경기 팝업 (날짜 자동 입력)
   const dlg = $("#newm");
   if (dlg) {
+    const submitText = $("#new-match-submit").textContent;
+    // 시작 안내의 [만들기]: 다음 토요일(이 달에 없으면 오늘)로 열기
+    const first = $("[data-first-match]");
+    if (first) first.onclick = () => {
+      const days = $$(".day.pick").filter(d => !d.hasAttribute("data-past"));
+      const day = days.find(d => new Date(d.dataset.d + "T00:00").getDay() === 6) || days[0];
+      day ? day.click() : location.assign(first.dataset.firstMatch);
+    };
     $$(".day.pick").forEach(b => b.onclick = () => {
       const d = new Date(b.dataset.d + "T00:00");
       $("#nd_date").value = b.dataset.d;
       $("#newd").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]}) 경기`;
       const past = b.hasAttribute("data-past");
       $("#new-match-past").hidden = !past;
-      $("#new-match-submit").textContent = past ? "등록하고 기록 입력" : "등록하고 카카오톡 공유";
+      $("#new-match-submit").textContent = past ? "등록하고 기록 입력" : submitText;
       $("[data-create-match-status]", dlg).textContent = "";
       dlg.showModal();
     });
@@ -1171,6 +1197,12 @@
       catch { b.textContent = url; }
     }
   };
+  $$("[data-kakao-share]").forEach(b => { b.onclick = () => share(b, b.dataset.title, b.dataset.desc); });
+  $$("[data-copy-link]").forEach(b => { b.onclick = async () => {
+    const url = new URL(b.dataset.copyLink, location.origin).href;
+    try { await navigator.clipboard.writeText(url); b.textContent = "복사했어요"; }
+    catch { getSelection().selectAllChildren(b.previousElementSibling); }
+  }; });
   const duesNotice = $("#dues-notice");
   if (duesNotice) duesNotice.onclick = () => {
     share(duesNotice, duesNotice.dataset.title, duesNotice.dataset.desc);
@@ -1179,7 +1211,7 @@
   if (createMatch) {
     createMatch.addEventListener("submit", async event => {
       const past = !$("#new-match-past").hidden;
-      if (event.defaultPrevented || past || !window.Kakao || !Kakao.isInitialized()) return;
+      if (event.defaultPrevented || past || "noShare" in createMatch.dataset || !window.Kakao || !Kakao.isInitialized()) return;
       event.preventDefault();
       const submit = $("#new-match-submit");
       const status = $("[data-create-match-status]", createMatch);
@@ -1329,8 +1361,10 @@
     const paint = () => {
       const k = (ts.querySelector("input[name=skin]:checked") || {}).value || "";
       if (k) root.dataset.skin = k; else delete root.dataset.skin;
-      root.style.setProperty("--tc1", c1.value);
-      root.style.setProperty("--tc2", c2.value);
+      const [base, sub] = kitTheme(c1.value, c2.value);
+      root.style.setProperty("--tc1", base);
+      root.style.setProperty("--tc2", sub);
+      paintShield(root, c1.value, c2.value, k);
     };
     ts.addEventListener("change", paint);
     ts.addEventListener("input", e => { if (e.target.type === "color") paint(); });
@@ -1353,7 +1387,7 @@
       const pick = ts.querySelector("input[name=mascot]:checked")?.closest(".mpick");
       if (!pick) return;
       const ec = val("ecolor"), part = pick.classList.contains("tk-up") ? ".tk-up-img" : ec === "classic" ? ".em-c" : ec === "purple" ? ".em-p" : ".em-t";
-      const img = pick.querySelector(part + " img, " + part + " svg");
+      const img = pick.querySelector("svg.lt") || pick.querySelector(part + " img, " + part + " svg");
       if (img) em.replaceChildren(img.cloneNode(true));
     };
     const count = () => {
@@ -1511,5 +1545,67 @@
     addEventListener("online", check);
     addEventListener("offline", () => setStale(true));
     schedule(state.wait);
+  }
+}
+{
+  // 팀 만들기: 이름과 유니폼 색을 고르는 즉시 미리보기
+  const form = document.getElementById("team-new");
+  if (form) {
+    const kits = [...form.querySelectorAll("[data-kit]")], name = form.elements.name;
+    const paint = () => {
+      kits.forEach(k => {
+        const color = k.querySelector("input[type=color]").value;
+        let label = "직접 고른 색", own = true;
+        k.querySelectorAll("[data-c]").forEach(b => {
+          const on = b.dataset.c === color;
+          b.setAttribute("aria-pressed", on);
+          if (on) { label = b.getAttribute("aria-label"); own = false; }
+        });
+        const box = k.querySelector(".kit-own");
+        box.classList.toggle("on", own);
+        own ? box.style.setProperty("--k", color) : box.style.removeProperty("--k");
+        k.querySelector("[data-kn]").textContent = label;
+      });
+      paintShield(form, form.elements.color1.value, form.elements.color2.value, "c");
+    };
+    kits.forEach(k => {
+      const input = k.querySelector("input[type=color]");
+      input.addEventListener("input", paint);
+      k.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { input.value = b.dataset.c; paint(); }));
+    });
+    name.addEventListener("input", () => {
+      const text = name.value.trim() || "우리 팀";
+      form.querySelector("[data-tn]").textContent = text;
+      form.querySelector("svg.lt text").textContent = [...text][0].toUpperCase();
+    });
+    form.addEventListener("submit", () => { form.querySelector(".cta .btn").disabled = true; });
+    addEventListener("pageshow", () => { form.querySelector(".cta .btn").disabled = false; });
+    paint();
+  }
+  // 승인 대기: 미리 투표하고, 승인되면 저절로 다음 화면으로
+  const wait = document.querySelector("[data-wait]");
+  if (wait) {
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch(wait.dataset.wait, {cache: "no-store"});
+        if (r.ok && !(await r.json()).pending) location.assign("/");
+      } catch { /* 신호가 약하면 다음 차례에 다시 확인 */ }
+    };
+    setInterval(check, 15000);
+    document.addEventListener("visibilitychange", check);
+    const pv = wait.querySelector("[data-pv]");
+    if (pv) pv.addEventListener("submit", async e => {
+      e.preventDefault();
+      const picked = e.submitter, status = pv.querySelector("[data-pv-s]"), body = new FormData(pv);
+      body.set("vote", picked.value);
+      try {
+        const r = await fetch(pv.action, {method: "POST", headers: {Accept: "application/json"}, body});
+        if (r.status === 409) return location.assign("/");
+        if (!r.ok) throw new Error();
+        pv.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === picked));
+        status.textContent = `${picked.value === "attend" ? "참석" : "불참"}으로 저장했어요. 승인되면 자동으로 들어가요.`;
+      } catch { status.textContent = "저장하지 못했어요. 다시 눌러 주세요."; }
+    });
   }
 }

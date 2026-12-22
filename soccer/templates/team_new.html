@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<h1 class="h">팀 만들기</h1>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form class="card form" method="post" action="{{ url_for('teams.create') }}" id="team-new">
+  <div class="tn-prev" aria-label="미리보기">{{ emblem(preview, 64) }}<b data-tn>{{ name or '우리 팀' }}</b><small>팀원에게 이렇게 보여요</small></div>
+  <label for="tn">팀 이름</label>
+  <input id="tn" class="big" name="name" value="{{ name }}" maxlength="20" required placeholder="예: 새벽 FC" autocomplete="off">
+  {% for k, lab, cur in [('color1', '유니폼 주색', c1), ('color2', '보조색', c2)] %}
+  <fieldset class="kit" data-kit><legend>{{ lab }} <span class="muted" data-kn></span></legend>
+    {% for c, n in KIT %}<button type="button" style="--k:{{ c }}" data-c="{{ c }}" aria-label="{{ n }}" aria-pressed="false"></button>{% endfor %}
+    <label class="kit-own" aria-label="{{ lab }} 직접 고르기"><input type="color" name="{{ k }}" value="{{ cur }}"><span aria-hidden="true">＋</span></label>
+  </fieldset>{% endfor %}
+  <p class="muted small">엠블럼 이미지와 테마는 나중에 [팀 꾸미기]에서 바꿀 수 있어요. 원하는 색이 없으면 ＋를 누르세요.</p>
+  <div class="cta"><button class="btn">팀 만들기</button></div>
+</form>
+{% if has_team %}<a class="muted small center" href="{{ url_for('views.home') }}">내 팀으로 돌아가기</a>
+{% else %}<p class="muted small center">팀원으로 왔다면 카톡으로 받은 초대 링크를 눌러 주세요. <a class="muted" href="{{ url_for('auth.logout') }}">다른 계정으로 로그인</a></p>{% endif %}
+{% endblock %}

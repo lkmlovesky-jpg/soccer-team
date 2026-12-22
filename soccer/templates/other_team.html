@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% set m = None %}
+{% block body %}
+<section class="login flow">
+  <h1 class="st-h">다른 팀 경기예요</h1>
+  <p class="muted">이 경기를 보려면 그 팀의 초대 링크로<br>먼저 가입해 주세요.</p>
+  <div class="cta"><a class="btn" href="{{ url_for('views.home') }}">{{ team.name }} 일정으로</a></div>
+</section>
+{% endblock %}

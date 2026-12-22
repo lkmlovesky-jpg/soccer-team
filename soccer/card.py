@@ -951,3 +951,26 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def render_invite(team, match):
+    """초대 링크 카드: 팀 이름·다음 경기·엠블럼."""
+    p = team_match_palette(team)
+    img = Image.new("RGB", (800, 400), p.bg)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.polygon([(540, 0), (800, 0), (800, 400), (420, 400)], fill=_mix(p.bg, p.text, .14))
+    d.polygon([(516, 0), (546, 0), (426, 400), (396, 400)], fill=p.accent)
+    display = "BlackHanSans-Regular.ttf"
+    d.text((44, 64), "팀원 초대장", font=_f(display, 30), fill=p.accent, anchor="lt")
+    d.text((44, 130), team.name, font=_fit(d, team.name, display, 76, 370), fill=p.text, anchor="lt")
+    if match:
+        dt = match.date_time
+        lines = [f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]}) {dt:%H:%M}", match.place]
+    else:
+        lines = ["설치 없이 카카오로 가입", "참석 투표와 기록을 한곳에서"]
+    for i, line in enumerate(lines):
+        d.text((44, 250 + i * 46), line, font=_fit(d, line, "NanumGothic-Bold.ttf", 30, 330), fill=p.text if not i else p.sub, anchor="lt")
+    emblem.draw(img, 640, 200, 230, team)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()

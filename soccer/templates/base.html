@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ko"{% if team and team.skin %} data-skin="{{ team.skin }}"{% if team.skin == 'c' %} style="--tc1:{{ team.color1 or '#1d2d63' }};--tc2:{{ team.color2 or '#d63a3a' }}"{% endif %}{% endif %}>
+<html lang="ko"{% if team and team.skin %} data-skin="{{ team.skin }}"{% if team.skin == 'c' %} style="--tc1:{{ team_colors(team)[0] }};--tc2:{{ team_colors(team)[1] }}"{% endif %}{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="{{ theme_color }}">
-<link rel="manifest" href="{{ url_for('web_manifest') }}">
+<link rel="manifest" href="{{ url_for('web_manifest') }}" crossorigin="use-credentials">
 <meta name="apple-mobile-web-app-title" content="{{ team.name }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icon-180.png') }}">
 <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icon-192.png') }}">
@@ -29,6 +29,11 @@
 <meta property="og:title" content="{{ ('[참석 재투표] 다시 투표해 주세요' if ogm.vote_reset_only else '[일정 변경] 새 일정에 투표해 주세요') if schedule_notice else ogm.date_time|kdate ~ ' 경기 투표' }}">
 <meta property="og:description" content="{{ ogm.place }}{{ ' · ' ~ ogm.address if ogm.address }}">
 <meta property="og:image" content="{{ url_for('views.match_card', mid=ogm.id, v=share_version(ogm, team.name, schedule_notice), notice=schedule_notice, n=request.args.get('n') if schedule_notice else none, _external=True, _scheme='https') }}">
+<meta property="og:image:width" content="800"><meta property="og:image:height" content="400">
+{% elif invite_og %}<meta property="og:type" content="website">
+<meta property="og:title" content="{{ team.name }}에 초대합니다">
+<meta property="og:description" content="{{ (invite_og.match.date_time|kday ~ ' ' ~ invite_og.match.date_time|ktime ~ ' · ' ~ invite_og.match.place) if invite_og.match else '설치 없이 카카오로 가입' }}">
+<meta property="og:image" content="{{ 'https://' ~ request.host ~ invite_og.img }}">
 <meta property="og:image:width" content="800"><meta property="og:image:height" content="400">{% endif %}
 <title>{% block title %}{{ team.name }}{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,9 +43,10 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='themes.css') }}">
 </head>
 <body>
+{% set switchable = my_teams|length > 1 and not m and request.endpoint != 'views.team_style' %}
 <header class="top">
   <div class="top-bar">
-  <div class="team">{% if m and request.endpoint in ('views.record', 'views.match') and tab == 'record' %}<a href="{{ url_for('views.records') }}" class="back" aria-label="경기 기록 목록으로">‹</a>{% elif request.endpoint == 'views.team_style' %}<a href="{{ url_for('views.team_page') }}" class="back" aria-label="팀으로">‹</a>팀 꾸미기{% elif m and request.endpoint == 'views.quarters' %}<a href="{{ url_for('views.match', mid=m.id) }}" class="back" aria-label="경기 정보로">‹</a>{% elif m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{% if request.endpoint != 'views.team_style' %}{{ team.name }}{% endif %}</div>
+  <div class="team">{% if m and request.endpoint in ('views.record', 'views.match') and tab == 'record' %}<a href="{{ url_for('views.records') }}" class="back" aria-label="경기 기록 목록으로">‹</a>{% elif request.endpoint == 'views.team_style' %}<a href="{{ url_for('views.team_page') }}" class="back" aria-label="팀으로">‹</a>팀 꾸미기{% elif m and request.endpoint == 'views.quarters' %}<a href="{{ url_for('views.match', mid=m.id) }}" class="back" aria-label="경기 정보로">‹</a>{% elif m %}<a href="{{ url_for('views.home', ym=request.args.get('calendar') or session.get('calendar_month')) }}" class="back" aria-label="일정으로">‹</a>{% endif %}{% if switchable %}<button type="button" class="tsw" data-open="teams" aria-label="{{ team.name }}, 팀 바꾸기">{{ team.name }}</button>{% elif request.endpoint != 'views.team_style' %}{{ team.name }}{% endif %}</div>
   {% if g.me and g.me.is_admin %}
   <details class="screen-switch">
     <summary class="mylink{{ '' if session.as_member else ' is-operator' }}">{{ '팀원으로 보는 중' if session.as_member else '운영자 모드' }}</summary>
@@ -51,6 +57,13 @@
   {% if m and tab not in ('vote', 'match') %}<div class="when">{{ m.date_time|kdate }} · {{ m.place }}</div>{% endif %}
 </header>
 <main class="wrap">
+{% if switchable %}<dialog class="sheet" id="teams" aria-labelledby="teams-t">
+  <div class="row between"><h2 id="teams-t">내 팀</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  <div class="tlist">{% for x in my_teams %}{% set t = team_by_id(x.team_id) %}{% set nm = next_match_of(t.id) if not x.pending else none %}
+    <form method="post" action="{{ url_for('teams.switch', member_id=x.id) }}"><button {{ 'aria-current=true' if x.id == g.me.id }}>{{ emblem(t, 40) }}<span><b>{{ t.name }}</b><small>{{ '승인 대기 중' if x.pending else x.role_name }}{{ ' · ' ~ nm.date_time|kday ~ ' 경기' if nm }}</small></span><i aria-hidden="true">{{ '✓' if x.id == g.me.id else '›' }}</i></button></form>{% endfor %}
+    <a href="{{ url_for('teams.create') }}"><i class="plus" aria-hidden="true">＋</i><span><b>새 팀 만들기</b></span></a>
+  </div>
+</dialog>{% endif %}
 {% if pending_mom and tab == 'vote' %}<button type="button" class="mom-pin" data-open="mom-pin-sheet"><span><small>{{ pending_mom.date_time|kday }} 경기</small><b>🏆 MOM 투표하기</b></span><i aria-hidden="true">›</i></button>
 <dialog class="sheet" id="mom-pin-sheet" aria-labelledby="mom-pin-title">
   <div class="row between"><h2 id="mom-pin-title">{{ pending_mom.date_time|kday }} 경기 MOM</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
@@ -63,7 +76,7 @@
   {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, x in msgs %}<p class="alert{{ ' ok' if cat == 'ok' }}" role="status">{{ x }}</p>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
-{% if g.me and not g.me.pending %}
+{% if g.me and not g.me.pending and not g.me.needs_profile %}
 <nav class="tabs" aria-label="하단 메뉴">
   <a href="{{ url_for('views.home') }}" {% if tab=='home' %}class="on" aria-current="page"{% endif %}><b aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></b>일정</a>
   {% set vote_match = today_vote_match or (m if m and m.date_time.date() > vote_today and m.status != 'done' and not m.cancelled else next_vote_match) %}

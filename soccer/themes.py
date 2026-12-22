@@ -36,10 +36,40 @@ def theme_name(key):
     return next((n for k, n, _ in THEMES if k == (key or "")), "기본")
 
 
+# 팀 만들 때 고르는 유니폼 색
+KIT_COLORS = [("#ffffff", "흰색"), ("#111111", "검정"), ("#8a9099", "회색"), ("#d62828", "빨강"), ("#7d1128", "버건디"),
+              ("#f26a1b", "주황"), ("#ffd21f", "노랑"), ("#0b6b37", "초록"), ("#5bb8ec", "하늘색"), ("#1f5fd0", "파랑"),
+              ("#1d2d63", "네이비"), ("#5b2a92", "보라"), ("#f48fb1", "분홍")]
+
+
+def _white_contrast(color):
+    v = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+    return 1.05 / (.2126 * v[0] + .7152 * v[1] + .0722 * v[2] + .05)
+
+
+def _readable(color):
+    """흰 글자가 읽힐 때까지 조금 어둡게. 흰색·노랑처럼 너무 밝으면 None."""
+    if _white_contrast(color) < 2.6:
+        return None
+    while _white_contrast(color) < 4.5:
+        color = "#" + "".join(f"{int(int(color[i:i + 2], 16) * .96):02x}" for i in (1, 3, 5))
+    return color
+
+
+def team_colors(team):
+    """팀 컬러 테마의 (머리말·버튼 색, 강조색). 밝은 유니폼은 글자가 읽히는 쪽을 씀."""
+    c1 = valid_color(getattr(team, "color1", None)) or DEFAULT_COLORS[0]
+    c2 = valid_color(getattr(team, "color2", None)) or DEFAULT_COLORS[1]
+    if _readable(c1):
+        return _readable(c1), c2
+    return _readable(c2) or "#1f2937", c1
+
+
 def theme_meta_color(team):
     key = (team.skin or "") if team else ""
     if key == "c":
-        return team.color1 or DEFAULT_COLORS[0]
+        return team_colors(team)[0]
     return next((c for k, _, c in THEMES if k == key), "#0b6b37")
 
 

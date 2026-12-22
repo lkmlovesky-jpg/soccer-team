@@ -220,7 +220,8 @@ def create_match():
         next_url = url_for("views.record", mid=m.id)
         share = None
     else:
-        next_url = url_for("views.match", mid=m.id, _anchor="share")
+        # 시작 안내에서 만든 첫 경기면 맨 위 [팀원 초대]가 먼저 보이게
+        next_url = url_for("views.match", mid=m.id, _anchor=None if request.form.get("first") else "share")
         share = None
         if request.accept_mimetypes.best == "application/json":
             version = card.share_version(m, team.name)
@@ -1669,7 +1670,7 @@ def save_team_theme():
     else:  # 백호 모양을 고르면 올린 이미지는 내림
         team.crest = team.crest_v = None
     suffix = {"classic": "c", "purple": "p"}.get(request.form.get("ecolor"), "")
-    if mascot:
+    if mascot and mascot != "lt":  # 첫 글자 엠블럼은 팀 색을 그대로 씀
         mascot += suffix
     if mascot == "b1c":  # 기본 모양·기본 색 = 처음 상태
         mascot = ""
@@ -1716,7 +1717,8 @@ def member_approval(member_id):
                                deleted_at=None).with_for_update().first_or_404()
     action = request.form.get("action")
     if action == "approve":
-        x.pending, x.is_active = False, True
+        from .teams import approve
+        approve(x)
         flash(f"{x.nickname}님의 가입을 승인했어요.")
     elif action == "reject":
         flash(f"{x.nickname}님의 가입 신청을 거절했어요.")
