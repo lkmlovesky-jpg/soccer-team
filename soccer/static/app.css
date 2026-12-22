@@ -66,7 +66,7 @@ input,select{border:1px solid var(--line);background:var(--card);border-radius:1
 .people li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:14px}
 em{font-style:normal;font-size:12px;font-weight:700;background:var(--y);color:#13201a;border-radius:4px;padding:1px 4px;margin-left:4px}
 .pos{display:inline-grid;place-items:center;min-width:30px;height:22px;border-radius:6px;font:700 11px/1 system-ui,sans-serif;font-style:normal;color:#fff;background:#5b6b62;flex:none}
-.pos.GK{background:#e08a00}.pos.DF{background:#2f62c9}.pos.MF{background:#0b8a46}.pos.FW{background:#d23a2a}
+.pos.GK{background:#e08a00;color:#231500}.pos.DF{background:#2f62c9}.pos.MF{background:#0a7d40}.pos.FW{background:#d23a2a}
 .more summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}
 .more[open] summary{margin-bottom:8px}
 .arrive,.played{list-style:none;margin:0;padding:0;display:grid}
@@ -281,13 +281,18 @@ h2 small{font-size:14px;font-family:"Noto Sans KR",sans-serif}
 .r-member{background:light-dark(#e6eae7,#344139);color:light-dark(#35483e,#eef4ef)}
 .perm{width:100%;border-collapse:collapse;font-size:13px}
 .perm th{font-size:12px;color:var(--mute);font-weight:500;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
-.perm td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center;color:var(--g)}
+.perm td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center;color:var(--action)}
 .perm td:first-child{text-align:left;color:var(--ink)}
 
 /* 달력 날짜 선택 + 새 경기 팝업(바텀시트) */
 a.day{color:inherit;text-decoration:none}
-button.day{border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;width:100%}
+button.day{padding:0;border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;width:100%}
 .day.today{color:#fff}
+/* 날짜 칸은 모두 같은 높이(누르기 쉽게 40px), 줄 간격은 4px */
+.grid7:not(.head) .day{display:grid;align-content:center;justify-items:center;min-height:40px;padding:0;line-height:1.3}
+.grid7:not(.head) .day.has{padding-bottom:6px}
+.cal .grid7:not(.head)+.grid7{margin-top:-8px}
+.holiday-name{max-width:100%}
 .day.pick:active{background:#e3efe7}
 .center{text-align:center}
 .sheet{border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin:auto 0 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink)}
@@ -518,7 +523,7 @@ details.more > .row h2{display:none}
 .hero .hw{top:50%;transform:translateY(-50%);min-width:0;width:var(--weather-width);padding:10px 6px}
 .hero.wx>*:not(.row):not(.hw):not(.hedit){padding-right:calc(var(--weather-width) + 10px)}
 .hero.wx h1{font-size:30px}.hero.wx .place{font-size:24px}
-.btn.danger{color:#d64545;border-color:#f0c4c4}
+.btn.danger{color:light-dark(#c62828,#ff9a90);border-color:#f0c4c4}
 .match-edit-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .reset-attendance{margin-top:10px}
 .team-poll-notice{border-left:4px solid var(--action)}
@@ -585,7 +590,7 @@ dialog[open]{overscroll-behavior:contain;overflow:auto;-webkit-overflow-scrollin
 .matchup-record{display:block;margin-top:2px;font-size:12px;font-weight:700}
 .note-feedback{flex-basis:100%;color:var(--mute);font-size:12px}
 .note-feedback:empty{display:none}
-.vsl{font-size:13px;font-weight:700;color:var(--g)}
+.vsl{font-size:13px;font-weight:700;color:var(--action)}
 .mvpres{display:grid;justify-items:center;gap:4px;background:#13201a;color:#fff;border-radius:14px;padding:18px 12px;text-align:center}
 .mvpres .label{color:var(--y);margin:0}.mvpres b{font:34px/1.15 "Black Han Sans",sans-serif;color:var(--y)}.mvpres span{font-size:14px;opacity:.85}
 #mvp form + form,#mvp .kakao{margin-top:10px}
@@ -744,7 +749,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .finish-match p{margin:0}
 /* 가입 신청: 팀 탭 숫자 배지 */
 .tabs b{position:relative}
-.tab-badge{position:absolute;top:-5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:800 11px/17px "Noto Sans KR",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card)}
+.tab-badge{position:absolute;top:-5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#d3323a;color:#fff;font:800 11px/17px "Noto Sans KR",sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--card)}
 /* MOM 투표 안 한 참석자: 투표 탭 맨 위 고정 */
 .mom-pin{position:sticky;top:8px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:12px 16px;border-radius:16px;background:var(--y);color:#13201a;text-decoration:none;width:100%;border:0;font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px #0003}
 .mom-pin span{display:grid;gap:2px}
@@ -843,10 +848,10 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .att-bar.low i{background:#f59e0b}
 .att-bar s{position:absolute;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--ink,#111) 45%,transparent)}
 .att-sub{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
-.att-sub b.need{color:#d97706}.att-sub b.ok{color:var(--g)}
+.att-sub b.need{color:light-dark(#a84b00,#ffb454)}.att-sub b.ok{color:var(--action)}
 .att-fold[open]{padding-bottom:16px}
 .att-fold[open]>*:not(summary){margin-inline:16px}
-.venue-rec-link{display:inline-block;margin-top:4px;color:var(--g);font-weight:700}
+.venue-rec-link{display:inline-block;margin-top:4px;color:var(--action);font-weight:700}
 /* 하단 플로팅 바: 내 투표 상태 */
 .votebar.done.is-in{background:#15803d!important;box-shadow:0 8px 24px rgba(21,128,61,.45)}
 .votebar.done.is-out{background:#c62828!important;box-shadow:0 8px 24px rgba(198,40,40,.45)}
@@ -855,7 +860,7 @@ form#assign>.btn{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0
 .my-vote>i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;font-style:normal;font-size:22px;font-weight:900}
 .is-in .my-vote>i{color:#15803d}.is-out .my-vote>i{color:#c62828}
 .my-vote>span{display:grid;line-height:1.15}
-.my-vote small{font-size:12px;opacity:.85;font-weight:700}
+.my-vote small{font-size:12px;color:#fff!important;font-weight:700}
 .my-vote b{font:24px/1.1 "Black Han Sans",sans-serif;color:#fff}
 .votebar.done .vote-result-actions button,.votebar.done .vote-result-actions button[data-leave-toggle]{background:rgba(255,255,255,.18)!important;color:#fff!important}
 .dues-list .btn.sm{min-width:72px;min-height:38px;padding:0 14px;border-radius:999px;font-size:14px}

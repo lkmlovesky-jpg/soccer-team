@@ -19,7 +19,7 @@
 
 @media (prefers-color-scheme: light){
 /* 클린 라이트 */
-:root[data-skin="b"]{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--mute:#6b7684;--line:#eef0f3;--g:#0a7a3f;--g2:#e8f5ee;--action:#0a7a3f;--surface-shadow:none;--pitch-surface:#0a7a3f}
+:root[data-skin="b"]{--bg:#f2f4f6;--card:#fff;--ink:#191f28;--mute:#5f6a78;--line:#eef0f3;--g:#0a7a3f;--g2:#e8f5ee;--action:#0a7a3f;--surface-shadow:none;--pitch-surface:#0a7a3f}
 :root[data-skin="b"] body{font-family:Pretendard,"Noto Sans KR",sans-serif}
 :root[data-skin="b"] h1, :root[data-skin="b"] h2, :root[data-skin="b"] .h, :root[data-skin="b"] .team{font-family:Pretendard,"Noto Sans KR",sans-serif!important;font-weight:800;letter-spacing:-.02em}
 :root[data-skin="b"] .top{background:#fff;color:#191f28;border-bottom:0}
@@ -53,7 +53,7 @@
 :root[data-skin="c"] .hero{--mute:#ffffffcc}
 :root[data-skin="c"] .hero::after{display:none}
 :root[data-skin="c"] .ticket .stub{background:var(--tc1);border-right-color:var(--tc2)}
-:root[data-skin="c"] .tabs a.on{color:var(--tc2);background:color-mix(in srgb,var(--tc2) 12%,#fff)}
+:root[data-skin="c"] .tabs a.on{color:var(--action);background:var(--g2)}
 :root[data-skin="c"] .lineup-link{border-color:color-mix(in srgb,var(--tc2) 35%,transparent)}
 }
 
@@ -77,11 +77,12 @@
 :root[data-skin="d"] .record-tabs a, :root[data-skin="d"] .record-order a{color:#ddd}
 :root[data-skin="d"] .record-tabs a[aria-current], :root[data-skin="d"] .record-order a[aria-current]{background:#ffd400;color:#111}
 :root[data-skin="d"] .lineup-link{border-color:#111}
+:root[data-skin="d"] .result-badge:not(.won,.lost,.scrim){background:#e4e4dc;color:#111}
 }
 
 @media (prefers-color-scheme: light){
 /* 소프트 잔디 */
-:root[data-skin="e"]{--bg:#eef7f0;--card:#fff;--ink:#1f3b2c;--mute:#55705f;--line:#d8eadf;--g:#1f7f47;--g2:#dbf2e3;--action:#23864c;--y:#ffe27a;--surface-shadow:0 6px 18px #2e9d5c14;--pitch-surface:linear-gradient(150deg,#2e9d5c,#1f7f47 60%,#17663a)}
+:root[data-skin="e"]{--bg:#eef7f0;--card:#fff;--ink:#1f3b2c;--mute:#55705f;--line:#d8eadf;--g:#1f7f47;--g2:#dbf2e3;--action:#1d7341;--y:#ffe27a;--surface-shadow:0 6px 18px #2e9d5c14;--pitch-surface:linear-gradient(150deg,#2e9d5c,#1f7f47 60%,#17663a)}
 :root[data-skin="e"] h1, :root[data-skin="e"] h2, :root[data-skin="e"] .h, :root[data-skin="e"] .team{font-family:"Jua","Noto Sans KR",sans-serif!important}
 :root[data-skin="e"] .top{background:linear-gradient(150deg,#58c487,#2e9d5c);border-bottom:0;border-radius:0 0 26px 26px}
 :root[data-skin="e"] .screen-switch .is-operator{background:#ffffff33;color:#fff;border-color:transparent}
@@ -149,20 +150,20 @@
 
 @media (prefers-color-scheme: light){
 /* 선셋 매치 */
-:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#8a6a78;--line:#f6dfd4;--g:#c23a22;--g2:#ffe6dc;--action:#d9452b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#e2623a 0%,#b8333d 50%,#6e2350 100%)}
+:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#7b5b69;--line:#f6dfd4;--g:#c23a22;--g2:#ffe6dc;--action:#b3331b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#e2623a 0%,#b8333d 50%,#6e2350 100%)}
 :root[data-skin="f"] .hero{--mute:#ffffffd9;border:0;border-radius:22px}
 :root[data-skin="f"] .hero::after{border-color:#ffffff40;width:260px;height:260px}
 :root[data-skin="f"] .top{background:linear-gradient(100deg,#8e2f5c,#ef5b3f);border-bottom:0}
 :root[data-skin="f"] .screen-switch .is-operator{background:#ffffff26;color:#fff;border-color:transparent}
 :root[data-skin="f"] .card, :root[data-skin="f"] .ticket{border-color:#f6dfd4;border-radius:20px}
 :root[data-skin="f"] .ticket .stub{background:linear-gradient(160deg,#ff9a5a,#ef5b3f)}
-:root[data-skin="f"] .tabs a.on{color:#d9452b;background:#ffe6dc}
+:root[data-skin="f"] .tabs a.on{color:var(--action);background:#ffe6dc}
 :root[data-skin="f"] .lineup-link{border-color:#ffb08f}
 }
 
 @media (prefers-color-scheme: light){
 /* 아이스 블루 */
-:root[data-skin="g"]{--bg:#eef6fc;--card:#fff;--ink:#10223a;--mute:#5a6e85;--line:#d6e7f5;--g:#1572b6;--g2:#e1f1fc;--action:#1577b8;--y:#ff7a1a;--surface-shadow:0 4px 14px #1f8fd612;--pitch-surface:linear-gradient(150deg,#2a86c8,#1665a3 55%,#10223a)}
+:root[data-skin="g"]{--bg:#eef6fc;--card:#fff;--ink:#10223a;--mute:#5a6e85;--line:#d6e7f5;--g:#1572b6;--g2:#e1f1fc;--action:#11649c;--y:#ff7a1a;--surface-shadow:0 4px 14px #1f8fd612;--pitch-surface:linear-gradient(150deg,#2a86c8,#1665a3 55%,#10223a)}
 :root[data-skin="g"] body{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
 :root[data-skin="g"] h1, :root[data-skin="g"] h2, :root[data-skin="g"] .h, :root[data-skin="g"] .team{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif!important;font-weight:700}
 :root[data-skin="g"] .hero{--mute:#ffffffd9;border:0}
@@ -172,13 +173,13 @@
 :root[data-skin="g"] .screen-switch .is-operator{background:transparent;color:#4fb3e8;border-color:#4fb3e8}
 :root[data-skin="g"] .card, :root[data-skin="g"] .ticket{border-color:#d6e7f5}
 :root[data-skin="g"] .ticket .stub{background:linear-gradient(150deg,#4fb3e8,#1f8fd6)}
-:root[data-skin="g"] .tabs a.on{color:#1577b8;background:#e1f1fc}
+:root[data-skin="g"] .tabs a.on{color:var(--action);background:#e1f1fc}
 :root[data-skin="g"] .lineup-link{border-color:#4fb3e8}
 }
 
 @media (prefers-color-scheme: light){
 /* 빈티지 클럽 */
-:root[data-skin="h"]{--bg:#f4ecd8;--card:#fbf6e9;--ink:#1f2a1f;--mute:#6b6450;--line:#d9cba6;--g:#1e4d2b;--g2:#e6dcc0;--action:#1e4d2b;--y:#c9a24a;--r:#8c1c2b;--surface-shadow:none;--pitch-surface:repeating-linear-gradient(90deg,#1e4d2b 0 28px,#245a33 28px 56px)}
+:root[data-skin="h"]{--bg:#f4ecd8;--card:#fbf6e9;--ink:#1f2a1f;--mute:#605945;--line:#d9cba6;--g:#1e4d2b;--g2:#e6dcc0;--action:#1e4d2b;--y:#c9a24a;--r:#8c1c2b;--surface-shadow:none;--pitch-surface:repeating-linear-gradient(90deg,#1e4d2b 0 28px,#245a33 28px 56px)}
 :root[data-skin="h"] h1, :root[data-skin="h"] h2, :root[data-skin="h"] .h, :root[data-skin="h"] .team{font-family:"Nanum Myeongjo",serif!important;font-weight:800}
 :root[data-skin="h"] .hero{--mute:#f4ecd8d9;border:3px double #c9a24a;border-radius:10px}
 :root[data-skin="h"] .hero::after{border-color:#c9a24a66}
@@ -195,7 +196,7 @@
 }
 
 /* 오로라 글래스 */
-:root[data-skin="i"]{color-scheme:dark;--bg:#1a1446;--card:#ffffff14;--ink:#f3f1ff;--mute:#c3bde8;--line:#ffffff24;--g:#7c5cff;--g2:#ffffff1a;--action:#b9a8ff;--y:#7af0d0;--surface-shadow:0 8px 24px #0003;--pitch-surface:linear-gradient(135deg,#ffffff26,#ffffff0d)}
+:root[data-skin="i"]{color-scheme:dark;--bg:#1a1446;--card:#ffffff14;--ink:#f3f1ff;--mute:#c3bde8;--line:#ffffff24;--g:#7453f5;--g2:#ffffff1a;--action:#b9a8ff;--y:#7af0d0;--surface-shadow:0 8px 24px #0003;--pitch-surface:linear-gradient(135deg,#ffffff26,#ffffff0d)}
 :root[data-skin="i"] body{background:radial-gradient(80% 50% at 10% 0%,#5b3df5 0,transparent 70%),radial-gradient(70% 50% at 100% 40%,#1fb5c9 0,transparent 70%),radial-gradient(80% 60% at 30% 100%,#c03ddc 0,transparent 70%),#1a1446}
 :root[data-skin="i"] .card, :root[data-skin="i"] .ticket, :root[data-skin="i"] .hero{backdrop-filter:blur(14px);border:1px solid #ffffff2e}
 :root[data-skin="i"] .hero{--mute:#ffffffcc;border-radius:24px}
@@ -237,7 +238,7 @@
 
 /* 모든 테마 공통: 카카오·위험 버튼은 원래 색 유지 */
 :root[data-skin] .btn.kakao{background:var(--kk);color:#191600;border:0}
-:root[data-skin] .btn.ghost.danger{background:transparent;color:#d64545;border:1.5px solid #f0c4c4}
+:root[data-skin] .btn.ghost.danger{background:transparent;color:light-dark(#c62828,#ff9a90);border:1.5px solid #f0c4c4}
 
 /* 가독성 보정: 배경과 글자·배지가 겹쳐 안 보이던 곳 */
 @media (prefers-color-scheme: light){
