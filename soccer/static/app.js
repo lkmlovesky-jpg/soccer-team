@@ -1184,7 +1184,7 @@ const paintShield = (el, a, b, skin) => {
   const sendKakaoFeed = (data, url, title, description) => {
     const link = {mobileWebUrl: url, webUrl: url};
     return Kakao.Share.sendDefault({objectType: "feed",
-      content: {title, ...(description ? {description} : {}), imageUrl: new URL(data.img, location.origin).href,
+      content: {...(title ? {title} : {}), ...(description ? {description} : {}), imageUrl: new URL(data.img, location.origin).href,
         imageWidth: Number(data.width) || 800, imageHeight: Number(data.height) || 400, link},
       buttons: [{title: data.btn || "투표하기", link}]});
   };
