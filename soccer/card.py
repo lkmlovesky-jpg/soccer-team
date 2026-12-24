@@ -469,7 +469,7 @@ def share_version(match, team_name, notice=False):
     if match.cancelled:
         fields += ("cancelled-card-sticker",)
     if notice:
-        fields += (NOTICE_CARD_VERSION,)
+        fields += (NOTICE_CARD_VERSION, match.schedule_previous)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
 
 
