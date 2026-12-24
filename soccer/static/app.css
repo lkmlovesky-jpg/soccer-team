@@ -326,6 +326,12 @@ button.day{padding:0;border:0;background:none;font:inherit;font-weight:700;color
 .dnd [data-pid]:not([data-pid=""]){cursor:grab;user-select:none;-webkit-user-select:none}
 .pitch button.pl{border:0;background:transparent;min-height:44px;padding:0 2px;cursor:pointer}
 .pitch button.pl:focus-visible{outline:2px solid var(--y);outline-offset:2px;border-radius:4px}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pitch{padding:7px 6px;gap:4px}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pitch::after{width:54px;height:54px;margin:-27px}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pl{align-content:center;gap:1px}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pl .pos{width:26px;min-width:26px;height:26px;font-size:10px}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pl .tk{line-height:16px;overflow-wrap:anywhere}
+.sqroot :is(.qwrap:not(.all) .dnd,.preview) .pl .pin-label{line-height:10px}
 #squad-player-picker [data-picker-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #squad-player-picker [data-picker-list] > p{grid-column:1/-1;margin:8px 0 0}
 .squad-picker-option{display:grid;align-content:center;color:var(--ink);width:100%;min-width:0;min-height:44px;padding-inline:5px;border:1px solid var(--line);text-align:left;cursor:pointer}
@@ -420,6 +426,10 @@ html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--v
 .top{position:relative}
 .top-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .top-bar .team{overflow-wrap:anywhere}
+.top .team-style-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;text-decoration:none}
+.team-style-back span{font-size:27px;line-height:1}
+.team-style-back:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.top:has(.team-style-back){padding-block:8px}
 .mylink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;border:1px solid rgba(255,255,255,.6);border-radius:999px}
 .screen-switch{position:relative;flex:none}
 .screen-switch summary{cursor:pointer;list-style:none}
@@ -991,7 +1001,7 @@ a.card.lineup-link[hidden]{display:none}
 .result-badge.scrim{background:color-mix(in srgb,var(--g) 14%,var(--card));color:var(--ink)}
 
 /* 팀 꾸미기 */
-.tk{padding-bottom:96px}
+.theme-set.tk{padding-bottom:96px}
 .tk-top{position:sticky;top:var(--top-h,0px);z-index:5;background:var(--bg);margin:0 -16px;padding:4px 16px 10px}
 .tk-prev{border-radius:18px;padding:14px 16px 16px;margin:0}
 .tk-prev-row{display:flex;align-items:center;gap:8px}
