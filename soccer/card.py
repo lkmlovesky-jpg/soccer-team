@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 6
+NOTICE_CARD_VERSION = 7
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -496,7 +496,7 @@ def _schedule_notice(match, team, palette, crest):
     for x in range(0, 800, 100):
         draw.rectangle((x, 0, x + 49, 400), fill=palette.stripe)
 
-    def text(x, y, value, size, width, color, *, bold=False):
+    def text(x, y, value, size, width, color, *, bold=False, strike_after=None):
         face = "BlackHanSans-Regular.ttf" if bold else "NanumGothic-Bold.ttf"
         font = _fit(draw, value, face, size, width)
         if draw.textlength(value, font=font) > width:
@@ -509,31 +509,38 @@ def _schedule_notice(match, team, palette, crest):
                     high = middle - 1
             value = value[:low] + "…"
         draw.text((x, y), value, font=font, fill=color, anchor="lt")
+        if strike_after and value.startswith(strike_after):
+            left = x + draw.textlength(strike_after, font=font)
+            right = x + draw.textlength(value, font=font)
+            middle = y + draw.textbbox((0, 0), value, font=font, anchor="lt")[3] / 2
+            draw.line((left, middle, right, middle), fill=color, width=2)
 
-    draw.rectangle((0, 0, 799, 86), fill=palette.accent)
+    draw.rectangle((0, 0, 799, 70), fill=palette.accent)
     # The header uses the same contrast pair as the team's existing badges.
-    text(35, 20, badge, 48, 520, palette.badge_text, bold=True)
-    text(565, 30, team, 27, 200 if crest is None else 132, palette.badge_text, bold=True)
+    text(35, 15, badge, 42, 520, palette.badge_text, bold=True)
+    text(565, 22, team, 26, 200 if crest is None else 132, palette.badge_text, bold=True)
     if crest is not None:
-        emblem.draw(image, 734, 43, 48, crest)
+        emblem.draw(image, 734, 35, 44, crest)
 
     dt = match.date_time
     date_text = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})"
+    text(33, 84, date_text, 65, 725, palette.text, bold=True)
     old_date = datetime.fromisoformat(previous["date_time"]) if time_changed else None
     date_changed = old_date is not None and old_date.date() != dt.date()
     old_time = old_date.strftime("%m/%d %H:%M" if date_changed else "%H:%M") if old_date else None
-    new_time = dt.strftime("%m/%d %H:%M" if date_changed else "%H:%M")
+    new_time = dt.strftime("%H:%M")
 
     def panel(left, right, label, value, old_value, *, changed, size):
         draw.rounded_rectangle(
-            (left, 105, right, 312), radius=13, fill=palette.stripe,
+            (left, 161, right, 316), radius=13, fill=palette.stripe,
             outline=palette.accent if changed else palette.line, width=2
         )
         width = right - left - 32
-        text(left + 16, 126, label, 28, width, palette.text, bold=True)
-        text(left + 16, 176, value, size, width, palette.accent if changed else palette.text, bold=True)
+        text(left + 16, 172, label, 23, width, palette.text, bold=True)
         if old_value:
-            text(left + 16, 254, "이전 · " + old_value, 23, width, palette.sub)
+            text(left + 16, 207, "이전 · " + old_value, 23, width, palette.sub, strike_after="이전 · ")
+        text(left + 16, 247 if old_value else 204, value, size, width,
+             palette.accent if changed else palette.text, bold=True)
 
     panel(31, 268, "일시" if date_changed else "시간", new_time, old_time, changed=time_changed, size=59)
     if place_changed and previous["place"] == match.place and previous.get("address") != match.address:
@@ -543,8 +550,7 @@ def _schedule_notice(match, team, palette, crest):
         panel(281, 768, "장소", match.place, previous.get("place"), changed=place_changed, size=46)
 
     draw.line((31, 334, 769, 334), fill=palette.line, width=2)
-    text(36, 353, date_text, 25, 243, palette.sub)
-    text(400, 349, "다시 투표하기", 34, 363, palette.accent, bold=True)
+    text(33, 349, "다시 투표하기", 34, 363, palette.accent, bold=True)
     draw.rectangle((0, 0, 799, 399), outline=palette.accent, width=9)
     buf = io.BytesIO()
     image.save(buf, "PNG", optimize=True)
