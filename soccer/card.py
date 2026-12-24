@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 7
+NOTICE_CARD_VERSION = 8
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -498,7 +498,7 @@ def _schedule_notice(match, team, palette, crest):
     for x in range(0, 800, 100):
         draw.rectangle((x, 0, x + 49, 400), fill=palette.stripe)
 
-    def text(x, y, value, size, width, color, *, bold=False, strike_after=None):
+    def text(x, y, value, size, width, color, *, bold=False, strike=False):
         face = "BlackHanSans-Regular.ttf" if bold else "NanumGothic-Bold.ttf"
         font = _fit(draw, value, face, size, width)
         if draw.textlength(value, font=font) > width:
@@ -511,11 +511,10 @@ def _schedule_notice(match, team, palette, crest):
                     high = middle - 1
             value = value[:low] + "…"
         draw.text((x, y), value, font=font, fill=color, anchor="lt")
-        if strike_after and value.startswith(strike_after):
-            left = x + draw.textlength(strike_after, font=font)
+        if strike:
             right = x + draw.textlength(value, font=font)
             middle = y + draw.textbbox((0, 0), value, font=font, anchor="lt")[3] / 2
-            draw.line((left, middle, right, middle), fill=color, width=2)
+            draw.line((x, middle, right, middle), fill=palette.text, width=2)
 
     draw.rectangle((0, 0, 799, 70), fill=palette.accent)
     # The header uses the same contrast pair as the team's existing badges.
@@ -527,29 +526,36 @@ def _schedule_notice(match, team, palette, crest):
     dt = match.date_time
     date_text = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})"
     text(33, 84, date_text, 65, 725, palette.text, bold=True)
-    old_date = datetime.fromisoformat(previous["date_time"]) if time_changed else None
-    date_changed = old_date is not None and old_date.date() != dt.date()
-    old_time = old_date.strftime("%m/%d %H:%M" if date_changed else "%H:%M") if old_date else None
+    old_date = datetime.fromisoformat(previous["date_time"]) if time_changed else dt
+    date_changed = old_date.date() != dt.date()
+    old_time = old_date.strftime("%m/%d %H:%M" if date_changed else "%H:%M")
     new_time = dt.strftime("%H:%M")
+    old_place = previous.get("place") or match.place
+    new_place = match.place
+    if place_changed and old_place == new_place and previous.get("address") != match.address:
+        old_place = previous.get("address") or "주소 미입력"
+        new_place = match.address or "주소 미입력"
 
-    def panel(left, right, label, value, old_value, *, changed, size):
-        draw.rounded_rectangle(
-            (left, 161, right, 316), radius=13, fill=palette.stripe,
-            outline=palette.accent if changed else palette.line, width=2
-        )
-        width = right - left - 32
-        text(left + 16, 172, label, 23, width, palette.text, bold=True)
-        if old_value:
-            text(left + 16, 207, "이전 · " + old_value, 23, width, palette.sub, strike_after="이전 · ")
-        text(left + 16, 247 if old_value else 204, value, size, width,
-             palette.accent if changed else palette.text, bold=True)
+    def panel(x, heading, *, old=False):
+        draw.rounded_rectangle((x, 160, x + 354, 321), radius=15, fill=palette.stripe,
+                               outline=palette.line if old else palette.accent, width=2 if old else 3)
+        draw.rounded_rectangle((x + 16, 173, x + 144, 207), radius=8,
+                               fill=palette.bg if old else palette.accent)
+        text(x + 32, 181, heading, 23, 108, palette.text if old else palette.badge_text, bold=True)
 
-    panel(31, 268, "일시" if date_changed else "시간", new_time, old_time, changed=time_changed, size=59)
-    if place_changed and previous["place"] == match.place and previous.get("address") != match.address:
-        panel(281, 768, "주소", match.address or "주소 미입력", previous.get("address") or "주소 미입력",
-              changed=True, size=38)
+    panel(31, "이전 일정", old=True)
+    panel(415, "변경 일정")
+    if time_changed or place_changed:
+        text(48, 218, old_time, 54, 308, palette.sub, bold=True, strike=time_changed)
+        text(48, 276, old_place, 35, 308, palette.sub, bold=True, strike=place_changed)
     else:
-        panel(281, 768, "장소", match.place, previous.get("place"), changed=place_changed, size=46)
+        text(48, 243, "이전 일정 정보 없음", 26, 308, palette.sub)
+    text(432, 218, new_time, 54, 310, palette.accent, bold=True)
+    text(432, 276, new_place, 35, 310, palette.accent, bold=True)
+
+    draw.ellipse((381, 225, 419, 263), fill=palette.bg, outline=palette.accent, width=2)
+    draw.line((391, 244, 409, 244), fill=palette.accent, width=3)
+    draw.line((403, 238, 409, 244, 403, 250), fill=palette.accent, width=3)
 
     draw.line((31, 334, 769, 334), fill=palette.line, width=2)
     text(33, 349, "다시 투표하기", 34, 363, palette.accent, bold=True)
