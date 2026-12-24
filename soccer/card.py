@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 9
+NOTICE_CARD_VERSION = 10
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -491,8 +491,8 @@ def _schedule_notice(match, team, palette, crest):
     previous = getattr(match, "schedule_previous", None) or {}
     time_changed = bool(previous.get("date_time"))
     place_changed = bool(previous.get("place"))
-    badge = ("시간·장소 변경" if time_changed and place_changed else
-             "시간 변경" if time_changed else "장소 변경" if place_changed else "일정 변경")
+    badge = ("경기 시간/장소 변경" if time_changed and place_changed else
+             "경기 시간 변경" if time_changed else "경기 장소 변경" if place_changed else "경기 일정 변경")
     image = Image.new("RGB", (800, 400), palette.bg)
     draw = ImageDraw.Draw(image)
     for x in range(0, 800, 100):
