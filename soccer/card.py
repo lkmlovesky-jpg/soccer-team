@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 10
+NOTICE_CARD_VERSION = 11
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -518,10 +518,16 @@ def _schedule_notice(match, team, palette, crest):
 
     draw.rectangle((0, 0, 799, 70), fill=palette.accent)
     # The header uses the same contrast pair as the team's existing badges.
-    text(35, 15, badge, 42, 520, palette.badge_text, bold=True)
-    text(565, 22, team, 26, 200 if crest is None else 132, palette.badge_text, bold=True)
+    title_x = 87 if crest is not None else 35
+    text(title_x, 15, badge, 42, 527 - title_x, palette.badge_text, bold=True)
     if crest is not None:
-        emblem.draw(image, 734, 35, 44, crest)
+        emblem.draw(image, 52, 35, 44, crest)
+    opponent = (match.opponent or "").strip()
+    if opponent:
+        label = f"vs {opponent}"
+        font = _fit(draw, label, "BlackHanSans-Regular.ttf", 30, 220)
+        label_width = min(220, draw.textlength(label, font=font))
+        text(round(759 - label_width), 22, label, 30, 220, palette.badge_text, bold=True)
 
     dt = match.date_time
     date_text = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})"
