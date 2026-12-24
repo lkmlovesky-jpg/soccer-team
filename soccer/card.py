@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 8
+NOTICE_CARD_VERSION = 9
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -536,29 +536,22 @@ def _schedule_notice(match, team, palette, crest):
         old_place = previous.get("address") or "주소 미입력"
         new_place = match.address or "주소 미입력"
 
-    def panel(x, heading, *, old=False):
-        draw.rounded_rectangle((x, 160, x + 354, 321), radius=15, fill=palette.stripe,
-                               outline=palette.line if old else palette.accent, width=2 if old else 3)
-        draw.rounded_rectangle((x + 16, 173, x + 144, 207), radius=8,
-                               fill=palette.bg if old else palette.accent)
-        text(x + 32, 181, heading, 23, 108, palette.text if old else palette.badge_text, bold=True)
-
-    panel(31, "이전 일정", old=True)
-    panel(415, "변경 일정")
+    draw.rounded_rectangle((31, 158, 385, 370), radius=15, fill=palette.stripe,
+                           outline=palette.line, width=2)
+    draw.rounded_rectangle((415, 158, 769, 370), radius=15, fill=palette.stripe,
+                           outline=palette.accent, width=3)
     if time_changed or place_changed:
-        text(48, 218, old_time, 54, 308, palette.sub, bold=True, strike=time_changed)
-        text(48, 276, old_place, 35, 308, palette.sub, bold=True, strike=place_changed)
+        text(48, 180, old_time, 80, 308, palette.sub, bold=True, strike=time_changed)
+        text(48, 281, old_place, 56, 308, palette.sub, bold=True, strike=place_changed)
     else:
-        text(48, 243, "이전 일정 정보 없음", 26, 308, palette.sub)
-    text(432, 218, new_time, 54, 310, palette.accent, bold=True)
-    text(432, 276, new_place, 35, 310, palette.accent, bold=True)
+        text(48, 247, "이전 일정 정보 없음", 28, 308, palette.sub)
+    text(432, 180, new_time, 80, 310, palette.accent, bold=True)
+    text(432, 281, new_place, 56, 310, palette.accent, bold=True)
 
-    draw.ellipse((381, 225, 419, 263), fill=palette.bg, outline=palette.accent, width=2)
-    draw.line((391, 244, 409, 244), fill=palette.accent, width=3)
-    draw.line((403, 238, 409, 244, 403, 250), fill=palette.accent, width=3)
+    draw.ellipse((381, 245, 419, 283), fill=palette.bg, outline=palette.accent, width=2)
+    draw.line((391, 264, 409, 264), fill=palette.accent, width=3)
+    draw.line((403, 258, 409, 264, 403, 270), fill=palette.accent, width=3)
 
-    draw.line((31, 334, 769, 334), fill=palette.line, width=2)
-    text(33, 349, "다시 투표하기", 34, 363, palette.accent, bold=True)
     draw.rectangle((0, 0, 799, 399), outline=palette.accent, width=9)
     buf = io.BytesIO()
     image.save(buf, "PNG", optimize=True)
