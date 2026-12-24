@@ -466,6 +466,8 @@ def share_version(match, team_name, notice=False):
               match.opponent, match.formation, match.max_attend, match.cancelled, match.schedule_revision, team_name,
               team_match_palette(team), EMBLEM_VERSION, getattr(team, "mascot", None), getattr(team, "crest_v", None),
               "vote-card-clean")
+    if match.cancelled:
+        fields += ("cancelled-card-sticker",)
     if notice:
         fields += (NOTICE_CARD_VERSION,)
     return sha256(repr(fields).encode("utf-8")).hexdigest()[:16]
@@ -999,8 +1001,13 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
         cx = 800 - M - 120
         d.text((cx, 262), team, font=_fit(d, team, "BlackHanSans-Regular.ttf", 40, 240), anchor="mm", fill=p.badge_text)
     tw = r - l + th * .2
-    _shear_text(img, (min(cx - tw / 2, 800 - M - tw), M - t * 0 - 4), tag, tf, URGENT_RED if urgent else p.badge_text,
-                shadow="#00000033", stroke=4 if urgent else 0, stroke_fill="#ffffff")
+    if m.cancelled:
+        d.rounded_rectangle((512, 20, 770, 125), radius=20, fill="#b91c1c", outline="#ffffff", width=4)
+        d.text((641, 75), "경기 취소", font=_f("BlackHanSans-Regular.ttf", 56), fill="#ffffff", anchor="mm")
+    else:
+        _shear_text(img, (min(cx - tw / 2, 800 - M - tw), M - t * 0 - 4), tag, tf,
+                    URGENT_RED if urgent else p.badge_text, shadow="#00000033",
+                    stroke=4 if urgent else 0, stroke_fill="#ffffff")
     if urgent:
         uf = _f("BlackHanSans-Regular.ttf", 30)
         label = "투표 마감 임박"
@@ -1011,8 +1018,19 @@ def render_clean(m, team, n, today=None, *, palette=None, crest=None):
         d.text((44, 44), "MATCH DAY", font=_f("BlackHanSans-Regular.ttf", 26), fill=p.accent)
     dt = m.date_time
     when = f"{dt.month}.{dt.day} {WEEK[dt.weekday()]} {dt:%H:%M}"
-    _shear_text(img, (40, 98), when, _fit(d, when, "BlackHanSans-Regular.ttf", 64, 420), p.text, shadow="#00000055")
-    _shear_text(img, (42, 182), m.place, _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 380), p.accent)
+    when_font = _fit(d, when, "BlackHanSans-Regular.ttf", 64, 420)
+    place_font = _fit(d, m.place, "BlackHanSans-Regular.ttf", 38, 380)
+    when_width = _shear_text(img, (40, 98), when, when_font, p.text, shadow="#00000055")
+    place_width = _shear_text(img, (42, 182), m.place, place_font, p.accent)
+    if m.cancelled:
+        for x, y, value, font, width in (
+            (40, 98, when, when_font, when_width),
+            (42, 182, m.place, place_font, place_width),
+        ):
+            _, top, _, bottom = d.textbbox((0, 0), value, font=font)
+            middle = y + (bottom - top) // 2
+            d.line((x, middle, x + width, middle), fill=p.bg, width=8)
+            d.line((x, middle, x + width, middle), fill=p.text, width=4)
     if m.opponent:
         d.text((44, 240), f"vs {m.opponent}", font=_fit(d, f"vs {m.opponent}", "NanumGothic-Bold.ttf", 28, 400), fill=p.sub)
     need = m.max_attend - n
