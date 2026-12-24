@@ -288,6 +288,8 @@ def _reset_attendance(match, *, vote_only):
     match.quarter_totals = None
     match.schedule_revision += 1
     match.vote_reset_only = vote_only
+    if vote_only:
+        match.schedule_previous = None
 
 
 @bp.post("/m/<int:mid>/settings")
@@ -318,7 +320,8 @@ def settings(mid):
             venue_changed |= abs(lat - m.lat) >= 0.0001 or abs(lon - m.lon) >= 0.0001
         else:
             venue_changed |= (address or "").strip() != (m.address or "").strip()
-    schedule_changed = when.replace(second=0, microsecond=0) != m.date_time.replace(second=0, microsecond=0) or venue_changed
+    time_changed = when.replace(second=0, microsecond=0) != m.date_time.replace(second=0, microsecond=0)
+    schedule_changed = time_changed or venue_changed
     if schedule_changed and m.status == "done":
         flash("종료된 경기의 일정은 기록에서 경기를 다시 연 뒤 변경할 수 있어요.")
         return redirect(url_for("views.match", mid=mid))
@@ -329,6 +332,12 @@ def settings(mid):
         address = None
         coordinates = weather.geocode(place_name)
         lat, lon = coordinates if coordinates else (None, None)
+    if schedule_changed:
+        m.schedule_previous = {
+            "date_time": m.date_time.isoformat() if time_changed else None,
+            "place": m.place if venue_changed else None,
+            "address": m.address if venue_changed else None,
+        }
     m.place, m.max_attend = place_name, _max_attend(f.get("max_attend"))
     m.date_time, m.address, m.lat, m.lon = when, address, lat, lon
     if "opponent" in f:

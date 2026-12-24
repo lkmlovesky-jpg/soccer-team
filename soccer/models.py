@@ -223,6 +223,7 @@ class Match(db.Model):
     lineup_cleared = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     lineup_draft = db.Column(db.JSON)
     quarter_totals = db.Column(db.JSON)
+    schedule_previous = db.Column(db.JSON)
     vote_reset_only = db.Column(db.Boolean, default=False, server_default=db.text("false"), nullable=False)
     address = db.Column(db.String(200))
     lat = db.Column(db.Float)
