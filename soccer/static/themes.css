@@ -2,7 +2,7 @@
    팀 컬러(c)는 html 의 --tc1(주색)·--tc2(보조색)를 써요. */
 
 /* 나이트 피치 */
-:root[data-skin="a"]{color-scheme:dark;--bg:#0a120e;--card:#111c16;--ink:#ecf4ee;--mute:#94a89b;--line:#1d2c24;--g:#15803f;--g2:#15301f;--y:#d4ff3a;--action:#6fe39b;--surface-shadow:none;--pitch-surface:radial-gradient(120% 90% at 85% 0%,#1d7a45 0,#0d3a23 55%,#08200f 100%)}
+:root[data-skin="a"]{color-scheme:dark;--bg:#0a120e;--card:#111c16;--ink:#ecf4ee;--mute:#94a89b;--line:#1d2c24;--g:#15803f;--g2:#15301f;--y:#c4e47b;--action:#6fe39b;--surface-shadow:none;--pitch-surface:radial-gradient(120% 90% at 85% 0%,#1d7a45 0,#0d3a23 55%,#08200f 100%)}
 :root[data-skin="a"] .top{background:#0a120ecc;backdrop-filter:blur(10px);border-bottom:1px solid #1d2c24}
 :root[data-skin="a"] .screen-switch .is-operator{background:transparent;color:var(--y);border-color:#d4ff3a66}
 :root[data-skin="a"] .hero{--mute:#ffffffcc}
@@ -10,7 +10,7 @@
 :root[data-skin="a"] .hero::after{border-color:#d4ff3a30}
 :root[data-skin="a"] .card{border-color:#1d2c24}
 :root[data-skin="a"] .btn{background:var(--y);color:#0a120e}
-:root[data-skin="a"] .btn.ghost{background:transparent;color:var(--y);border-color:#d4ff3a88}
+:root[data-skin="a"] .btn.ghost{background:transparent;color:var(--y);border-color:#c4e47880}
 :root[data-skin="a"] .tabs{background:#111c16e6;backdrop-filter:blur(12px);border-color:#24382c}
 :root[data-skin="a"] .tabs a.on{color:var(--y);background:#1b2e22}
 :root[data-skin="a"] .kmap{background:#14241a repeating-linear-gradient(45deg,transparent 0 22px,#ffffff08 22px 44px)}
@@ -101,14 +101,14 @@
 
 @media (prefers-color-scheme: light){
 /* 로열 퍼플 */
-:root[data-skin="k"]{--bg:#f6f2f7;--card:#fff;--ink:#2a0030;--mute:#6e5a73;--line:#eadfee;--g:#38003c;--g2:#f1e6f3;--action:#38003c;--y:#04f5ff;--r:#e90052;--surface-shadow:0 4px 14px #38003c12;--pitch-surface:linear-gradient(115deg,#38003c 0 76%,#e90052 76% 79%,#38003c 79% 82%,#04f5ff 82% 84%,#38003c 84%)}
+:root[data-skin="k"]{--bg:#f6f2f7;--card:#fff;--ink:#2a0030;--mute:#6e5a73;--line:#eadfee;--g:#38003c;--g2:#f1e6f3;--action:#38003c;--y:#a1e9ed;--r:#e90052;--surface-shadow:0 4px 14px #38003c12;--pitch-surface:linear-gradient(115deg,#38003c 0 78%,#a92c59 78% 80%,#38003c 80% 84%,#257884 84% 86%,#38003c 86%)}
 :root[data-skin="k"] body{font-family:"Noto Sans KR",sans-serif}
 :root[data-skin="k"] h1, :root[data-skin="k"] .hero h1{font-family:"Exo 2","Black Han Sans",sans-serif!important;font-style:italic;letter-spacing:-.02em}
 :root[data-skin="k"] .hero{--mute:#ffffffd0;border:0;border-radius:16px}
 :root[data-skin="k"] .hero::after{display:none}
-:root[data-skin="k"] .hero .label{color:#04f5ff}
-:root[data-skin="k"] .hero .dd{background:#04f5ff;color:#38003c;box-shadow:0 0 0 2px #38003c}
-:root[data-skin="k"] .top{background:#38003c;border-bottom:4px solid;border-image:linear-gradient(90deg,#e90052,#04f5ff) 1}
+:root[data-skin="k"] .hero .label{color:var(--y)}
+:root[data-skin="k"] .hero .dd{background:var(--y);color:#38003c;box-shadow:0 0 0 2px #38003c}
+:root[data-skin="k"] .top{background:#38003c;border-bottom:2px solid;border-image:linear-gradient(90deg,#a94570,#75bdc8) 1}
 :root[data-skin="k"] .screen-switch .is-operator{background:transparent;color:#04f5ff;border-color:#04f5ff}
 :root[data-skin="k"] .card, :root[data-skin="k"] .ticket{border-color:#eadfee;border-radius:14px}
 :root[data-skin="k"] .btn{background:#38003c;color:#fff;border-radius:10px}
@@ -117,7 +117,7 @@
 :root[data-skin="k"] .ticket .stub{background:linear-gradient(160deg,#38003c,#5a0060);border-right-color:#04f5ff}
 :root[data-skin="k"] .tabs{background:#38003c;border:0}
 :root[data-skin="k"] .tabs a{color:#cdb6d2}
-:root[data-skin="k"] .tabs a.on{color:#38003c;background:#04f5ff}
+:root[data-skin="k"] .tabs a.on{color:#38003c;background:var(--y)}
 :root[data-skin="k"] .record-tabs a[aria-current], :root[data-skin="k"] .record-order a[aria-current]{background:#38003c}
 :root[data-skin="k"] .lineup-link{border-color:#e90052}
 }
@@ -150,10 +150,10 @@
 
 @media (prefers-color-scheme: light){
 /* 선셋 매치 */
-:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#7b5b69;--line:#f6dfd4;--g:#c23a22;--g2:#ffe6dc;--action:#b3331b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#e2623a 0%,#b8333d 50%,#6e2350 100%)}
+:root[data-skin="f"]{--bg:#fff6f1;--card:#fff;--ink:#3a1d2e;--mute:#7b5b69;--line:#f6dfd4;--g:#c23a22;--g2:#ffe6dc;--action:#b3331b;--y:#ffd36b;--surface-shadow:0 6px 18px #ef5b3f14;--pitch-surface:linear-gradient(160deg,#ae452b 0%,#a3303a 50%,#6e2350 100%)}
 :root[data-skin="f"] .hero{--mute:#ffffffd9;border:0;border-radius:22px}
 :root[data-skin="f"] .hero::after{border-color:#ffffff40;width:260px;height:260px}
-:root[data-skin="f"] .top{background:linear-gradient(100deg,#8e2f5c,#ef5b3f);border-bottom:0}
+:root[data-skin="f"] .top{background:linear-gradient(100deg,#8e2f5c,#aa422d);border-bottom:0}
 :root[data-skin="f"] .screen-switch .is-operator{background:#ffffff26;color:#fff;border-color:transparent}
 :root[data-skin="f"] .card, :root[data-skin="f"] .ticket{border-color:#f6dfd4;border-radius:20px}
 :root[data-skin="f"] .ticket .stub{background:linear-gradient(160deg,#ff9a5a,#ef5b3f)}
@@ -197,7 +197,7 @@
 
 /* 오로라 글래스 */
 :root[data-skin="i"]{color-scheme:dark;--bg:#1a1446;--card:#ffffff14;--ink:#f3f1ff;--mute:#c3bde8;--line:#ffffff24;--g:#7453f5;--g2:#ffffff1a;--action:#b9a8ff;--y:#7af0d0;--surface-shadow:0 8px 24px #0003;--pitch-surface:linear-gradient(135deg,#ffffff26,#ffffff0d)}
-:root[data-skin="i"] body{background:radial-gradient(80% 50% at 10% 0%,#5b3df5 0,transparent 70%),radial-gradient(70% 50% at 100% 40%,#1fb5c9 0,transparent 70%),radial-gradient(80% 60% at 30% 100%,#c03ddc 0,transparent 70%),#1a1446}
+:root[data-skin="i"] body{background:radial-gradient(80% 50% at 10% 0%,#4431ae 0,transparent 70%),radial-gradient(70% 50% at 100% 40%,#176d79 0,transparent 70%),radial-gradient(80% 60% at 30% 100%,#76358d 0,transparent 70%),#1a1446}
 :root[data-skin="i"] .card, :root[data-skin="i"] .ticket, :root[data-skin="i"] .hero{backdrop-filter:blur(14px);border:1px solid #ffffff2e}
 :root[data-skin="i"] .hero{--mute:#ffffffcc;border-radius:24px}
 :root[data-skin="i"] .hero::after{border-color:#ffffff30}
@@ -205,11 +205,11 @@
 :root[data-skin="i"] .screen-switch .is-operator{background:#ffffff1f;color:#fff;border-color:#ffffff40}
 :root[data-skin="i"] .card{border-radius:22px}
 :root[data-skin="i"] .sheet, :root[data-skin="i"] #newm, :root[data-skin="i"] .gr-bar{background:#2a2160}
-:root[data-skin="i"] .btn{background:linear-gradient(100deg,#7c5cff,#1fb5c9);color:#fff;border-radius:14px}
+:root[data-skin="i"] .btn{background:linear-gradient(100deg,#6742c9,#176d79);color:#fff;border-radius:14px}
 :root[data-skin="i"] .btn.kakao{background:var(--kk);color:#191600}
 :root[data-skin="i"] .btn.ghost{background:transparent;color:#fff;border-color:#ffffff66}
 :root[data-skin="i"] .ticket .stub{background:#ffffff1f}
-:root[data-skin="i"] .tabs{background:#ffffff1a;backdrop-filter:blur(16px);border-color:#ffffff2e}
+:root[data-skin="i"] .tabs{background:#21184bea;backdrop-filter:blur(16px);border-color:#ffffff2e}
 :root[data-skin="i"] .tabs a{color:#d6d1f5}
 :root[data-skin="i"] .tabs a.on{color:#fff;background:#ffffff26}
 :root[data-skin="i"] .kmap{background:#ffffff10}
