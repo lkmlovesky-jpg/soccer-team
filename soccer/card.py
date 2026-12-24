@@ -13,7 +13,7 @@ EMBLEM_VERSION = "emblem-14"
 FONTS = os.path.join(os.path.dirname(__file__), "static", "fonts")
 WEEK = "월화수목금토일"
 G, G2, Y, W, INK = (11, 107, 55), (16, 128, 57), (255, 212, 0), (255, 255, 255), (19, 32, 26)
-NOTICE_CARD_VERSION = 4
+NOTICE_CARD_VERSION = 5
 MVP_CARD_VERSION = 16
 MVP_SHARE_HEIGHT = 400
 MVP_QUARTERS_TOP = 449
@@ -485,14 +485,16 @@ def _fit(d, text, name, size, width):
     return _f(name, size)
 
 
-def _schedule_notice(match, team, palette):
+def _schedule_notice(match, team, palette, crest):
     previous = getattr(match, "schedule_previous", None) or {}
-    old_time = datetime.fromisoformat(previous["date_time"]) if previous.get("date_time") else None
-    old_place = previous.get("place")
-    title = ("경기 시간 · 경기장 변경" if old_time and old_place else
-             "경기 시간 변경" if old_time else "경기장 변경" if old_place else "경기 일정 변경")
+    time_changed = bool(previous.get("date_time"))
+    place_changed = bool(previous.get("place"))
+    badge = ("시간·장소 변경" if time_changed and place_changed else
+             "시간 변경" if time_changed else "장소 변경" if place_changed else "일정 변경")
     image = Image.new("RGB", (800, 400), palette.bg)
     draw = ImageDraw.Draw(image)
+    for x in range(0, 800, 100):
+        draw.rectangle((x, 0, x + 49, 400), fill=palette.stripe)
 
     def text(x, y, value, size, width, color, *, bold=False):
         face = "BlackHanSans-Regular.ttf" if bold else "NanumGothic-Bold.ttf"
@@ -508,41 +510,40 @@ def _schedule_notice(match, team, palette):
             value = value[:low] + "…"
         draw.text((x, y), value, font=font, fill=color, anchor="lt")
 
-    draw.rectangle((0, 0, 799, 86), fill=palette.accent)
-    text(36, 16, title, 53, 720, palette.badge_text, bold=True)
+    team_x = 40
+    if crest is not None:
+        emblem.draw(image, 72, 50, 55, crest)
+        team_x = 110
+    text(team_x, 33, team, 28, 455 - team_x, palette.accent, bold=True)
+    badge_font = _f("BlackHanSans-Regular.ttf", 35)
+    left = 759 - draw.textlength(badge, font=badge_font) - 38
+    draw.rounded_rectangle((left, 23, 759, 78), radius=12, fill=palette.accent)
+    text(left + 19, 34, badge, 35, 720, palette.badge_text, bold=True)
+
     dt = match.date_time
     date_text = f"{dt.month}월 {dt.day}일 ({WEEK[dt.weekday()]})"
-    rows = []
-    if old_time:
-        date_changed = old_time.date() != dt.date()
-        fmt = "%m/%d %H:%M" if date_changed else "%H:%M"
-        rows.append(("일시" if date_changed else "시간", old_time.strftime(fmt), dt.strftime(fmt)))
-    if old_place:
-        if old_place == match.place and previous.get("address") != match.address:
-            rows.append(("주소", previous.get("address") or "주소 미입력", match.address or "주소 미입력"))
+    if time_changed:
+        old = datetime.fromisoformat(previous["date_time"])
+        left = 31 if old.date() != dt.date() else 493
+        draw.rounded_rectangle((left, 91, 767, 165), radius=10, fill=palette.accent)
+        if left == 31:
+            text(40, 102, f"{date_text} {dt:%H:%M}", 61, 708, palette.badge_text, bold=True)
         else:
-            rows.append(("경기장", old_place, match.place))
-    if rows:
-        draw.rounded_rectangle((385, 100, 769, 282), radius=12, outline=palette.accent, width=2)
-        text(140, 113, "변경 전", 26, 220, palette.sub)
-        text(407, 113, "변경 후", 26, 333, palette.accent)
-        for index, (label, before, after) in enumerate(rows):
-            y = 154 + 64 * index if len(rows) == 2 else 183
-            text(36, y + 7, label, 23, 95, palette.sub)
-            text(139, y, before, 33, 228, palette.text, bold=True)
-            text(407, y, after, 39, 340, palette.accent, bold=True)
-        context = date_text if old_time else f"{date_text} {dt:%H:%M}"
-        if not old_place:
-            context += " · " + match.place
-        elif old_place == match.place:
-            context += " · " + match.place
-        text(36, 296, context, 25, 724, palette.sub)
+            text(40, 102, date_text, 61, 440, palette.text, bold=True)
+            text(510, 102, f"{dt:%H:%M}", 61, 241, palette.badge_text, bold=True)
     else:
-        text(36, 124, f"{date_text} {dt:%H:%M}", 57, 724, palette.text, bold=True)
-        text(36, 205, match.place, 48, 724, palette.accent, bold=True)
-    draw.line((36, 334, 764, 334), fill=palette.line, width=2)
-    text(36, 350, "참석 여부를 다시 알려주세요", 30, 550, palette.accent, bold=True)
-    text(592, 355, team, 22, 172, palette.sub)
+        text(40, 102, f"{date_text} {dt:%H:%M}", 61, 708, palette.text, bold=True)
+
+    if place_changed:
+        draw.rounded_rectangle((31, 185, 767, 257), radius=10, fill=palette.accent)
+    text(40, 195, match.place, 52, 710, palette.badge_text if place_changed else palette.text, bold=True)
+    if place_changed and previous.get("place") == match.place and previous.get("address") != match.address:
+        text(40, 270, match.address or "주소 변경", 30, 710, palette.accent)
+    elif match.opponent:
+        text(40, 270, f"vs {match.opponent}", 30, 710, palette.sub)
+    draw.line((9, 339, 791, 339), fill=palette.line, width=2)
+    text(40, 353, "참석 여부를 다시 알려주세요", 28, 720, palette.accent)
+    draw.rectangle((0, 0, 799, 399), outline=palette.accent, width=9)
     buf = io.BytesIO()
     image.save(buf, "PNG", optimize=True)
     return buf.getvalue()
@@ -552,7 +553,7 @@ def render(m, team, n, today=None, *, notice=False, palette=None, crest=None):
     """m: Match, team: 팀 이름, n: 참석 인원, palette: 팀 테마 색 (MatchPalette)."""
     p = palette or THEME_MATCH[""]
     if notice and not m.cancelled and not m.vote_reset_only:
-        return _schedule_notice(m, team, p)
+        return _schedule_notice(m, team, p, crest)
     img = Image.new("RGB", (800, 400), p.bg)
     d = ImageDraw.Draw(img)
     for x in range(0, 800, 100):  # 잔디 줄무늬
