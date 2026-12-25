@@ -4,6 +4,10 @@
 {{ match_seg(m, 'info') }}
 {% set admin = g.me.can('schedule') %}
 {% set attendance_open = not m.cancelled and m.status != 'done' %}
+{% set op_recruit = admin and attendance_open and dday >= 0 %}
+{% if op_recruit and not m.opponent %}
+<button type="button" class="btn ghost" data-open="opponent-recruitment">상대팀 모집글 만들기</button>
+{% endif %}
 {% set mine_attending = mine and mine.vote == 'attend' %}
 {% set leave = (mine.leave or (mine.note[-1]|int if mine.note in ('leave2', 'leave3', 'leave4') else none)) if mine_attending else none %}
 {% set leave_label = (leave - 1) ~ '쿼터 후 조퇴' if leave else none %}
@@ -184,9 +188,11 @@
 <section class="card op-list" aria-label="운영">
   {% if op_squad %}<a class="op-row" href="{{ url_for('views.quarters', mid=m.id) }}"><b>스쿼드</b><span>{{ '라인업 공개 중' if m.lineup_published else '쿼터 배정·작전판' }}</span></a>{% endif %}
   {% if op_nudge %}<button type="button" class="op-row" id="nudge" data-img="{{ share_image }}" data-url="{{ share_url }}" data-text="[{{ team.name }}] {{ m.date_time|kday }} {{ m.date_time|ktime }} {{ m.place }}&#10;아직 투표 안 한 분: {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}&#10;참석 {{ n }}/{{ m.max_attend }}명, 투표 부탁드려요!"><b>미투표 독려</b><span>{{ pending|length }}명 · {% for x in pending %}{{ x.nickname }}{{ ', ' if not loop.last }}{% endfor %}</span></button>{% endif %}
+  {% if op_recruit and m.opponent %}<button type="button" class="op-row" data-open="opponent-recruitment"><b>상대팀 모집글 만들기</b></button>{% endif %}
   {% if op_guest %}<button type="button" class="op-row" data-open="guest-recruitment"><b>용병 모집글 만들기</b><span>{{ (m.max_attend - n) ~ '명 부족' if n < m.max_attend else '' }}</span></button>{% endif %}
 </section>
 {% if op_guest %}{% include "_guest_recruitment.html" %}{% endif %}
+{% if op_recruit %}{% include "_opponent_recruitment.html" %}{% endif %}
 {% endif %}
 
 {% if admin %}

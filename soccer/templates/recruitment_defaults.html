@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+<a class="record-back" href="{{ url_for('views.team_page') }}">‹ 팀 설정</a>
+<h1 class="h">모집글 기본값</h1>
+<nav class="record-tabs" aria-label="모집글 종류">
+  {% for key, label in [('opponent', '상대팀 모집글'), ('guest', '용병 모집글')] %}
+  <a href="{{ url_for('views.recruitment_defaults', kind=key) }}" {% if kind == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<form method="post" class="card form">
+  <p class="muted small">새 모집글에 미리 채울 내용을 저장하세요.</p>
+  {% if kind == 'guest' %}
+  <fieldset class="gr-f"><legend>선호 포지션</legend>
+    <p class="muted small">선택하지 않으면 상관없음으로 표시해요. 모집 인원은 경기별 부족 인원으로 채워요.</p>
+    <div class="gr-chips">
+      {% for position in positions %}<label><input type="checkbox" name="position" value="{{ position }}" {% if position in values.get('positions', []) %}checked{% endif %}><span>{{ position }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  {% for name, label, constraint in fields %}
+  <label for="recruit-field-{{ name }}">{{ label }}</label>
+  {% if constraint is number %}
+    {% if name == 'note' %}<textarea id="recruit-field-{{ name }}" name="{{ name }}" maxlength="{{ constraint }}" rows="3">{{ values.get(name, '') }}</textarea>
+    {% else %}<input id="recruit-field-{{ name }}" name="{{ name }}" value="{{ values.get(name, '') }}" maxlength="{{ constraint }}">{% endif %}
+  {% else %}
+    <select id="recruit-field-{{ name }}" name="{{ name }}">
+      <option value="">{{ '2시간' if name == 'end_minutes' else '2~3' if name == 'games' else '선택 안 함' }}</option>
+      {% for option in constraint %}{% if (name, option) not in [('end_minutes', '120'), ('games', '2~3')] or values.get(name) == option %}<option value="{{ option }}" {% if values.get(name) == option %}selected{% endif %}>{{ option ~ '분' if name == 'end_minutes' else option }}</option>{% endif %}{% endfor %}
+    </select>
+  {% endif %}
+  {% endfor %}
+  <button class="btn">기본값 저장</button>
+</form>
+{% endblock %}

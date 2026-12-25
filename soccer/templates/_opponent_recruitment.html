@@ -1,0 +1,28 @@
+{% set defaults = team.opponent_recruitment_defaults or {} %}
+<dialog class="sheet gr-sheet" id="opponent-recruitment" aria-labelledby="opponent-recruitment-title">
+  <div class="gr">
+    <div class="row between"><h2 id="opponent-recruitment-title">상대팀 모집글</h2><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+    <p class="muted small" id="opponent-recruitment-help">경기 정보와 기본값을 채웠어요. 카페에 올리기 전에 빈 항목과 연락처를 확인해 주세요.</p>
+    <textarea class="gr-in opponent-recruit-draft" rows="17" aria-label="카페 모집글 양식" aria-describedby="opponent-recruitment-help">------------- 필수기입 -------------
+
+1. 날짜/요일/시간: {{ m.date_time|kdate }}
+
+2. 장소(구장정보): {{ m.place }}{% if m.address and m.address != m.place %} ({{ m.address }}){% endif %}
+
+3. 경기방식(인원): {{ defaults.get('format', '') }}
+
+4. 참가비(원구장비/분담구장비): {{ defaults.get('fee', '') }}
+
+5. 우리팀 소개
+- 팀명: {{ team.name }}
+- 연령대: {{ defaults.get('age', '') }}
+- 실력(상,중상,중,중하,하 -&gt; 이중에서만 선택하여 표기할 것): {{ defaults.get('level', '') }}
+- 선출인원수: {{ defaults.get('experienced', '') }}
+- 유니폼(상/하): {{ defaults.get('uniform', '') }}
+- 대표자 연락처: {{ defaults.get('contact', '') }}
+
+6. 기타 전하는 말씀: {{ defaults.get('note', '') }}</textarea>
+    <p class="small gr-status" role="status"></p>
+    <div class="gr-bar opponent-recruit-actions"><button type="button" class="btn" data-recruit-copy>카페 양식 복사</button></div>
+  </div>
+</dialog>
