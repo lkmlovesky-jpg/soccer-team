@@ -947,6 +947,24 @@ const paintShield = (el, a, b, skin) => {
     const x = $("[data-close]", d); if (x) x.onclick = () => d.close();
     d.addEventListener("click", e => { if (e.target === d) d.close(); });
   });
+  const opponentCopy = $("#opponent-recruitment [data-recruit-copy]");
+  if (opponentCopy) {
+    const dialog = opponentCopy.closest("dialog");
+    const draft = $("textarea", dialog);
+    const status = $("[role=status]", dialog);
+    opponentCopy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(draft.value);
+        status.textContent = "모집글을 복사했어요. 카페에 붙여 넣어 주세요.";
+      } catch {
+        draft.focus();
+        draft.select();
+        status.textContent = "자동 복사가 안 돼요. 선택된 글을 직접 복사해 주세요.";
+      }
+    };
+    draft.addEventListener("input", () => { status.textContent = ""; });
+  }
+
   const recruitment = $("#guest-recruitment");
   if (recruitment) {
     const form = $("form", recruitment);
@@ -960,7 +978,7 @@ const paintShield = (el, a, b, skin) => {
       return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
     };
     $$("[data-end-label]", form).forEach(s => { s.textContent = addMin(start, +s.dataset.endLabel); });
-    try { field("contact").value = localStorage.getItem(CONTACT_KEY) || ""; } catch {}
+    try { if (!field("contact").value) field("contact").value = localStorage.getItem(CONTACT_KEY) || ""; } catch {}
     const countLabel = $("[data-count-label]", form);
     $$("[data-step]", form).forEach(b => b.addEventListener("click", () => {
       const n = Math.max(0, Math.min(20, (+field("count").value || 0) + +b.dataset.step));

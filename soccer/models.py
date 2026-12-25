@@ -106,6 +106,8 @@ class Team(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), nullable=False)
     next_mvp_vote_card = db.Column(db.Integer, nullable=False, default=0, server_default=db.text("0"))
+    opponent_recruitment_defaults = db.Column(db.JSON)
+    guest_recruitment_defaults = db.Column(db.JSON)
     target_attendance = db.Column(db.Integer, default=15, server_default=db.text("15"), nullable=False)
     annual_dues = db.Column(db.Integer, default=200000, server_default=db.text("200000"), nullable=False)
     skin = db.Column(db.String(12))     # 팀 테마 키 (themes.THEMES). 비면 기본

@@ -891,6 +891,8 @@ a.card.lineup-link[hidden]{display:none}
 .op-row span{flex:1;min-width:0;text-align:right;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op-row::after{content:"›";color:var(--mute);font-size:22px;line-height:1}
 .gr-sheet{max-height:92svh;overflow:auto;padding-bottom:0}
+.opponent-recruit-draft{min-height:220px;max-height:56svh;resize:vertical}
+.opponent-recruit-actions.gr-bar{grid-template-columns:minmax(0,1fr)}
 .gr h2{font-size:21px}
 .gr-match{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--g) 12%,var(--card));border-radius:14px;padding:10px 12px;margin:8px 0 16px}
 .gr-match b{font-size:15px}.gr-match small{display:block;color:var(--mute);font-size:13px}

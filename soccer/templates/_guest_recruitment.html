@@ -1,3 +1,4 @@
+{% set defaults = team.guest_recruitment_defaults or {} %}
 {% set gr_short = (m.max_attend - n) if n < m.max_attend else 0 %}
 <dialog id="guest-recruitment" class="sheet gr-sheet" aria-labelledby="guest-recruitment-title"
   data-team="{{ team.name }}" data-day="{{ m.date_time|kday }}"
@@ -11,24 +12,24 @@
       <input type="hidden" name="count" value="{{ gr_short or '' }}"></div>
 
     <fieldset class="gr-f"><legend>포지션</legend><div class="gr-chips">
-      {% for p in ['상관없음','GK','DF','MF','FW'] %}<label><input type="checkbox" name="position" value="{{ p }}" {{ 'checked' if loop.first }}><span>{{ p }}</span></label>{% endfor %}
+      {% for p in ['상관없음','GK','DF','MF','FW'] %}<label><input type="checkbox" name="position" value="{{ p }}" {{ 'checked' if p in defaults.get('positions', []) or (loop.first and not defaults.get('positions')) }}><span>{{ p }}</span></label>{% endfor %}
     </div></fieldset>
 
     <fieldset class="gr-f"><legend>끝나는 시간</legend><div class="gr-chips" data-end-chips>
-      {% for mins in [90, 120, 150, 180] %}<label><input type="radio" name="endPick" value="{{ mins }}" {{ 'checked' if mins == 120 }}><span data-end-label="{{ mins }}"></span></label>{% endfor %}
+      {% for mins in [90, 120, 150, 180] %}<label><input type="radio" name="endPick" value="{{ mins }}" {{ 'checked' if mins == defaults.get('end_minutes', '120')|int }}><span data-end-label="{{ mins }}"></span></label>{% endfor %}
       <label><input type="radio" name="endPick" value="custom"><span>직접</span></label>
     </div><input class="gr-in" name="end" type="time" min="{{ m.date_time|ktime }}" required hidden aria-label="끝나는 시간 직접 입력"></fieldset>
 
     <fieldset class="gr-f"><legend>최소 보장 게임</legend><div class="gr-chips">
-      {% for gm in ['1~2','2~3','3~4','풀타임'] %}<label><input type="radio" name="games" value="{{ gm }}" {{ 'checked' if gm == '2~3' }}><span>{{ gm }}</span></label>{% endfor %}
+      {% for gm in ['1~2','2~3','3~4','풀타임'] %}<label><input type="radio" name="games" value="{{ gm }}" {{ 'checked' if gm == defaults.get('games', '2~3') }}><span>{{ gm }}</span></label>{% endfor %}
     </div></fieldset>
 
     <div class="gr-f"><p><label for="gr-contact">게시용 연락처</label> <span>한 번 쓰면 이 폰에 기억해요</span></p>
-      <input class="gr-in" id="gr-contact" name="contact" type="tel" autocomplete="off" maxlength="60" required placeholder="010-0000-0000"></div>
+      <input class="gr-in" id="gr-contact" name="contact" type="tel" autocomplete="off" maxlength="60" required value="{{ defaults.get('contact', '') }}" placeholder="010-0000-0000"></div>
 
     <details class="gr-f gr-note"><summary><b>안내 문구</b><span data-note-peek></span><i>수정 ›</i></summary>
-      <textarea class="gr-in" name="note" rows="3" maxlength="500" aria-label="안내 문구">매너 있고 열심히 차시는 분 환영합니다.
-노쇼 방지금 5천 원 있습니다.</textarea></details>
+      <textarea class="gr-in" name="note" rows="3" maxlength="500" aria-label="안내 문구">{{ defaults.get('note') or '매너 있고 열심히 차시는 분 환영합니다.
+노쇼 방지금 5천 원 있습니다.' }}</textarea></details>
 
     <div class="gr-f"><p>미리보기 <span>카페에 이렇게 올라가요</span></p>
       <div class="gr-prev"><div class="t" data-preview-title></div><div class="bd" data-preview-body></div></div></div>

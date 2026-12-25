@@ -43,6 +43,7 @@
 <details class="set-row more">
   <summary><span>운영 설정</span><small>기본 참석 정원 {{ team.target_attendance }}명</small></summary>
   <div class="team-admin-actions">
+  <a class="set-row set-link" href="{{ url_for('views.recruitment_defaults', kind='opponent') }}"><span>모집글 기본값</span><small>상대팀 · 용병</small></a>
   <details id="team-match-settings">
   <summary>경기 설정 · 기본 참석 정원 {{ team.target_attendance }}명</summary>
   <form class="form" method="post" action="{{ url_for('views.save_team_match_settings') }}">

@@ -221,7 +221,7 @@ def create_match():
         share = None
     else:
         # 시작 안내에서 만든 첫 경기면 맨 위 [팀원 초대]가 먼저 보이게
-        next_url = url_for("views.match", mid=m.id, _anchor=None if request.form.get("first") else "share")
+        next_url = url_for("views.match", mid=m.id, _anchor="share" if m.opponent and not request.form.get("first") else None)
         share = None
         if request.accept_mimetypes.best == "application/json":
             version = card.share_version(m, team.name)
@@ -1736,6 +1736,55 @@ def member_approval(member_id):
         abort(400)
     db.session.commit()
     return redirect(url_for("views.team_page"))
+
+
+@bp.route("/team/recruitment/<kind>", methods=["GET", "POST"])
+@perm_required("schedule")
+def recruitment_defaults(kind):
+    opponent_fields = (
+        ("format", "경기 방식(인원)", 80),
+        ("fee", "참가비(원구장비/분담구장비)", 120),
+        ("age", "연령대", 40),
+        ("level", "실력", ("상", "중상", "중", "중하", "하")),
+        ("experienced", "선출 인원", 20),
+        ("uniform", "유니폼(상/하)", 80),
+        ("contact", "대표자 연락처", 60),
+        ("note", "기타 전하는 말씀", 500),
+    )
+    guest_fields = (
+        ("end_minutes", "기본 경기 길이", ("90", "120", "150", "180")),
+        ("games", "최소 보장 게임", ("1~2", "2~3", "3~4", "풀타임")),
+        ("contact", "게시용 연락처", 60),
+        ("note", "안내 문구", 500),
+    )
+    if kind not in ("opponent", "guest"):
+        abort(404)
+    team = db.get_or_404(Team, g.me.team_id)
+    column = "opponent_recruitment_defaults" if kind == "opponent" else "guest_recruitment_defaults"
+    fields = opponent_fields if kind == "opponent" else guest_fields
+    values = getattr(team, column) or {}
+    if request.method == "POST":
+        values = {}
+        for name, _, allowed in fields:
+            value = request.form.get(name, "").strip()
+            if isinstance(allowed, tuple):
+                if value and value not in allowed:
+                    abort(400)
+            else:
+                value = value[:allowed]
+            if value:
+                values[name] = value
+        if kind == "guest":
+            positions = request.form.getlist("position")
+            if any(position not in POSITIONS for position in positions):
+                abort(400)
+            values["positions"] = [position for position in POSITIONS if position in positions]
+        setattr(team, column, values)
+        db.session.commit()
+        flash("모집글 기본값을 저장했어요.")
+        return redirect(url_for("views.recruitment_defaults", kind=kind))
+    return render_template("recruitment_defaults.html", kind=kind, fields=fields, values=values,
+                           positions=POSITIONS, tab="team", m=None)
 
 
 @bp.post("/team/match-settings")
